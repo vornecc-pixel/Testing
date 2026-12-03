@@ -33,6 +33,7 @@ const KNOWN = new Set([
   "request", "http_request", "syn", "gethui", "getconnections", "identifyexecutor",
   "isexecutorclosure", "hookfunction", "newproxy", "rawequal", "rawget",
   "getgc", "mouse1click", "mouse1press", "mouse1release", "getexecutors",
+  "hookmetamethod", "checkcaller", "getcallingscript", "clonefunction",
   "rawlen", "rawset", "setmetatable", "getmetatable", "collectgarbage",
   "warn", "tick", "time", "spawn", "delay", "wait", "elapsedTime",
   "settings", "plugin", "pluginManager", "mouse", "Lighting",

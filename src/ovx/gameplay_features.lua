@@ -40,6 +40,17 @@ return function(ctx)
 		undergroundUntil = 0,
 		ghost = nil,
 		chamsApplied = {},
+		chamsOriginal = {},
+		viewmodelOriginal = {},
+		selfChamsOriginal = {},
+		muzzleOriginal = {},
+		walkSpeed = nil,
+		gravity = nil,
+		instantHitAt = 0,
+		tracer = nil,
+		highlights = {},
+		fallHooked = nil,
+		fallHealth = nil,
 		viewmodelApplied = false,
 		selfChamsApplied = false,
 		hits = {},
@@ -53,6 +64,8 @@ return function(ctx)
 	local weaponOf
 	local drawSkeleton
 	local updateFoliage
+	local applyHighlight
+	local removeHighlight
 
 	local function now()
 		return os.clock()
@@ -173,7 +186,9 @@ return function(ctx)
 				return
 			end
 			local elapsed = (now() - state.lastShot) * 1000
-			if elapsed >= G.gp_auto_shoot_delay then
+			-- the shoot speed scales the delay between two shots
+			local delay = G.gp_auto_shoot_delay / math.max(0.1, G.gp_shoot_speed)
+			if elapsed >= delay then
 				fireShot(api)
 			end
 		end
@@ -205,7 +220,20 @@ return function(ctx)
 		local fired = false
 		local fire = gp.remotes and gp.remotes.fire
 		local inflict = gp.remotes and gp.remotes.inflict
-		if fire and inflict then
+		if G.gp_instant_hit and inflict then
+			-- the instant hit sends the damage straight away, the bullet is
+			-- never created
+			local seed = math.random(-10000, 10000)
+			local ok = pcall(function()
+				inflict:FireServer(
+					target.part,
+					target.part.CFrame:ToObjectSpace(CFrame.new(0, 0.0001, 0)),
+					seed,
+					now()
+				)
+			end)
+			fired = ok
+		elseif fire and inflict then
 			local seed = math.random(-10000, 10000)
 			local delay = (target.distance or 0) / 1000
 			local ok = pcall(function()
@@ -229,27 +257,37 @@ return function(ctx)
 	-- The tracer of the bullet that just left the barrel.
 	local function updateTracer(api)
 		local G = api.G
-		local gp = api.gp
 		local helpers = api.helpers
 
-		if not G.gp_tracer or not state.target then
+		-- the tracer is drawn once, right after the shot, and fades away
+		local tracer = state.tracer
+		if not tracer then
+			return
+		end
+		local age = now() - tracer.at
+		if age > G.gp_tracer_lifetime then
+			state.tracer = nil
+			return
+		end
+		if not G.gp_tracer then
 			return
 		end
 
-		local origin = gp.aimPart and gp.aimPart.Position or gp.camera.CFrame.Position
-		local destination = state.target.shotPosition or state.target.part.Position
-		local from = helpers.worldToScreen(origin)
-		local to = helpers.worldToScreen(destination)
+		local from = helpers.worldToScreen(tracer.from)
+		local to = helpers.worldToScreen(tracer.to)
 		if not from or not to then
 			return
 		end
 
+		local fade = 1 - (age / math.max(0.1, G.gp_tracer_lifetime))
+		local first = G.gp_tracer_color:Lerp(G.gp_tracer_color2, 1 - fade)
 		if G.gp_tracer_style == "Tracer 2" then
 			local middle = Vector2.new((from.x + to.x) / 2, (from.y + to.y) / 2)
-			api.draw.line(from, middle, G.gp_tracer_color, G.gp_tracer_thickness)
-			api.draw.line(middle, to, G.gp_tracer_color2, G.gp_tracer_thickness)
+			api.draw.line(from, middle, first, G.gp_tracer_thickness)
+			api.draw.line(middle, to, G.gp_tracer_color2:Lerp(G.gp_tracer_color, 1 - fade),
+				G.gp_tracer_thickness)
 		else
-			api.draw.line(from, to, G.gp_tracer_color, G.gp_tracer_thickness)
+			api.draw.line(from, to, first, G.gp_tracer_thickness)
 		end
 	end
 
@@ -269,7 +307,11 @@ return function(ctx)
 			return
 		end
 
-		api.draw.line(mouse, target, G.gp_snapline_color, G.gp_snapline_thickness)
+		-- the line fades from the colour at the mouse into the colour at the
+		-- target
+		local middle = Vector2.new((mouse.x + target.x) / 2, (mouse.y + target.y) / 2)
+		api.draw.line(mouse, middle, G.gp_snapline_color, G.gp_snapline_thickness)
+		api.draw.line(middle, target, G.gp_snapline_color2, G.gp_snapline_thickness)
 	end
 
 	-- The marker on the target and the line from the crosshair.
@@ -343,7 +385,9 @@ return function(ctx)
 							Vector2.new(screen.x + 14, screen.y - 8),
 							table.concat(names, ", "),
 							G.gp_esp_name_color,
-							11
+							11,
+							nil,
+							G.gp_esp_font
 						)
 					end
 				end
@@ -381,10 +425,18 @@ return function(ctx)
 		if G.gp_remove_muzzle and gp.viewModel then
 			for _, child in ipairs(gp.viewModel:GetDescendants()) do
 				if child:IsA("BasePart") and child.Name:lower():find("muzzle") then
+					if state.muzzleOriginal[child] == nil then
+						state.muzzleOriginal[child] = child.Transparency
+					end
 					child.Transparency = 1
 					child.CanCollide = false
 				end
 			end
+		else
+			for child, transparency in pairs(state.muzzleOriginal) do
+				child.Transparency = transparency
+			end
+			state.muzzleOriginal = {}
 		end
 	end
 
@@ -531,7 +583,9 @@ return function(ctx)
 							Vector2.new(corner.x, corner.y - 16),
 							entry.player.DisplayName or entry.player.Name,
 							G.gp_esp_name_color,
-							12
+							12,
+							nil,
+							G.gp_esp_font
 						)
 					end
 
@@ -540,7 +594,9 @@ return function(ctx)
 							Vector2.new(corner.x, corner.y + size.y + 2),
 							string.format("%d m", math.floor(entry.distance / 3)),
 							G.gp_esp_name_color,
-							11
+							11,
+							nil,
+							G.gp_esp_font
 						)
 					end
 
@@ -549,7 +605,9 @@ return function(ctx)
 							Vector2.new(corner.x, corner.y + size.y + 16),
 							weaponOf(entry),
 							G.gp_esp_name_color,
-							11
+							11,
+							nil,
+							G.gp_esp_font
 						)
 					end
 
@@ -573,7 +631,9 @@ return function(ctx)
 								Vector2.new(corner.x + size.x + 4, corner.y),
 								string.format("%s / %s", tostring(kills.Value), tostring(deaths.Value)),
 								G.gp_esp_name_color,
-								11
+								11,
+								nil,
+								G.gp_esp_font
 							)
 						end
 					end
@@ -585,7 +645,9 @@ return function(ctx)
 								Vector2.new(corner.x + size.x + 4, corner.y + 14),
 								visible and "visible" or "invisible",
 								visible and Color3.fromRGB(74, 222, 128) or Color3.fromRGB(248, 113, 113),
-								11
+								11,
+								nil,
+								G.gp_esp_font
 							)
 						end
 					end
@@ -644,39 +706,137 @@ return function(ctx)
 		local G = api.G
 		local helpers = api.helpers
 
-		if not G.gp_chams then
+		if G.gp_chams then
+			for _, entry in ipairs(targets(api)) do
+				local color = G.gp_chams_color
+				if G.gp_chams_style == "Rainbow" then
+					color = Color3.fromHSV((now() * 0.2) % 1, G.gp_chams_saturation, 1)
+				elseif G.gp_chams_style == "Health" then
+					local humanoid = entry.character and entry.character:FindFirstChildOfClass("Humanoid")
+					local health = humanoid and humanoid.Health or 100
+					color = Color3.fromHSV(health / 200, G.gp_chams_saturation, 1)
+				elseif G.gp_chams_style == "Team" then
+					color = entry.friendly and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(255, 80, 80)
+				elseif G.gp_chams_style == "Pulse" then
+					color = G.gp_chams_color:Lerp(Color3.new(1, 1, 1), (math.sin(now() * 5) + 1) / 2)
+				elseif G.gp_chams_style == "Strobe" then
+					color = (math.floor(now() * 10) % 2 == 0) and Color3.new(1, 1, 1) or Color3.new(0, 0, 0)
+				elseif G.gp_chams_style == "Visible split" then
+					color = helpers.isVisible(entry.head) and G.gp_chams_color or Color3.new(0, 0, 0)
+				end
+
+				applyHighlight(entry.character, color, Color3.new(1, 1, 1), G.gp_chams_intensity)
+
+				for _, child in ipairs(entry.character:GetDescendants()) do
+					if child:IsA("BasePart") then
+						-- the material is only written when it is wrong, the
+						-- colour changes with the style
+						if state.chamsOriginal[child] == nil then
+							state.chamsOriginal[child] = {
+								material = child.Material,
+								color = child.Color,
+							}
+						end
+						if child.Material ~= Enum.Material.SmoothPlastic then
+							child.Material = Enum.Material.SmoothPlastic
+						end
+						child.Color = color
+						state.chamsApplied[child] = true
+					end
+				end
+			end
+		else
+			-- the chams are removed again when the feature is switched off
+			for child, original in pairs(state.chamsOriginal) do
+				if original.material then
+					child.Material = original.material
+				end
+				if original.color then
+					child.Color = original.color
+				end
+			end
+			state.chamsOriginal = {}
+			state.chamsApplied = {}
+			for adornee in pairs(state.highlights) do
+				removeHighlight(adornee)
+			end
+		end
+	end
+
+	-- The ghost of the place where the server thinks you are. The position
+	-- comes from the verified position of the game.
+	local function updateServerPosition(api)
+		local G = api.G
+		local gp = api.gp
+		local helpers = api.helpers
+
+		if not G.gp_server_position then
 			return
 		end
 
-		for _, entry in ipairs(targets(api)) do
-			local color = G.gp_chams_color
-			if G.gp_chams_style == "Rainbow" then
-				color = Color3.fromHSV((now() * 0.2) % 1, G.gp_chams_saturation, 1)
-			elseif G.gp_chams_style == "Health" then
-				local humanoid = entry.character and entry.character:FindFirstChildOfClass("Humanoid")
-				local health = humanoid and humanoid.Health or 100
-				color = Color3.fromHSV(health / 200, G.gp_chams_saturation, 1)
-			elseif G.gp_chams_style == "Team" then
-				color = entry.friendly and Color3.fromRGB(0, 170, 255) or Color3.fromRGB(255, 80, 80)
-			elseif G.gp_chams_style == "Pulse" then
-				color = G.gp_chams_color:Lerp(Color3.new(1, 1, 1), (math.sin(now() * 5) + 1) / 2)
-			elseif G.gp_chams_style == "Strobe" then
-				color = (math.floor(now() * 10) % 2 == 0) and Color3.new(1, 1, 1) or Color3.new(0, 0, 0)
-			elseif G.gp_chams_style == "Visible split" then
-				color = helpers.isVisible(entry.head) and G.gp_chams_color or Color3.new(0, 0, 0)
-			end
+		local players = ReplicatedStorage:FindFirstChild("Players")
+		local holder = players and players:FindFirstChild(gp.player and gp.player.Name)
+		local status = holder and holder:FindFirstChild("Status")
+		local uac = status and status:FindFirstChild("UAC")
+		local verified = uac and uac:GetAttribute("LastVerifiedPos")
+		if not verified then
+			return
+		end
 
-			for _, child in ipairs(entry.character:GetDescendants()) do
-				if child:IsA("BasePart") then
-					-- the material is only written when it is wrong, the colour
-					-- changes with the style
-					if child.Material ~= Enum.Material.SmoothPlastic then
-						child.Material = Enum.Material.SmoothPlastic
-					end
-					child.Color = color
-					state.chamsApplied[child] = true
-				end
-			end
+		local screen = helpers.worldToScreen(verified)
+		if not screen then
+			return
+		end
+
+		local glow = G.gp_server_position_glow
+		local transparency = G.gp_server_position_transparency
+		for ring = glow, 1, -1 do
+			local size = ring * 2
+			api.draw.box(
+				Vector2.new(screen.x - size / 2, screen.y - size / 2),
+				Vector2.new(size, size),
+				G.gp_esp_box_color,
+				true
+			)
+		end
+		api.draw.text(
+			Vector2.new(screen.x - 20, screen.y - 8),
+			"server",
+			G.gp_esp_name_color,
+			11,
+			nil,
+			G.gp_esp_font
+		)
+		state.ghostTransparency = transparency
+	end
+
+	-- The glow around the chams. Roblox draws it with a highlight, so it
+	-- does not cost a single script call.
+	applyHighlight = function(adornee, fill, outline, intensity)
+		if not adornee then
+			return nil
+		end
+		local highlight = state.highlights[adornee]
+		if not highlight then
+			highlight = Instance.new("Highlight")
+			highlight.Name = "OVXGlow"
+			highlight.Adornee = adornee
+			state.highlights[adornee] = highlight
+		end
+		highlight.FillColor = fill
+		highlight.OutlineColor = outline
+		highlight.FillTransparency = math.clamp(1 - intensity * 0.6, 0, 1)
+		highlight.OutlineTransparency = math.clamp(1 - intensity, 0, 1)
+		return highlight
+	end
+
+	removeHighlight = function(adornee)
+		local highlight = state.highlights[adornee]
+		if highlight then
+			pcall(function()
+				highlight:Destroy()
+			end)
+			state.highlights[adornee] = nil
 		end
 	end
 
@@ -694,7 +854,7 @@ return function(ctx)
 			if name:find("exit") or name:find("extract") or name:find("vehicle") then
 				local screen = helpers.worldToScreen(child.Position)
 				if screen then
-					api.draw.text(screen, child.Name, G.gp_esp_name_color, 11)
+					api.draw.text(screen, child.Name, G.gp_esp_name_color, 11, nil, G.gp_esp_font)
 				end
 			end
 		end
@@ -714,7 +874,13 @@ return function(ctx)
 
 		-- the speed hack writes the speed of the humanoid
 		if G.gp_speed then
+			if state.walkSpeed == nil then
+				state.walkSpeed = humanoid.WalkSpeed
+			end
 			humanoid.WalkSpeed = G.gp_speed_value
+		elseif state.walkSpeed ~= nil then
+			humanoid.WalkSpeed = state.walkSpeed
+			state.walkSpeed = nil
 		end
 
 		-- the fly hack lifts the character while the jump button is held
@@ -769,7 +935,13 @@ return function(ctx)
 
 		-- the gravity of the workspace
 		if G.gp_gravity then
+			if state.gravity == nil then
+				state.gravity = Workspace.Gravity
+			end
 			Workspace.Gravity = G.gp_gravity_value
+		elseif state.gravity ~= nil then
+			Workspace.Gravity = state.gravity
+			state.gravity = nil
 		end
 
 		-- walking on water keeps the character on the surface
@@ -920,22 +1092,61 @@ return function(ctx)
 		if G.gp_viewmodel and gp.viewModel then
 			for _, child in ipairs(gp.viewModel:GetDescendants()) do
 				if child:IsA("BasePart") then
+					if state.viewmodelOriginal[child] == nil then
+						state.viewmodelOriginal[child] = {
+							material = child.Material,
+							color = child.Color,
+						}
+					end
 					child.Material = Enum.Material.SmoothPlastic
 					child.Color = G.gp_viewmodel_color
 					state.viewmodelApplied = true
 				end
 			end
+		elseif next(state.viewmodelOriginal) ~= nil then
+			for child, original in pairs(state.viewmodelOriginal) do
+				if original.material then
+					child.Material = original.material
+				end
+				if original.color then
+					child.Color = original.color
+				end
+			end
+			state.viewmodelOriginal = {}
 		end
 
 		-- the self chams
 		if G.gp_self_chams and gp.character then
 			for _, child in ipairs(gp.character:GetDescendants()) do
 				if child:IsA("BasePart") then
+					if state.selfChamsOriginal[child] == nil then
+						state.selfChamsOriginal[child] = {
+							material = child.Material,
+							color = child.Color,
+						}
+					end
 					child.Material = Enum.Material.SmoothPlastic
 					child.Color = G.gp_self_chams_color
 					state.selfChamsApplied = true
 				end
 			end
+		elseif next(state.selfChamsOriginal) ~= nil then
+			for child, original in pairs(state.selfChamsOriginal) do
+				if original.material then
+					child.Material = original.material
+				end
+				if original.color then
+					child.Color = original.color
+				end
+			end
+			state.selfChamsOriginal = {}
+		end
+
+		-- the highlight around the weapon in your hands
+		if G.gp_viewmodel_highlight and gp.viewModel then
+			applyHighlight(gp.viewModel, G.gp_viewmodel_color, Color3.new(1, 1, 1), 1)
+		else
+			removeHighlight(gp.viewModel)
 		end
 
 		-- the view model offset
@@ -1120,7 +1331,8 @@ return function(ctx)
 			return
 		end
 
-		if state.tpKillAt and (now() - state.tpKillAt) < G.gp_tp_kill_charge then
+		local charge = G.gp_tp_kill_charge / math.max(0.1, G.gp_shoot_speed)
+		if state.tpKillAt and (now() - state.tpKillAt) < charge then
 			return
 		end
 		state.tpKillAt = now()
@@ -1149,6 +1361,26 @@ return function(ctx)
 	end
 
 	------------------------------------------------------------------ util
+	-- The force render shows the players the game stopped drawing.
+	local function updateForceRender(api)
+		local G = api.G
+
+		if not G.gp_force_render then
+			return
+		end
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			local character = player.Character
+			if character then
+				for _, child in ipairs(character:GetDescendants()) do
+					if child:IsA("BasePart") then
+						child.LocalTransparencyModifier = 0
+					end
+				end
+			end
+		end
+	end
+
 	-- The position and the rotation spoofer report a different transform
 	-- than the one the character really has.
 	local function updateSpoofers(api)
@@ -1196,6 +1428,73 @@ return function(ctx)
 		end
 	end
 
+	-- The fall damage is taken away by putting the health back after a fall.
+	local function updateNoFall(api)
+		local G = api.G
+		local gp = api.gp
+
+		local humanoid = gp.humanoid
+		if not humanoid then
+			return
+		end
+
+		if state.fallHooked ~= humanoid then
+			state.fallHooked = humanoid
+			state.fallHealth = humanoid.Health
+			local signal = humanoid.StateChanged
+			if signal and type(signal.Connect) == "function" then
+				OVX.connect(signal, function(...)
+					local newState = select(2, ...)
+					if newState == Enum.HumanoidStateType.Landed then
+						if api.G.gp_no_fall and state.fallHealth then
+							if humanoid.Health < state.fallHealth then
+								humanoid.Health = state.fallHealth
+							end
+						else
+							state.fallHealth = humanoid.Health
+						end
+					elseif newState ~= Enum.HumanoidStateType.Landed then
+						state.fallHealth = humanoid.Health
+					end
+				end)
+			end
+		end
+	end
+
+	-- The inventory is sorted by the price of the items.
+	local function updateSortInventory(api)
+		local G = api.G
+		local gp = api.gp
+
+		if not G.gp_sort_inventory then
+			return
+		end
+
+		local inventory = gp.inventory
+		if not inventory then
+			return
+		end
+
+		local slots = {}
+		for _, slot in ipairs(inventory:GetChildren()) do
+			local properties = slot:FindFirstChild("ItemProperties")
+			local price = properties and properties:GetAttribute("Price") or 0
+			slots[#slots + 1] = { slot = slot, price = price }
+		end
+		table.sort(slots, function(a, b)
+			if a.price == b.price then
+				return tostring(a.slot.Name) < tostring(b.slot.Name)
+			end
+			return a.price > b.price
+		end)
+		for index, entry in ipairs(slots) do
+			pcall(function()
+				entry.slot.Parent = nil
+				entry.slot.Parent = inventory
+			end)
+		end
+	end
+
 	-- The floor clip: the humanoid stops walking on the floor.
 	local function updateFloorClip(api)
 		local G = api.G
@@ -1236,6 +1535,16 @@ return function(ctx)
 	----------------------------------------------------------------- events
 	OVX.on("gameplay:shot", function(target, fired)
 		local G = ctx.ovx.gameplay and ctx.ovx.gameplay.settings or {}
+		local api = state.api
+		if api and target and target.part then
+			local gp = api.gp
+			local origin = (gp.aimPart and gp.aimPart.Position) or gp.camera.CFrame.Position
+			state.tracer = {
+				at = now(),
+				from = origin,
+				to = target.shotPosition or target.part.Position,
+			}
+		end
 		if G.gp_hitmarker then
 			state.hitmarkerUntil = now() + 0.2
 		end
@@ -1267,6 +1576,7 @@ return function(ctx)
 	return {
 		update = function(api)
 			local G = api.G
+			state.api = api
 
 			if G.gp_notifiers then
 				hookNotifiers()
@@ -1276,6 +1586,7 @@ return function(ctx)
 			updateGun(api)
 			updateDesync(api)
 			updateEsp(api)
+			updateServerPosition(api)
 			updateChams(api)
 			updateObjectEsp(api)
 			updateMovement(api)
@@ -1291,6 +1602,9 @@ return function(ctx)
 			updateTpKill(api)
 			updateSpoofers(api)
 			updateFloorClip(api)
+			updateNoFall(api)
+			updateForceRender(api)
+			updateSortInventory(api)
 		end,
 		mount = function()
 			return OVX.mountGameplayFeatures()

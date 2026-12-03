@@ -3,7 +3,9 @@
 Roblox script built on the [vaderpaste](https://github.com/i77lhm/vaderpaste) UI library,
 extended with the **OVX** layer: navigation rail, command palette, search, history,
 favourites, notifications, tooltips, keybind editor, profile manager, a 3D character
-preview, accessibility options and a settings store.
+preview, accessibility options and a settings store — and with a **gameplay layer**
+that merges the best of the three uploaded Lucky artifacts (backtrack.tech v1.7c,
+Pin.Reta and Tomboy Hook).
 
 ## Layout
 
@@ -27,6 +29,9 @@ preview, accessibility options and a settings store.
 | `docs/lucky-comparison.md` | every control of the uploaded Lucky artifacts compared with OverTonight |
 | `tools/extract_uploaded.py` | pulls the feature inventory out of an uploaded Lucky artifact |
 | `tools/lucky_comparison.py` | builds the Lucky vs OverTonight matrix from those inventories |
+| `tools/lucky_features.py` | the 128 feature taxonomy of the three artifacts and the OverTonight column |
+| `docs/lucky-feature-shortlist.md` | best of the best, tier by tier, with the OverTonight column |
+| `docs/lucky-gameplay-implementation.md` | what the gameplay layer implements and where it came from |
 
 ## OVX modules
 
@@ -41,6 +46,8 @@ preview, accessibility options and a settings store.
 | `keybinds.lua` | keybind capture and the rebinding editor |
 | `motion.lua` | reduced motion and tween handling |
 | `preview3d.lua` | 3D character preview in its own window: viewport, turntable, camera |
+| `gameplay.lua` | the gameplay layer: settings, engine adapter, menu, hooks and the draw pool |
+| `gameplay_features.lua` | what every gameplay feature actually does |
 | `init.lua` | boots the modules in order and wires them together |
 
 ## The visible interface
@@ -116,6 +123,33 @@ The script fetches the UI library at runtime, in order:
 
 The logo is embedded in `overtonight.lua`, so no second request is needed.
 
+## The gameplay layer
+
+The `gameplay` tab holds **166 rows** that implement **79** of the 128
+canonical gameplay features of the three uploaded Lucky artifacts. Every tier 1
+feature is in, and every row is a normal setting with a flag, so it is saved
+with the profiles.
+
+| section | what it holds |
+|---|---|
+| aim | silent aim (Tomboy Hook), the target filters and the hit chance (backtrack.tech), the inventory and the target panel (Pin.Reta), the tracer, the snapline and the item finder |
+| gun mods | no recoil, no bob, instant aim, instant bullet, rapid fire, unlocked fire modes, removed obstructions, double tap and the muzzle flash, all through the weapon settings table of the game |
+| desync | anti aim, fake lag, resolve desync, the ghost of the server position, the floor clip and the underground resolver |
+| esp | the boxes, the labels, the health bar, the skeleton, the visible markers, the chams and the object markers |
+| movement | fly, speed, bunny hop, no fall damage, third person, walk on water, long jump, gravity and the pickup aura |
+| world & view | field of view, zoom, crosshair, viewmodel, self chams, viewmodel offset, time of day, brightness, fog, ambient, grass, foliage, shadows and bloom |
+| hud | hitmarker, hit logs, hit sound and the notifiers |
+| utility | freecam, tp kill, position and rotation spoofer, force render and the sorted inventory |
+
+The behaviour lives in `src/ovx/gameplay_features.lua`, the state, the engine
+adapter, the menu and the hooks in `src/ovx/gameplay.lua`. The weapon settings
+table, the camera springs and the bullet module of the game are found the way
+backtrack.tech and Tomboy Hook find them: through the garbage collector. Every
+hook is put back and every instance is destroyed when the script is unloaded.
+
+`docs/lucky-gameplay-implementation.md` has the full list, the donor of every
+feature and the reasons behind the merge.
+
 ## Lucky comparison
 
 `docs/lucky-comparison.md` lists **every** user facing control of the three
@@ -134,6 +168,22 @@ python3 tools/lucky_comparison.py \
 ```
 
 Current result: **947** controls compared, **39** with an OverTonight
-equivalent, **908** without one. Nothing from the gap list has been
-implemented yet — the shortlist at the end of the document is what the next
-feature round should be picked from.
+equivalent, **908** without one. The matrix was written before the gameplay
+layer existed; the taxonomy in `docs/lucky-feature-shortlist.md` is the newer
+document, because it groups the controls into features instead of listing
+them one by one.
+
+## The Lucky feature taxonomy
+
+`docs/lucky-feature-shortlist.md` folds the **819** gameplay controls of the
+three artifacts into **128 canonical features**, says which artifact does each
+one best, what the merged version looks like and which OverTonight row
+implements it. The OverTonight column is read back from the source of the
+gameplay module, so the document and the menu cannot drift apart.
+
+```bash
+python3 tools/lucky_features.py
+```
+
+Current result: **819** controls, **819** assigned, **0** left over, and
+**79** of the **128** features implemented in OverTonight.

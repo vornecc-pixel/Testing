@@ -1613,6 +1613,49 @@ def claim(keyed, keys, positions):
     return taken
 
 
+OVERTONIGHT_SOURCE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "src", "ovx", "gameplay.lua",
+)
+
+
+def overtonight_rows():
+    """Return {feature id: [row names]} for the gameplay rows of OverTonight.
+
+    The rows live in src/ovx/gameplay.lua and carry the canonical feature
+    they implement, so the shortlist can show what has been built.
+    """
+    out = {}
+    if not os.path.exists(OVERTONIGHT_SOURCE):
+        return out
+    with open(OVERTONIGHT_SOURCE, "r", encoding="utf-8") as fh:
+        source = fh.read()
+    pattern = re.compile(
+        r'id = "(gp_[a-z0-9_]+)", feature = "([^"]+)",.*?'
+        r'kind = "(\w+)".*?'
+        r'name = "([^"]+)"',
+        re.S,
+    )
+    for row_id, features, kind, name in pattern.findall(source):
+        for feature in features.split("|"):
+            out.setdefault(feature, []).append((name, row_id))
+    return out
+
+
+def overtonight_cell(feature, built):
+    """The OverTonight column: the rows that implement the feature."""
+    rows = built.get(feature["id"])
+    if not rows:
+        return "not implemented"
+    names = []
+    for name, _ in rows:
+        if name not in names:
+            names.append(name)
+    if len(names) > 4:
+        return "%s and %d more" % (", ".join(names[:4]), len(names) - 4)
+    return ", ".join(names)
+
+
 def describe(rows, limit=6):
     """Short human summary of the controls an artifact uses."""
     if not rows:
@@ -1634,6 +1677,7 @@ def describe(rows, limit=6):
 
 def main():
     keyed = collect()
+    built = overtonight_rows()
     pools = {short: list(rows) for short, rows in keyed.items()}
     positions = {short: section_index(rows) for short, rows in keyed.items()}
 
@@ -1667,8 +1711,16 @@ def main():
     lines.append("* Gameplay controls read from the three artifacts: **%d**" % total)
     lines.append("* Assigned to a canonical feature: **%d**" % claimed)
     lines.append("* Left over: **%d**" % (total - claimed))
-    lines.append("* OverTonight equivalents: **0** — OverTonight is an interface shell with no gameplay layer, "
-                 "so every row reads `- No Comparison`.")
+    row_ids = set()
+    for rows in built.values():
+        for _, row_id in rows:
+            row_ids.add(row_id)
+    implemented = len(row_ids)
+    features_built = len(built)
+    lines.append(
+        "* OverTonight gameplay rows: **%d** — they implement **%d** of the %d canonical features."
+        % (implemented, features_built, len(FEATURES))
+    )
     lines.append("")
     lines.append("| # | Canonical feature | backtrack.tech | Pin.Reta | Tomboy Hook | Best of the three | OverTonight |")
     lines.append("| --: | --- | --- | --- | --- | --- | --- |")
@@ -1682,7 +1734,7 @@ def main():
         lines.append(
             "| %d | **%s**<br><sub>%s</sub> | %s | %s | %s | %s | %s |"
             % (number, feature["name"], feature["domain"], cells[0], cells[1], cells[2],
-               feature["best"] + " — " + feature["why"], NO_COMPARISON)
+               feature["best"] + " — " + feature["why"], overtonight_cell(feature, built))
         )
     lines.append("")
 
@@ -1787,17 +1839,17 @@ def main():
         feature = by_id[fid]
         donors = [names[short] for short in ("bt", "pin", "tb") if taken[fid][short]]
         lines.append("| %d | %s | %s | %s | %s |" % (
-            number, feature["name"], ", ".join(donors), feature.get("merged", "—"), NO_COMPARISON))
+            number, feature["name"], ", ".join(donors), feature.get("merged", "—"),
+            overtonight_cell(feature, built)))
     lines.append("")
 
     # ------------------------------------------------------------ reuse
-    lines.append("## What OverTonight already ships that a gameplay layer would sit on")
+    lines.append("## What the gameplay layer of OverTonight reuses")
     lines.append("")
-    lines.append("Every gameplay row above reads `- No Comparison` because OverTonight has no "
-                 "gameplay layer yet. These are the parts that already exist and that a new "
-                 "gameplay tab would reuse instead of rebuilding.")
+    lines.append("The gameplay tab of OverTonight does not build its own interface, it reuses "
+                 "the parts that already existed.")
     lines.append("")
-    lines.append("| OverTonight control | Why it matters for a gameplay layer |")
+    lines.append("| OverTonight control | What the gameplay layer uses it for |")
     lines.append("| --- | --- |")
     lines.append("| Combat › keybinds › **toggle menu** keybind (`ovx_bind_menu`) | the pattern every Lucky gameplay bind would follow |")
     lines.append("| Combat › keybinds › **open keybind editor** button | rebinds the new gameplay rows in place |")
@@ -1807,6 +1859,10 @@ def main():
     lines.append("| Config › interface › **notification time**, **notification sounds** | the hit, kill and report notifications would go through it |")
     lines.append("| Config › quick actions › **unload everything** | has to tear the new listeners down as well |")
     lines.append("| Misc › tools › **toggle status bar** button | the status chip would carry the new session data |")
+    lines.append("")
+    lines.append("The rows themselves are built by `src/ovx/gameplay.lua` and the behaviour "
+                 "lives in `src/ovx/gameplay_features.lua`. Every row carries the canonical "
+                 "feature it implements, so the table above and the menu cannot drift apart.")
     lines.append("")
 
     lines.append("## Coverage")
