@@ -24,6 +24,9 @@ preview, accessibility options and a settings store.
 | `tools/test/` | mock Roblox engine, mock vaderpaste API and the test bodies |
 | `tools/test.sh` | builds the script and runs every check |
 | `preview/index.html` | interactive mockup of the menu |
+| `docs/lucky-comparison.md` | every control of the uploaded Lucky artifacts compared with OverTonight |
+| `tools/extract_uploaded.py` | pulls the feature inventory out of an uploaded Lucky artifact |
+| `tools/lucky_comparison.py` | builds the Lucky vs OverTonight matrix from those inventories |
 
 ## OVX modules
 
@@ -112,3 +115,25 @@ The script fetches the UI library at runtime, in order:
 2. `https://raw.githubusercontent.com/i77lhm/vaderpaste/refs/heads/main/library.lua` (upstream fallback)
 
 The logo is embedded in `overtonight.lua`, so no second request is needed.
+
+## Lucky comparison
+
+`docs/lucky-comparison.md` lists **every** user facing control of the three
+uploaded Lucky artifacts (backtrack.tech v1.7c, Pin.Reta and Tomboy Hook), one
+row per control, with the OverTonight equivalent in the last column. Where
+OverTonight has no equivalent the cell reads exactly `- No Comparison`.
+
+The matrix is generated, so it can be rebuilt after an edit:
+
+```bash
+python3 tools/lucky_comparison.py \
+    --backtrack /tmp/arena-coding-uploads/backtrack_v1.7c.txt \
+    --pin-reta  /tmp/arena-coding-uploads/pin.reta.txt \
+    --tomboy   /tmp/arena-coding-uploads/tomboy_hook_2.txt \
+    --out docs/lucky-comparison.md
+```
+
+Current result: **947** controls compared, **39** with an OverTonight
+equivalent, **908** without one. Nothing from the gap list has been
+implemented yet — the shortlist at the end of the document is what the next
+feature round should be picked from.
