@@ -27,6 +27,16 @@ import extract_uploaded  # noqa: E402
 
 NO_COMPARISON = "- No Comparison"
 
+# The label of an artifact in the matrix and the short name in the taxonomy.
+SHORT_BY_LABEL = {
+    "backtrack": "bt",
+    "pin_reta": "pin",
+    "tomboy": "tb",
+    "backtrack.tech v1.7c (project_delta)": "bt",
+    "Pin.Reta development build": "pin",
+    "Tomboy Hook": "tb",
+}
+
 # --------------------------------------------------------------------------
 # The OverTonight side of the table.  Every entry names the control that
 # already ships in src/overtonight.lua or in the OVX layer under src/ovx.
@@ -559,10 +569,103 @@ def behaviour_of(row):
     return template.format(name=name, flag=flag_part)
 
 
-def match_rule(artifact, row):
-    """Name rules win over flag rules, the first hit in each group wins."""
+# The canonical feature of every gameplay control of the three artifacts.
+# It is built from the taxonomy in tools/lucky_features.py, so the matrix and
+# the shortlist always tell the same story.
+FEATURE_INDEX = {}
+ROW_INDEX = {}
+
+
+def build_feature_index():
+    """Join the taxonomy onto the extracted rows by position.
+
+    tools/lucky_features.py walks the same extraction in the same order, so a
+    row number is a stable join key.
+    """
+    import lucky_features
+
+    FEATURE_INDEX.update(lucky_features.feature_by_row_index())
+    for short, _label, kind, path, _ui in lucky_features.ARTIFACTS:
+        ROW_INDEX[short] = extract_uploaded.EXTRACTORS[kind](path)
+
+
+def feature_of(short, row):
+    """The canonical feature of an artifact control, if it has one."""
+    index = FEATURE_INDEX.get(short)
+    rows = ROW_INDEX.get(short)
+    if not index or not rows:
+        return None
+    for position, candidate in enumerate(rows):
+        if candidate is row:
+            return index.get(position)
+    return None
+
+
+def gameplay_cell(feature_id):
+    """The OverTonight rows that implement a canonical feature."""
+    import lucky_features
+
+    rows = lucky_features.overtonight_rows().get(feature_id)
+    if not rows:
+        return None
+    names = []
+    for name, _row_id in rows:
+        if name not in names:
+            names.append(name)
+    return "gameplay — %s" % ", ".join(names)
+
+
+def lucky_features_total():
+    """The number of canonical features in the taxonomy."""
+    import lucky_features
+
+    return len(lucky_features.FEATURES)
+
+
+def lucky_features_built():
+    """The canonical features the gameplay layer implements."""
+    import lucky_features
+
+    return list(lucky_features.overtonight_rows().keys())
+
+
+def lucky_features_name(feature_id):
+    """The display name of a canonical feature."""
+    import lucky_features
+
+    for feature in lucky_features.FEATURES:
+        if feature["id"] == feature_id:
+            return feature["name"]
+    return feature_id
+
+
+def match_rule(artifact, row, position=None, short=None):
+    """Name rules win over flag rules, the first hit in each group wins.
+
+    The gameplay layer of OverTonight answers everything the canonical
+    taxonomy says it implements, so the matrix and the shortlist never
+    disagree about what is built.
+    """
     flag = squeeze(row["flag"])
     name = squeeze(row["name"])
+    for rule_artifact, rule_flag, rule_name, text in RULES:
+        if rule_artifact not in ("any", artifact):
+            continue
+        if rule_name and rule_name == name and text != NO_COMPARISON:
+            return text
+    for rule_artifact, rule_flag, rule_name, text in RULES:
+        if rule_artifact not in ("any", artifact):
+            continue
+        if rule_flag and rule_flag == flag and text != NO_COMPARISON:
+            return text
+
+    if short and position is not None:
+        feature = FEATURE_INDEX.get(short, {}).get(position)
+        if feature:
+            cell = gameplay_cell(feature)
+            if cell:
+                return cell
+
     for rule_artifact, rule_flag, rule_name, text in RULES:
         if rule_artifact not in ("any", artifact):
             continue
@@ -582,7 +685,7 @@ def location(row):
     return "%s › %s" % (tab, section) if section else tab
 
 
-def render(artifact_label, rows):
+def render(artifact_label, rows, short=None):
     lines = []
     lines.append("| # | Lucky location | Lucky feature | Lucky behaviour | OverTonight equivalent |")
     lines.append("| --: | --- | --- | --- | --- |")
@@ -592,10 +695,37 @@ def render(artifact_label, rows):
             feature = "%s<br><sub>`%s`</sub>" % (feature, row["flag"])
         lines.append(
             "| %d | %s | %s | %s | %s |"
-            % (index, location(row), feature, behaviour_of(row), match_rule(artifact_label, row))
+            % (index, location(row), feature, behaviour_of(row),
+               match_rule(artifact_label, row, row.get("_position"), short))
         )
     lines.append("")
     return lines
+
+
+def read_gameplay_inventory():
+    """Read the gameplay rows of OverTonight out of src/ovx/gameplay.lua."""
+    path = os.path.join(ROOT, "src", "ovx", "gameplay.lua")
+    if not os.path.exists(path):
+        return []
+    text = open(path, encoding="utf-8").read()
+    rows = []
+    pattern = re.compile(
+        r'id = "(gp_[a-z0-9_]+)", feature = "([^"]+)", group = "(\w+)", kind = "(\w+)",\s*'
+        r'name = "([^"]+)"',
+        re.S,
+    )
+    for row_id, feature, group, kind, name in pattern.findall(text):
+        rows.append(
+            {
+                "tab": "gameplay",
+                "section": group,
+                "kind": kind,
+                "name": name,
+                "flag": row_id,
+                "feature": feature,
+            }
+        )
+    return rows
 
 
 def read_overtonight_inventory():
@@ -629,7 +759,7 @@ def read_overtonight_inventory():
                 "flag": val(body, "flag"),
             }
         )
-    return rows
+    return rows + read_gameplay_inventory()
 
 
 def main():
@@ -658,6 +788,8 @@ def main():
     out.append("Sources: the three files uploaded for this task, parsed with `tools/extract_uploaded.py`; "
                "the OverTonight side comes from `src/overtonight.lua` and the `src/ovx` modules.")
     out.append("")
+    build_feature_index()
+
     out.append("## What OverTonight already ships")
     out.append("")
     out.append("| OverTonight tab | Section | Control | Flag |")
@@ -671,20 +803,25 @@ def main():
     for key, label, path in artifacts:
         if not path:
             continue
-        rows = extract_uploaded.EXTRACTORS[key](path)
+        short = SHORT_BY_LABEL.get(key)
+        rows = ROW_INDEX.get(short) or extract_uploaded.EXTRACTORS[key](path)
+        for position, row in enumerate(rows):
+            row["_position"] = position
         keep = [
             row
             for row in rows
             if row["kind"].lower() in set(BEHAVIOUR) - {"picker"}
         ]
-        matched = sum(1 for row in keep if match_rule(key, row) != NO_COMPARISON)
+        matched = sum(
+            1 for row in keep if match_rule(key, row, row.get("_position"), short) != NO_COMPARISON
+        )
         totals["rows"] += len(keep)
         totals["matched"] += matched
         out.append("## %s" % label)
         out.append("")
         out.append("%d controls, %d of them have an OverTonight equivalent." % (len(keep), matched))
         out.append("")
-        out.extend(render(key, keep))
+        out.extend(render(key, keep, short))
 
     out.append("## Totals")
     out.append("")
@@ -698,27 +835,63 @@ def main():
     # ------------------------------------------------------------------
     out.append("## Shortlist of gaps (every `- No Comparison` row, grouped)")
     out.append("")
-    out.append("Nothing here is implemented yet. This is the list the next feature "
-               "round should be chosen from.")
+    out.append("Every row above that still says `- No Comparison` is one of two "
+               "things: a canonical feature that exists in the taxonomy but is "
+               "**not implemented** in OverTonight yet, or an interface control "
+               "that is **menu chrome** rather than gameplay. The gameplay layer "
+               "covers %d of the %d canonical features; the rest are listed here "
+               "so the next round can be chosen from real gaps."
+               % (len(lucky_features_built()), lucky_features_total()))
     out.append("")
     groups = {}
+    feature_groups = {}
     for key, label, path in artifacts:
         if not path:
             continue
-        rows = extract_uploaded.EXTRACTORS[key](path)
+        short = SHORT_BY_LABEL.get(key)
+        rows = ROW_INDEX.get(short) or extract_uploaded.EXTRACTORS[key](path)
+        for position, row in enumerate(rows):
+            row["_position"] = position
         keep = [row for row in rows if row["kind"].lower() in set(BEHAVIOUR) - {"picker"}]
         for row in keep:
-            if match_rule(key, row) != NO_COMPARISON:
+            if match_rule(key, row, row.get("_position"), short) != NO_COMPARISON:
                 continue
             name = (row["name"] or row["flag"] or "").strip() or "(unnamed control)"
+            feature = FEATURE_INDEX.get(short, {}).get(row.get("_position"))
+            if feature:
+                bucket = feature_groups.setdefault(feature, {"names": [], "places": set()})
+                if name not in bucket["names"]:
+                    bucket["names"].append(name)
+                bucket["places"].add(location(row))
+                continue
             bucket = groups.setdefault((label, location(row)), [])
             if name not in bucket:
                 bucket.append(name)
+
+    if feature_groups:
+        out.append("### Canonical features that are not implemented yet")
+        out.append("")
+        out.append("| Canonical feature | Name | Lucky controls |")
+        out.append("| --- | --- | --- |")
+        for feature in sorted(feature_groups):
+            entry = feature_groups[feature]
+            places = ", ".join(sorted(entry["places"]))
+            out.append(
+                "| `%s` | %s | %s |"
+                % (feature, lucky_features_name(feature), ", ".join("`%s`" % n for n in entry["names"]))
+            )
+        out.append("")
+
+    out.append("### Interface controls with no gameplay equivalent")
+    out.append("")
+    out.append("These are menu chrome, not gameplay, so the gameplay layer "
+               "does not answer them.")
+    out.append("")
     current = None
     for (label, place), names in groups.items():
         if label != current:
             current = label
-            out.append("### %s" % label)
+            out.append("**%s**" % label)
             out.append("")
         out.append("* **%s** — %s" % (place, ", ".join("`%s`" % n for n in names)))
     out.append("")

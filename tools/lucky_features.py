@@ -14,6 +14,7 @@ Every gameplay control of every artifact must be claimed by exactly one
 canonical feature; the generator fails if anything is left over.
 """
 
+import argparse
 import os
 import re
 import sys
@@ -1619,6 +1620,35 @@ OVERTONIGHT_SOURCE = os.path.join(
 )
 
 
+def feature_by_row_index():
+    """Map every control of every artifact to the canonical feature it owns.
+
+    The result is ``{short: {raw row index: feature id}}`` so a different tool
+    can join the taxonomy onto its own extraction of the same uploaded files
+    by position instead of by name.
+    """
+    out = {}
+    for short, _label, kind, path, _ui in ARTIFACTS:
+        rows = extract_uploaded.EXTRACTORS[kind](path)
+        position_of = {id(row): number for number, row in enumerate(rows)}
+        gameplay = []
+        for row in rows:
+            if row["tab"] in UI_TABS[short]:
+                continue
+            if row["kind"].lower() not in CONTROL_KINDS:
+                continue
+            gameplay.append(row)
+        keyed = build_keys(short, gameplay)
+        positions = section_index(keyed)
+        pool = list(keyed)
+        taken = {}
+        for feature in FEATURES:
+            for _key, row in claim(pool, feature["keys"].get(short, []), positions):
+                taken[position_of[id(row)]] = feature["id"]
+        out[short] = taken
+    return out
+
+
 def overtonight_rows():
     """Return {feature id: [row names]} for the gameplay rows of OverTonight.
 
@@ -1676,6 +1706,10 @@ def describe(rows, limit=6):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default=None, help="where to write the shortlist")
+    args = parser.parse_args()
+
     keyed = collect()
     built = overtonight_rows()
     pools = {short: list(rows) for short, rows in keyed.items()}
@@ -1873,7 +1907,7 @@ def main():
             short, len(left), (" — " + ", ".join("`%s`" % k for k in left)) if left else ""))
     lines.append("")
 
-    out_path = os.path.join(ROOT, "docs", "lucky-feature-shortlist.md")
+    out_path = args.out if args.out else os.path.join(ROOT, "docs", "lucky-feature-shortlist.md")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines))

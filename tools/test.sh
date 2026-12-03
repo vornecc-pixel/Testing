@@ -34,4 +34,7 @@ node tools/selftest.js
 step "end to end test (generated script)"
 node tools/e2e.js
 
+step "documentation sync"
+python3 tools/docsync.py
+
 printf '\n\033[32mAll checks passed\033[0m\n'

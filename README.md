@@ -30,6 +30,7 @@ Pin.Reta and Tomboy Hook).
 | `tools/extract_uploaded.py` | pulls the feature inventory out of an uploaded Lucky artifact |
 | `tools/lucky_comparison.py` | builds the Lucky vs OverTonight matrix from those inventories |
 | `tools/lucky_features.py` | the 128 feature taxonomy of the three artifacts and the OverTonight column |
+| `tools/docsync.py` | checks that the source, the taxonomy and the generated documents agree |
 | `docs/lucky-feature-shortlist.md` | best of the best, tier by tier, with the OverTonight column |
 | `docs/lucky-gameplay-implementation.md` | what the gameplay layer implements and where it came from |
 
@@ -93,14 +94,15 @@ python3 tools/build.py
 ./tools/test.sh
 ```
 
-That runs the build, the syntax check, the global check, the module test and the
-end-to-end test. The individual steps:
+That runs the build, the syntax check, the global check, the module test, the
+end-to-end test and the documentation sync check. The individual steps:
 
 ```bash
 node tools/luacheck.js overtonight.lua library.lua src/overtonight.lua src/ovx/*.lua
 node tools/globals.js library.lua src/ovx/*.lua src/overtonight.lua overtonight.lua
 node tools/selftest.js     # drives the OVX modules against a mock Roblox
 node tools/e2e.js          # boots the finished overtonight.lua end to end
+python3 tools/docsync.py   # the source, the taxonomy and the documents agree
 ```
 
 The syntax checker needs `luaparse`, the runtime tests need `fengari`:
@@ -167,11 +169,12 @@ python3 tools/lucky_comparison.py \
     --out docs/lucky-comparison.md
 ```
 
-Current result: **947** controls compared, **39** with an OverTonight
-equivalent, **908** without one. The matrix was written before the gameplay
-layer existed; the taxonomy in `docs/lucky-feature-shortlist.md` is the newer
-document, because it groups the controls into features instead of listing
-them one by one.
+Current result: **947** controls compared, **716** with an OverTonight
+equivalent, **231** without one. The OverTonight column is joined against the
+canonical taxonomy, so every control of a canonical feature that the gameplay
+layer implements points at the OverTonight rows that answer it. The **231**
+remaining rows split into **49** canonical features that are documented as
+`not implemented` and the rest is menu chrome, which is not gameplay.
 
 ## The Lucky feature taxonomy
 

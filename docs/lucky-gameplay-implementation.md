@@ -197,6 +197,15 @@ visible instead of hidden. The reason is the same for all of them: they are
 either situational, they need a part of the game that cannot be found
 without the game itself, or they are more dangerous than they are useful.
 
+The full control matrix in
+[`lucky-comparison.md`](lucky-comparison.md) is joined against the same
+taxonomy, so it agrees with the shortlist by construction. Of the **947**
+controls of the three artifacts, **716** now point at an OverTonight
+equivalent: the **680** gameplay controls that belong to an implemented
+feature, plus the interface controls OverTonight already answered. The
+remaining **231** rows are the **139** controls of the **49** unimplemented
+features and the menu chrome of the three scripts, which is not gameplay.
+
 ---
 
 ## Tests
@@ -211,6 +220,11 @@ The gameplay layer is covered by the headless tests:
   error fails the test.
 * `tools/test/e2e.lua` boots the finished script and checks that the
   gameplay tab comes up with the menu and that the layer survives a frame.
+* `tools/docsync.py` checks that the source, the taxonomy and the generated
+  documents still agree: every gameplay row is read by the behaviour code,
+  every row is annotated with a canonical feature that exists, the taxonomy
+  has no leftover controls and both generated documents match a fresh run of
+  their generator.
 
 The mock engine in `tools/test/mock_roblox.lua` was extended for the
 gameplay layer: vector arithmetic, a camera projection, a raycast, humanoid
@@ -222,6 +236,8 @@ $ ./tools/test.sh
 ✓ 141 checks passed
 ...
 ✓ 86 checks passed
+...
+documentation is in sync (166 gameplay rows, 128 features, 819 controls)
 ```
 
 ---
@@ -232,5 +248,6 @@ $ ./tools/test.sh
 cd /home/user/Testing
 python3 tools/lucky_features.py     # the shortlist with the OverTonight column
 python3 tools/lucky_comparison.py   # the 947 row matrix of every control
-python3 tools/build.py               # the runnable script
+python3 tools/docsync.py            # the documents still agree with the source
+python3 tools/build.py              # the runnable script
 ```
