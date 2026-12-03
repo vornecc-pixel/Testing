@@ -47,7 +47,12 @@ def indent_of(line):
 
 
 def extract_backtrack(path):
-    """backtrack.tech v1.7c uses `recv:kind({ name = ..., flag = ... })`."""
+    """backtrack.tech v1.7c uses `recv:kind({ name = ..., flag = ... })`.
+
+    The options of a setting live in a `configuration({ name = ... }, function(v)`
+    block, so the walk keeps a stack of those blocks and names the section
+    after the one the control was created in.
+    """
     lines = open(path, encoding="utf-8", errors="replace").read().split("\n")
 
     base = {}
@@ -84,8 +89,26 @@ def extract_backtrack(path):
         for match in re.finditer(r"configuration\(\{", line):
             name = val(line[match.end():], "name")
             func = re.search(r"function\((\w+)", line[match.end():])
-            if func:
-                pending.append((width, func.group(1), name))
+            if not func:
+                continue
+            owner = None
+            for back in re.finditer(
+                r"(\w+):(toggle|slider|dropdown|keybind|textbox|button|label|colorpicker)\(",
+                line[: match.start()],
+            ):
+                owner = back.group(1)
+            if owner is None:
+                for back in range(index - 1, max(-1, index - 20), -1):
+                    found = re.findall(
+                        r"(\w+):(toggle|slider|dropdown|keybind|textbox|button|label|colorpicker)\(",
+                        lines[back],
+                    )
+                    if found:
+                        owner = found[-1][0]
+                        break
+            parent = base.get(owner, ("", ""))[1] if owner else ""
+            label = (parent + " / " + name) if parent else name
+            pending.append((width, func.group(1), label))
 
         for match in re.finditer(r"(\w+|\)):(" + kinds + r")\(\s*\{", line):
             receiver, kind = match.group(1), match.group(2)
@@ -97,7 +120,15 @@ def extract_backtrack(path):
                 ):
                     previous = back.group(1)
                 receiver = previous or "?"
-            body = line[match.end():] + "\n" + "\n".join(lines[index + 1: index + 6])
+            # the whole element block, so the flag is found no matter how
+            # long the callback is
+            start_width = indent_of(line)
+            block = [line[match.end():]]
+            for follow in range(index + 1, len(lines)):
+                if indent_of(lines[follow]) <= start_width and lines[follow].strip():
+                    break
+                block.append(lines[follow])
+            body = "\n".join(block)
             tab, section = base.get(receiver, ("?", ""))
             for scope in stack:
                 if scope[1] == receiver:
