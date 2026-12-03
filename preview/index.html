@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>vaderpaste — planned menu preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --accent:#8B5CF6;
+    --outline:#202026;
+    --inline:#3C374B;
+    --contrast:#23232F;
+    --text:#AAAAAA;
+    --unselected:#5A5A5A;
+    --row:#080808;
+    --row2:#161616;
+    --row3:#262626;
+    --border:#383838;
+  }
+  html,body{ height:100%; }
+  body{
+    background:
+      radial-gradient(1200px 700px at 20% 0%, #23242c 0%, transparent 60%),
+      linear-gradient(160deg,#2a2b33 0%,#191a20 45%,#0d0e12 100%);
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  #stage{ transform: scale(1.18); transform-origin: center center; }
+
+  /* ---------- window ---------- */
+  .window{
+    width:500px; height:650px;
+    background:#0b0b10;
+    border:1px solid #2a2a34;
+    box-shadow: 0 30px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(100,100,255,.10);
+    display:flex; flex-direction:column;
+    position:relative;
+  }
+  .titlebar{
+    height:40px; display:flex; align-items:center; justify-content:center;
+    border-bottom:1px solid #1c1c24; position:relative; flex:none;
+  }
+  .titlebar .t{ font-size:12px; letter-spacing:.6px; color:#8d8d9c; position:absolute; left:50%; transform:translateX(-50%); }
+  .titlebar .logo{ position:absolute; left:14px; top:6px; height:28px; width:112px; object-fit:contain; }
+  .tabs{ display:flex; height:30px; border-bottom:1px solid #1c1c24; flex:none; }
+  .tab{
+    flex:1; display:flex; align-items:center; justify-content:center;
+    font-size:12px; letter-spacing:.4px; color:var(--unselected); cursor:pointer;
+    position:relative; user-select:none; transition:color .15s;
+  }
+  .tab:hover{ color:#8a8a95; }
+  .tab.active{ color:var(--text); }
+  .tab.active::after{
+    content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px;
+    background:var(--accent); box-shadow:0 0 10px rgba(100,100,255,.75);
+  }
+  .columns{ display:flex; gap:7px; padding:8px; flex:1; min-height:0; }
+  .col{ width:calc(50% - 3.5px); display:flex; flex-direction:column; gap:7px; overflow-y:auto; padding-right:2px;}
+  .col::-webkit-scrollbar{ width:0; }
+
+  /* ---------- section ---------- */
+  .section{ border:1px solid #23232b; background:#08080c; flex:none; }
+  .shead{
+    font-size:10.5px; letter-spacing:.7px; text-transform:lowercase; color:#7e7e8c;
+    padding:5px 8px; border-bottom:1px solid #17171e; display:flex; justify-content:space-between; align-items:center;
+  }
+  .shead .badge{ font-size:9px; color:#4d4d5c; }
+  .sbody{ padding:4px 0 6px; }
+
+  /* ---------- rows ---------- */
+  .row{ display:flex; align-items:center; justify-content:space-between; height:17px; padding:0 8px; }
+  .row .lbl{ font-size:11.5px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .right{ display:flex; align-items:center; gap:4px; flex:none; }
+  .row.click{ cursor:pointer; }
+  .row.click:hover .lbl{ color:#cfcfd8; }
+
+  .chk{ width:10px; height:10px; background:var(--row); border:1px solid var(--border); position:relative; flex:none; }
+  .chk.on::after{
+    content:""; position:absolute; inset:1px; background:var(--accent);
+    box-shadow:0 0 6px rgba(100,100,255,.8);
+  }
+  .sw{ width:13px; height:10px; border-radius:2px; border:1px solid rgba(255,255,255,.18); flex:none; cursor:pointer; }
+  .kb{ font-size:10px; color:#9a9aa8; background:#0d0d13; border:1px solid var(--border); padding:1px 5px; border-radius:2px; cursor:pointer; flex:none;}
+  .kb:hover{ border-color:#4d4d5c; color:#cfcfd8;}
+
+  /* slider */
+  .slider{ padding:3px 8px 4px; }
+  .slider .cap{ display:flex; justify-content:space-between; font-size:11px; margin-bottom:2px; }
+  .slider .cap .v{ color:#8d8d9c; font-size:10.5px; }
+  .slider .bar{ height:7px; background:var(--row2); border:1px solid var(--border); position:relative; cursor:ew-resize; }
+  .slider .fill{ position:absolute; left:2px; top:2px; bottom:2px; background:var(--accent); box-shadow:0 0 8px rgba(100,100,255,.45); }
+  .slider .pm{ display:flex; justify-content:flex-end; gap:3px; margin-top:2px; }
+  .slider .pm span{ font-size:9px; width:9px; height:9px; background:#262626; border:1px solid var(--border); color:#9a9aa8; text-align:center; line-height:7px; cursor:pointer; }
+  .slider .pm span:hover{ background:#33333d; }
+
+  /* dropdown */
+  .dd{ padding:3px 8px 4px; }
+  .dd .cap{ font-size:11px; margin-bottom:2px; }
+  .dd .bar{ height:15px; background:var(--row2); border:1px solid var(--border); display:flex; align-items:center; padding:0 6px; font-size:11px; cursor:pointer; gap:6px;}
+  .dd .bar .plus{ margin-left:auto; font-size:9px; color:#8d8d9c; }
+  .dd .opts{ display:none; background:var(--row); border:1px solid var(--border); margin-top:1px; max-height:96px; overflow-y:auto;}
+  .dd.open .opts{ display:block; }
+  .dd .opts div{ font-size:11px; padding:2px 6px; color:#9a9aa8; cursor:pointer; }
+  .dd .opts div:hover{ background:#22222b; color:#d5d5de; }
+  .dd .opts div.sel{ color:var(--accent); }
+
+  /* buttons */
+  .btn{
+    margin:3px 8px; height:16px; background:var(--row2); border:1px solid var(--border);
+    font-size:11px; color:var(--text); display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .btn:hover{ background:#26262f; color:#e2e2ea; }
+
+  /* textbox */
+  .tb{ margin:3px 8px; height:16px; background:var(--row2); border:1px solid var(--border); display:flex; align-items:center; padding:0 6px; font-size:11px; color:#6f6f7d; cursor:text;}
+  .tb.focus{ border-color:var(--accent); color:#d5d5de;}
+
+  /* hitpart grid */
+  .hp{ display:grid; grid-template-columns:repeat(4,1fr); gap:2px; padding:4px 8px 6px; }
+  .hp div{ height:13px; background:var(--row); border:1px solid var(--border); font-size:8.5px; color:#7d7d8b; display:flex; align-items:center; justify-content:center; cursor:pointer; overflow:hidden;}
+  .hp div.on{ background:var(--accent); color:#fff; border-color:#8a8aff;}
+
+  /* ---------- chrome outside window ---------- */
+  .wm{
+    position:fixed; left:26px; top:26px; display:flex; align-items:center; gap:8px;
+    background:#28282f; border:1px solid #1a1a20; padding:7px 12px;
+  }
+  .wm .bar{ width:26px; height:2px; background:var(--accent); box-shadow:0 0 8px rgba(100,100,255,.8); }
+  .wm span{ font-size:11px; color:#8d8d9c; letter-spacing:.5px;}
+  .notif{ position:fixed; right:26px; top:26px; display:flex; flex-direction:column; gap:6px; align-items:flex-end;}
+  .notif div{ background:#22222b; border:1px solid #33333d; border-left:2px solid var(--accent); padding:7px 12px; font-size:11px; color:#c4c4cf;}
+  .kblist{ position:fixed; right:26px; bottom:26px; background:#1b1b22; border:1px solid #2c2c35; padding:8px 12px; min-width:170px;}
+  .kblist h4{ font-size:10px; color:#7e7e8c; letter-spacing:.8px; font-weight:500; margin-bottom:6px;}
+  .kblist p{ font-size:11px; color:#a8a8b5; display:flex; justify-content:space-between; gap:14px; padding:1px 0;}
+  .kblist p b{ color:var(--accent); font-weight:500; }
+</style>
+</head>
+<body>
+
+<div class="wm"><div class="bar"></div><span id="wmtext">vaderpaste | private</span></div>
+<div class="notif">
+  <div>silent aim enabled</div>
+  <div>config saved</div>
+</div>
+<div class="kblist">
+  <h4>KEYBINDS</h4>
+  <p>silent aim <b>[LS]</b></p>
+  <p>flyhack <b>[RS]</b></p>
+  <p>tp kill <b>[F]</b></p>
+  <p>menu <b>[END]</b></p>
+</div>
+
+<div id="stage">
+  <div class="window">
+    <div class="titlebar">
+      <img class="logo" src="logo.png" alt="OverTonight" />
+      <div class="t">OverTonight - Private</div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="columns">
+      <div class="col" id="colL"></div>
+      <div class="col" id="colR"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   Menu definition — mirrors the planned vaderpaste script layout.
+   [type, label, flag, extra]
+   ============================================================ */
+const M = (n,f)=>({t:'toggle',n,f});
+const S = (n,f,min,max,v,suf='')=>({t:'slider',n,f,min,max,v,suf});
+const D = (n,f,items,multi)=>({t:'dropdown',n,f,items,multi});
+const C = (n,f,c)=>({t:'color',n,f,c:c||'#00FF50'});
+const K = (n,f,k)=>({t:'key',n,f,k:k||'LS'});
+const B = (n,f)=>({t:'button',n,f});
+const TX= (n,f)=>({t:'text',n,f});
+const HP= (n,f)=>({t:'hitpart',n,f});
+const MS= (n,f,items)=>({t:'multi',n,f,items});
+
+const MENU = {
+  COMBAT: {
+    left: [
+      { name:'silent aim', items:[
+        M('enabled','sa_enabled',true), M('instant hit','sa_instant'), M('wallbang','sa_wallbang'),
+        M('manipulation','sa_manip'), S('manipulation distance','sa_manip_dist',0,30,5),
+        M('shoot on manipulated','sa_shoot_manip'), M('randomize hit part','sa_random_part'),
+        M('lift enemy hitboxes','sa_lift'), S('lift height','sa_lift_h',0,20,2),
+        M('target ai','sa_ai'), M('target heli','sa_heli'), M('prioritize enemies','sa_priority'),
+        M('target friendlies','sa_friendly'), M('use fov','sa_fov'), S('fov size','sa_fov_size',0,1000,120),
+        S('fov glow','sa_fov_glow',0,20,2), C('fov circle','sa_fov_color','#00FF50'),
+        M('resolve desync','sa_desync'), K('desync bind','sa_desync_bind','F'),
+        M('fake lag','sa_fakelag'), S('fake lag interval','sa_fakelag_int',0,100,30,'ms'),
+        M('visualize server pos','sa_vispos'), C('server pos','sa_vispos_color','#FF8800'),
+        S('visualize transparency','sa_vispos_t',0,100,40,'%'),
+        M('custom position offset','sa_offset'), S('offset radius','sa_offset_r',0,50,10),
+        M('floor clip','sa_floorclip'), S('floor clip depth','sa_floorclip_d',0,20,4),
+        M('ug resolver (hold x)','sa_ug'), S('ug resolver depth','sa_ug_depth',0,100,30),
+      ]},
+      { name:'hitboxes', items:[
+        HP('multihitpart picker','sa_hitparts'),
+        MS('hitscan points','sa_hs_points',['head','body','arms','legs']),
+        D('aim part','sa_hitreg',['Head','FaceHitBox','HeadTopHitbox','UpperTorso','LowerTorso','HumanoidRootPart']),
+      ]},
+      { name:'aim assist', items:[
+        M('enabled','aa_enabled'), D('method','aa_method',['Camera','Mouse','Hybrid']),
+        S('smoothing','aa_smoothing',0,100,30,'%'), S('accuracy','aa_accuracy',0,100,70,'%'),
+        S('max lock-on time','aa_lock',0,5000,1000,'ms'), S('enemy switch delay','aa_switch',0,2000,100,'ms'),
+      ]},
+      { name:'triggerbot', items:[
+        M('enabled','tb_enabled',true), K('bind','tb_bind','LS'), M('shoot on manipulated','tb_manip'),
+        S('hitchance','tb_hitchance',0,100,100,'%'),
+      ]},
+      { name:'auto shoot', items:[
+        M('enabled','as_enabled'), S('delay','as_delay',0,100,0,'ms'), S('scan rate','as_scan',0,100,20,'%'),
+        M('wall check','as_wall'), M('dead check','as_dead'), M('distance check','as_dist'),
+        S('maximum distance','as_maxdist',0,1000,300),
+      ]},
+    ],
+    right: [
+      { name:'gun mods', items:[
+        M('no spread','gm_nospread'), M('no gun bob','gm_nobob'), M('no recoil','gm_norecoil'),
+        M('instant aim','gm_instantaim',true), M('instant bullet','gm_instantbullet'),
+        M('instant equip','gm_instantequip'), M('instant lean','gm_instantlean'),
+        M('remove muzzle effects','gm_nomuzzle'), M('remove obstructions','gm_noobst'),
+        M('remove sprinting animation','gm_nosprint'), M('unlock firemodes','gm_firemodes'),
+        M('double tap','gm_doubletap'), M('rapid fire','gm_rapidfire'), S('fire rate','gm_rapidfire_rate',0,100,30,'%'),
+        M('rapid knife','gm_rapidknife'), S('swing rate','gm_knife_rate',0,100,30,'%'),
+        M('force auto','gm_forceauto'), M('instant mosin (r7)','gm_mosin'),
+      ]},
+      { name:'anti aim', items:[
+        M('enabled','antiaim_enabled'), K('bind','antiaim_bind','RS'),
+        D('mode','antiaim_mode',['Reverse','Spin','Random','FlatRandom','None']),
+        S('yaw offset','antiaim_yaw',-360,360,0,'°'), S('pitch tilt','antiaim_pitch',-90,90,0,'°'),
+      ]},
+      { name:'tp kill', items:[
+        M('tp kill','tpk_enabled',true), K('bind','tpk_bind','F'),
+        M('show charge bar','tpk_bar'), S('height offset','tpk_height',0,500,200),
+        M('auto look at target','tpk_autolook'), M('auto triggerbot','tpk_autotb'),
+        S('glow size','tpk_glow',0,30,6),
+      ]},
+      { name:'exploits', items:[
+        B('reset character','ex_reset'), D('detonation mode','ex_detonation',['All','Landmines','Traps']),
+        M('explode landmines','ex_landmines'), D('uaz spawn type','ex_uaz_type',['Nearest','Random']),
+        B('spawn uaz','ex_spawn_uaz'), B('teleport traders','ex_tp_traders'),
+        M('unlock traders','ex_unlock_traders'), B('sort inventory','ex_sort_inv'), B('sort vault','ex_sort_vault'),
+      ]},
+    ]
+  },
+
+  VISUALS: {
+    left: [
+      { name:'player esp', items:[
+        M('enabled','esp_enabled',true), M('infinite range','esp_infinite'), M('force render all','esp_force'),
+        M('box','esp_box'), M('box fill','esp_boxfill'), M('box outline','esp_boxoutline'),
+        M('name','esp_name'), M('health bar','esp_health'), M('distance','esp_distance'),
+        M('weapon','esp_weapon'), M('skeleton','esp_skeleton'), M('chams','esp_chams'),
+        D('chams material','esp_chams_mat',['Neon','ForceField','Glass','SmoothPlastic','Wireframe']),
+        M('visible only','esp_visibleonly'), M('rainbow','esp_rainbow'), M('pulse','esp_pulse'),
+        M('strobe','esp_strobe'), M('team color','esp_teamcolor'), M('health color','esp_healthcolor'),
+        D('font','esp_font',['UI','System','Plex','Monospace']), S('font size','esp_fontsize',1,40,13),
+        S('health bar thickness','esp_hb_thick',1,10,2), S('health glow size','esp_hb_glow',0,30,5),
+        C('esp color','esp_color','#FF4040'),
+      ]},
+      { name:'corpse esp', items:[
+        M('enabled','cesp_enabled'), M('show name','cesp_name'), M('show distance','cesp_dist'),
+        M('outline','cesp_outline'), C('corpse color','cesp_color','#00FF50'),
+      ]},
+      { name:'other esp', items:[
+        M('exits','oesp_exits'), M('vehicles','oesp_vehicles'), M('dropped items','oesp_items'),
+        M('helicopter','oesp_heli'), M('local corpse','oesp_localcorpse'),
+        S('render distance','oesp_dist',0,5000,500),
+      ]},
+      { name:'aim target', items:[
+        M('highlight target','esp_target'), C('target color','esp_target_color','#FF0000'),
+        M('target line','esp_targetline'), M('snapline','esp_snapline'),
+      ]},
+    ],
+    right: [
+      { name:'world', items:[
+        M('time changer','w_time'), S('time of day','w_timeval',0,24,12),
+        M('ambient','w_ambient'), C('ambient color','w_ambient_color','#8080FF'),
+        M('no fog','w_nofog'), M('no grass','w_nograss'), M('no clouds','w_noclouds'),
+        M('no shadows','w_noshadows'), M('no leafs','w_noleafs'),
+        D('custom skybox','w_sky',['None','Default','Nebula','Blue Nebula','Aurora','Twilight','Distopia']),
+        M('remove foliage','w_nofoliage'), M('remove trees','w_notrees'),
+        M('brightness mode','w_bright'), S('brightness','w_bright_v',0,200,100,'%'),
+        M('extreme potato map','w_potato'),
+      ]},
+      { name:'crosshair', items:[
+        M('enabled','ch_enabled',true), S('speed','ch_speed',0,30,3), S('radius','ch_radius',0,120,25),
+        S('thickness','ch_thick',0,10,1.5), S('gap','ch_gap',0,60,5), M('outline','ch_outline'),
+        M('spin','ch_spin'), S('spin speed','ch_spin_speed',0,30,5), M('resize animation','ch_resize'),
+        M('dot','ch_dot'), M('rainbow','ch_rainbow'), D('font','ch_font',['UI','System','Plex','Monospace']),
+        C('crosshair color','ch_color','#FFFFFF'),
+      ]},
+      { name:'viewmodel', items:[
+        M('offset viewmodel','vm_offset'), S('offset x','vm_x',-50,50,0), S('offset y','vm_y',-50,50,0), S('offset z','vm_z',-50,50,0),
+        M('arm chams','vm_armchams'), C('arm chams color','vm_arm_color','#FFFFFF'),
+        D('arm chams material','vm_arm_mat',['SmoothPlastic','ForceField','Neon','Plastic','Glass']),
+        M('gun chams','vm_gunchams'), C('gun chams color','vm_gun_color','#FFFFFF'),
+        D('gun chams material','vm_gun_mat',['SmoothPlastic','ForceField','Neon','Plastic','Glass']),
+        M('remove arms','vm_noarms'), M('unlock all skins','vm_skins'),
+      ]},
+      { name:'camera & effects', items:[
+        M('fov override','cam_fov'), S('fov','cam_fov_v',0,120,90),
+        M('zoom','cam_zoom'), K('zoom bind','cam_zoom_bind','C'), S('zoom size','cam_zoom_v',0,90,10),
+        M('third person','cam_third'), K('third person bind','cam_third_bind','V'), S('third person distance','cam_third_v',0,50,10),
+        M('aspect ratio','cam_aspect'), S('horizontal','cam_ar_h',0,200,100,'%'), S('vertical','cam_ar_v',0,200,100,'%'),
+        M('no screen effects','cam_noscreen'), M('remove muzzle flash','cam_nomuzzle'),
+        M('hit / kill effect','fx_kill'), S('stars amount','fx_stars',0,100,40),
+        M('bullet tracers','fx_tracer'), C('tracer color','fx_tracer_color','#C94536'),
+        D('tracer style','fx_tracer_style',['Tracer 1','Tracer 2','Beam']),
+        S('tracer thickness','fx_tracer_thick',0,10,0.5), S('tracer lifetime','fx_tracer_life',0,10,1),
+      ]},
+      { name:'hit logs & objects', items:[
+        M('hit logs','hl_enabled'), C('valid color','hl_valid','#00FF00'), C('invalid color','hl_invalid','#FF0000'),
+        D('font','hl_font',['UI','System','Plex','Monospace']), S('text size','hl_size',8,30,14), S('y position','hl_y',0,1500,500),
+        M('show extractions','obj_extract'), M('show cars','obj_cars'),
+      ]},
+    ]
+  },
+
+  MISC: {
+    left: [
+      { name:'movement', items:[
+        M('flyhack','mv_fly',true), K('fly bind','mv_fly_bind','RS'), S('speed','mv_fly_speed',0,100,10), S('y speed','mv_fly_y',0,100,10),
+        M('speedhack','mv_speed'), S('speed','mv_speed_v',0,100,18.2),
+        M('bunny hop','mv_bhop'), S('jump power','mv_bhop_p',0,50,22),
+        M('long jump','mv_longjump'), S('forward force','mv_lj_f',0,500,100), S('upward force','mv_lj_u',0,200,80),
+        M('jumphack','mv_jump'), S('height','mv_jump_h',0,200,60),
+        S('gravity','mv_gravity',0,200,196), S('max slope angle','mv_slope',0,90,45,'°'),
+        M('no fall damage','mv_nofall'), M('jesus (walk on water)','mv_jesus'),
+        M('no drown','mv_nodrown'), M('no water physics','mv_nowater'),
+      ]},
+      { name:'local', items:[
+        M('multi use','lc_multi'), S('times','lc_multi_t',1,20,3),
+        M('pickup aura','lc_aura'), S('scan interval','lc_aura_int',0,10,1), S('range','lc_aura_range',0,200,50),
+        M('run on water','mv_runwater'), M('remove mines','mv_mines'),
+      ]},
+      { name:'freecam', items:[
+        M('enabled','fc_enabled',true), K('bind','fc_bind','X'), S('speed','fc_speed',0,600,50),
+        M('show distance','fc_dist'), M('vis-check from real character','fc_vis'),
+      ]},
+    ],
+    right: [
+      { name:'sounds', items:[
+        M('custom hit sound','snd_hit'), D('hit sound','snd_hit_sel',['never lose','rust','gamesense','csgo headshot','fortnite headshot']),
+        S('volume','snd_hit_vol',0,500,100,'%'), B('test hit sound','snd_hit_test'),
+        M('custom gun sound','snd_gun'), D('gun sound','snd_gun_sel',['minecraft bow','oof','fart','this is sparta']),
+        S('volume','snd_gun_vol',0,500,100,'%'), B('test gun sound','snd_gun_test'),
+        M('override headshot sound','snd_hs'), M('override body sound','snd_body'),
+        M('override kill sound','snd_kill'), M('override shoot sound','snd_shoot'),
+        S('gun sounds volume','snd_gun_all',0,100,100,'%'), S('hitmarker volume','snd_hm',0,100,100,'%'),
+      ]},
+      { name:'replication', items:[
+        M('position spoofer','rp_pos'), S('offset x','rp_pos_x',-100,100,0), S('offset y','rp_pos_y',-100,100,0), S('offset z','rp_pos_z',-100,100,0),
+        M('rotation spoofer','rp_rot'), S('spin roll','rp_roll',-360,360,0,'°'), S('spin pitch','rp_pitch',-360,360,0,'°'),
+        S('yaw','rp_yaw',-360,360,0,'°'), S('roll speed','rp_roll_s',0,100,10),
+        M('play animation','rp_anim'), TX('animation id','rp_anim_id'),
+        S('time position','rp_anim_t',0,1,0), S('speed','rp_anim_s',0,10,1),
+        M('custom pitch','rp_cpitch'), M('server desync resolver','rp_desync'),
+        M('stream sync','rp_stream'), M('sit on resolve','rp_sit'),
+        M('sky peek','rp_skypeek'), S('depth','rp_skypeek_d',0,100,30),
+        M('tp peek','rp_tppeek'), S('timeout','rp_tppeek_t',0,50,10),
+      ]},
+      { name:'notifications', items:[
+        M('report notifications','nt_report'), S('duration','nt_report_d',0,60,10),
+        M('join notifications','nt_join'), S('duration','nt_join_d',0,60,10),
+        M('leave notifications','nt_leave'), M('supply drop alerts','nt_supply'),
+        M('flashing','nt_flash'), M('show current reports','nt_current'),
+      ]},
+      { name:'detectors', items:[
+        M('mod detector','dt_mod'), M('cheater detector','dt_cheat'),
+      ]},
+    ]
+  },
+
+  CONFIG: {
+    left: [
+      { name:'theming', items:[
+        C('accent','theme_accent','#8B5CF6'), C('outline','theme_outline','#202026'),
+        C('inline','theme_inline','#3C374B'), C('contrast','theme_contrast','#23232F'),
+        C('text','theme_text','#AAAAAA'), C('glow','theme_glow','#6464FF'),
+        S('colorpicker animation speed','theme_anim',0,5,2),
+      ]},
+      { name:'interface', items:[
+        M('show keybinds','ui_kblist'), M('player list','ui_playerlist'), M('watermark','ui_watermark'),
+        K('ui bind','ui_bind','END'), M('show keybind list','ui_keybinds'),
+      ]},
+    ],
+    right: [
+      { name:'configuration system', items:[
+        D('configs','cfg_list',['default','legit','rage']), TX('config name','cfg_name'),
+        B('create','cfg_create'), B('delete','cfg_delete'), B('load','cfg_load'),
+        B('save','cfg_save'), B('unload config','cfg_unload'),
+      ]},
+      { name:'utility', items:[
+        B('copy jobid','ut_job'), B('copy gameid','ut_game'), B('copy join script','ut_join'),
+        B('rejoin','ut_rejoin'), B('unload menu','ut_unload'), B('test notification','ut_notif'),
+      ]},
+    ]
+  },
+};
+
+const HPART = ['Head','Torso','L Arm','R Arm','L Leg','R Leg','L Hand','R Hand','L Foot','R Foot','U Torso','L Forearm','R Forearm','Face'];
+const PALETTE = ['#00FF50','#FF4040','#FFAA00','#40C4FF','#C94536','#FFFFFF','#B06CFF','#FF77D9'];
+
+/* ================= renderer ================= */
+function el(tag, cls, txt){ const e=document.createElement(tag); if(cls)e.className=cls; if(txt!=null)e.textContent=txt; return e; }
+
+function renderItem(it){
+  const wrap = document.createElement('div');
+
+  if (it.t==='toggle'){
+    const row = el('div','row click'); row.title = 'flag: '+it.f;
+    row.appendChild(el('div','lbl',it.n));
+    const right = el('div','right');
+    const chk = el('div','chk'+(it.on?' on':''));
+    right.appendChild(chk); row.appendChild(right);
+    row.addEventListener('click',()=>chk.classList.toggle('on'));
+    wrap.appendChild(row);
+  }
+
+  else if (it.t==='color'){
+    const row = el('div','row'); row.title='flag: '+it.f;
+    row.appendChild(el('div','lbl',it.n));
+    const right = el('div','right');
+    const sw = el('div','sw'); sw.style.background = it.c;
+    sw.addEventListener('click',()=>{
+      const i = PALETTE.indexOf(sw.style.background.replace(/rgb.*/,'')) ;
+      sw.style.background = PALETTE[(Math.random()*PALETTE.length)|0];
+    });
+    right.appendChild(sw); row.appendChild(right); wrap.appendChild(row);
+  }
+
+  else if (it.t==='key'){
+    const row = el('div','row'); row.title='flag: '+it.f;
+    row.appendChild(el('div','lbl',it.n));
+    const right = el('div','right');
+    const kb = el('div','kb','['+it.k.toLowerCase()+']');
+    kb.addEventListener('click',()=>{
+      const keys=['LS','RS','LC','RC','F','C','V','X','Z','Q','E','R','T','END'];
+      kb.textContent='['+keys[(Math.random()*keys.length)|0].toLowerCase()+']';
+    });
+    right.appendChild(kb); row.appendChild(right); wrap.appendChild(row);
+  }
+
+  else if (it.t==='slider'){
+    const box = el('div','slider'); box.title='flag: '+it.f;
+    const cap = el('div','cap');
+    cap.appendChild(el('div',null,it.n));
+    const v = el('div','v', it.v+it.suf);
+    cap.appendChild(v); box.appendChild(cap);
+    const bar = el('div','bar');
+    const fill = el('div','fill');
+    const pct = (it.v-it.min)/(it.max-it.min);
+    fill.style.width = 'calc('+(pct*100)+'% - 4px)';
+    bar.appendChild(fill); box.appendChild(bar);
+    const pm = el('div','pm');
+    const minus = el('span','-'), plus = el('span','+');
+    pm.appendChild(minus); pm.appendChild(plus); box.appendChild(pm);
+    const step = (it.max-it.min)/100;
+    const upd = nv => { nv = Math.max(it.min, Math.min(it.max, nv)); v.textContent = Math.round(nv)+it.suf; fill.style.width='calc('+((nv-it.min)/(it.max-it.min)*100)+'% - 4px)'; };
+    plus.addEventListener('click',()=>upd(parseFloat(v.textContent)+step));
+    minus.addEventListener('click',()=>upd(parseFloat(v.textContent)-step));
+    const setFromEvent = e => {
+      const r = bar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1,(e.clientX-r.left)/r.width));
+      upd(it.min + ratio*(it.max-it.min));
+    };
+    bar.addEventListener('mousedown', e=>{ setFromEvent(e); const mv = ev=>setFromEvent(ev); const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);}; document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); });
+    wrap.appendChild(box);
+  }
+
+  else if (it.t==='dropdown' || it.t==='multi'){
+    const box = el('div','dd'); box.title='flag: '+it.f;
+    box.appendChild(el('div','cap',it.n));
+    const bar = el('div','bar');
+    const label = el('div',null, it.items[0]);
+    const plus = el('div','plus','+');
+    bar.appendChild(label); bar.appendChild(plus); box.appendChild(bar);
+    const opts = el('div','opts');
+    const sel = new Set([it.items[0]]);
+    it.items.forEach(name=>{
+      const o = el('div',null,name);
+      if(name===it.items[0]) o.classList.add('sel');
+      o.addEventListener('click',e=>{
+        e.stopPropagation();
+        if (it.t==='multi'){ if(sel.has(name)){sel.delete(name);o.classList.remove('sel');} else {sel.add(name);o.classList.add('sel');} label.textContent=[...sel].join(', '); }
+        else { opts.querySelectorAll('div').forEach(d=>d.classList.remove('sel')); o.classList.add('sel'); label.textContent=name; box.classList.remove('open'); plus.textContent='+'; }
+      });
+      opts.appendChild(o);
+    });
+    box.appendChild(opts);
+    bar.addEventListener('click',()=>{ box.classList.toggle('open'); plus.textContent = box.classList.contains('open')?'-':'+'; });
+    wrap.appendChild(box);
+  }
+
+  else if (it.t==='button'){
+    const b = el('div','btn',it.n); b.title = it.f? 'flag: '+it.f : '';
+    b.addEventListener('click',()=>{ b.style.background = '#6464FF'; setTimeout(()=>b.style.background='',220); });
+    wrap.appendChild(b);
+  }
+
+  else if (it.t==='text'){
+    const tb = el('div','tb','type here...');
+    tb.addEventListener('click',()=>{ tb.classList.toggle('focus'); tb.textContent = tb.classList.contains('focus') ? 'rbxassetid://123456' : 'type here...'; });
+    wrap.appendChild(tb);
+  }
+
+  else if (it.t==='hitpart'){
+    const grid = el('div','hp');
+    HPART.forEach((p,i)=>{ const c = el('div', i===0?'on':'', p); c.addEventListener('click',()=>c.classList.toggle('on')); grid.appendChild(c); });
+    wrap.appendChild(grid);
+  }
+
+  return wrap;
+}
+
+function renderSection(sec){
+  const s = el('div','section');
+  const head = el('div','shead');
+  head.appendChild(el('span',null,sec.name));
+  head.appendChild(el('span','badge', sec.items.length+' items'));
+  s.appendChild(head);
+  const body = el('div','sbody');
+  sec.items.forEach(it=>body.appendChild(renderItem(it)));
+  s.appendChild(body);
+  return s;
+}
+
+function renderTab(name){
+  const def = MENU[name];
+  document.getElementById('colL').innerHTML='';
+  document.getElementById('colR').innerHTML='';
+  def.left.forEach(s=>document.getElementById('colL').appendChild(renderSection(s)));
+  def.right.forEach(s=>document.getElementById('colR').appendChild(renderSection(s)));
+}
+
+const tabBar = document.getElementById('tabs');
+Object.keys(MENU).forEach((name,i)=>{
+  const t = el('div','tab'+(i===0?' active':''), name.toLowerCase());
+  t.addEventListener('click',()=>{
+    tabBar.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    renderTab(name);
+  });
+  tabBar.appendChild(t);
+});
+
+renderTab('COMBAT');
+
+/* watermark animation */
+(function(){
+  const t = 'OverTonight - Private';
+  const el2 = document.getElementById('wmtext');
+  let i=0;
+  setInterval(()=>{ el2.textContent = t.slice(0, (i=(i+1)%(t.length+1))); }, 90);
+})();
+</script>
+</body>
+</html>
