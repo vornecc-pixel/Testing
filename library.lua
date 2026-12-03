@@ -47,25 +47,43 @@ getgenv().library = {
 	notifications = {},
 	instances = {},
 	main_frame = {},
-	config_holder,
-	current_tab,
-	current_element_open,
-	dock_button_holder,
-	gui,
+	config_holder = nil,
+	current_tab = nil,
+	current_element_open = nil,
+	dock_button_holder = nil,
+	gui = nil,
 	sin = 0,
-	keybind_path,
+	keybind_path = nil,
 	panel_open = false,
+
+	-- OverTonight: when true, every tween the library creates is shortened to
+	-- a single frame so the "reduced motion" preference also applies to the
+	-- stock vaderpaste animations (notifications, panel fades).
+	reduced_motion = false,
 
 	directory = "inactivity",
 	folders = {
 		"/fonts",
 		"/configs",
 	},
-	font,
+	font = nil,
 }
 
 local flags = library.flags
 local config_flags = library.config_flags
+
+-- OverTonight: single entry point for every tween so the reduced motion
+-- preference can shorten them without touching each call site.
+local function create_tween(object, info, properties)
+	if library.reduced_motion then
+		info = TweenInfo.new(0.01, info.EasingStyle, info.EasingDirection)
+	end
+
+	local tween = tween_service:Create(object, info, properties)
+	tween:Play()
+
+	return tween
+end
 
 local themes = {
 	preset = {
@@ -254,6 +272,7 @@ function library:make_resizable(frame)
 	local resizing = false
 	local start_size
 	local start
+	local current_size
 	local og_size = frame.Size
 
 	Frame.InputBegan:Connect(function(input)
@@ -2302,7 +2321,7 @@ function library:new_keybind(properties)
 		keybind_text.Text = text
 	end
 
-	function keyName(key)
+	local function keyName(key)
 		local text = tostring(key) ~= "Enums" and (keys[key] or tostring(key):gsub("Enum.", "")) or nil
 		local __text = text and (tostring(text):gsub("KeyCode.", ""):gsub("UserInputType.", ""))
 
@@ -2339,13 +2358,11 @@ function library:notification(properties)
 
 	function cfg:refresh_notifications()
 		for _, notif in next, library.notifications do
-			tween_service
-				:Create(
-					notif,
-					TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.InOut),
-					{ Position = dim2(0, 20, 0, 72 + (_ * 28)) }
-				)
-				:Play()
+			create_tween(
+				notif,
+				TweenInfo.new(0.3, Enum.EasingStyle.Exponential, Enum.EasingDirection.InOut),
+				{ Position = dim2(0, 20, 0, 72 + (_ * 28)) }
+			)
 		end
 	end
 
@@ -2468,48 +2485,39 @@ function library:notification(properties)
 	--
 
 	task.spawn(function()
-		tween_service
-			:Create(
-				holder,
-				TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
-				{ AnchorPoint = Vector2.new(0, 0) }
-			)
-			:Play()
+		create_tween(
+			holder,
+			TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+			{ AnchorPoint = Vector2.new(0, 0) }
+		)
 
 		task.wait(cfg.time)
 
-		tween_service
-			:Create(
-				holder,
-				TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
-				{ AnchorPoint = Vector2.new(1, 0) }
-			)
-			:Play()
+		create_tween(
+			holder,
+			TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+			{ AnchorPoint = Vector2.new(1, 0) }
+		)
+
 		for _, v in next, holder:GetDescendants() do
 			if v:IsA("TextLabel") then
-				tween_service
-					:Create(
-						v,
-						TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
-						{ TextTransparency = 1 }
-					)
-					:Play()
+				create_tween(
+					v,
+					TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+					{ TextTransparency = 1 }
+				)
 			elseif v:IsA("Frame") then
-				tween_service
-					:Create(
-						v,
-						TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
-						{ BackgroundTransparency = 1 }
-					)
-					:Play()
+				create_tween(
+					v,
+					TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+					{ BackgroundTransparency = 1 }
+				)
 			elseif v:IsA("ImageLabel") then
-				tween_service
-					:Create(
-						v,
-						TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
-						{ ImageTransparency = 1 }
-					)
-					:Play()
+				create_tween(
+					v,
+					TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut),
+					{ ImageTransparency = 1 }
+				)
 			end
 		end
 	end)
@@ -2737,6 +2745,9 @@ function library:tab(properties)
 
 	TAB_BUTTON.MouseButton1Click:Connect(cfg.open_tab)
 
+	cfg["instance"] = TAB_BUTTON
+	cfg["column_holder"] = TAB
+
 	return setmetatable(cfg, library)
 end
 
@@ -2822,6 +2833,8 @@ function library:section(properties)
 	--
 
 	cfg["holder"] = elements
+	cfg["instance"] = name
+	cfg["body"] = section
 
 	return setmetatable(cfg, library)
 end
@@ -3245,6 +3258,10 @@ function library:hitpart_picker(properties)
 
 	cfg.set(cfg.default)
 	config_flags[cfg.flag] = cfg.set
+
+	cfg["instance"] = hitpart
+	cfg["body"] = hitpart
+
 	return setmetatable(cfg, library)
 end
 
@@ -3388,11 +3405,13 @@ function library:toggle(properties)
 
 	cfg.set(cfg.default)
 
-	self.previous_holder = left_components
+	self.previous_holder = self
 	self.bottom_holder = bottom_components
 	self.right_holder = right_components
 
 	config_flags[cfg.flag] = cfg.set
+
+	cfg["instance"] = object
 
 	return setmetatable(cfg, library)
 end
@@ -3416,6 +3435,7 @@ function library:slider(properties)
 	}
 
 	local bottom_components
+	local object
 	if cfg.name then
 		object = library:create("TextLabel", {
 			Parent = self.holder,
@@ -3630,6 +3650,8 @@ function library:slider(properties)
 	config_flags[cfg.flag] = cfg.set
 
 	library.config_flags[cfg.flag] = cfg.set
+
+	cfg["instance"] = object or slider_inline
 
 	return setmetatable(cfg, library)
 end
@@ -3938,6 +3960,8 @@ function library:dropdown(properties)
 	cfg.set(cfg.default)
 
 	library.config_flags[cfg.flag] = cfg.set
+
+	cfg["instance"] = object or dropdown_inline
 
 	return setmetatable(cfg, library)
 end
@@ -4664,7 +4688,7 @@ function library:colorpicker(properties)
 
 	cfg.set(cfg.color, cfg.alpha)
 
-	self.previous_holder = parent
+	self.previous_holder = self
 
 	library.config_flags[cfg.flag] = cfg.set
 
@@ -4683,6 +4707,8 @@ function library:colorpicker(properties)
 			task.wait()
 		end
 	end)
+
+	cfg["instance"] = icon_inline
 
 	return setmetatable(cfg, library)
 end
@@ -5005,6 +5031,7 @@ function library:keybind(properties)
 	end
 
 	local selected
+	local toggled = false
 
 	hold.MouseButton1Click:Connect(function()
 		if selected then
@@ -5140,6 +5167,8 @@ function library:keybind(properties)
 
 	library.config_flags[cfg.flag] = cfg.set
 
+	cfg["instance"] = keybind
+
 	return setmetatable(cfg, library)
 end
 
@@ -5176,6 +5205,8 @@ function library:button(properties)
 	button.MouseButton1Click:Connect(function()
 		cfg.callback()
 	end)
+
+	cfg["instance"] = button
 
 	return setmetatable(cfg, library)
 end
@@ -5237,6 +5268,8 @@ function library:textbox(properties)
 	end
 
 	library.config_flags[cfg.flag] = cfg.set
+
+	cfg["instance"] = textbox
 
 	return setmetatable(cfg, library)
 end

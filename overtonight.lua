@@ -1,6 +1,8 @@
 --[[
 	OverTonight - Private
-	Built on the vaderpaste UI (https://github.com/i77lhm/vaderpaste).
+	Built on the vaderpaste UI (https://github.com/i77lhm/vaderpaste) with the
+	OVX enhancement layer (3D character preview, command palette, search,
+	tooltips, notifications, keybind editor, configuration manager, ...).
 
 	This file is generated: edit src/overtonight.lua and run `python3 tools/build.py`.
 	The logo is embedded as a base64 PNG data URI (see assets/logo.lua).
@@ -16,17 +18,6 @@ local NAME = "OverTonight - Private"
 
 --------------------------------------------------------------------- services
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
-local Lighting = game:GetService("Lighting")
-local Workspace = game:GetService("Workspace")
-local HttpService = game:GetService("HttpService")
-local TeleportService = game:GetService("TeleportService")
-
-local LocalPlayer = Players.LocalPlayer
-local Mouse = LocalPlayer:GetMouse()
-local Camera = Workspace.CurrentCamera
 
 ------------------------------------------------------------------ ui library
 local LIB_URLS = {
@@ -64,7 +55,9 @@ local library
 for _, url in ipairs(LIB_URLS) do
 	local body = httpGet(url)
 	if body then
-		local ok, lib = pcall(loadstring(body))
+		-- compile inside the protected call, the chunk is only run once it
+		-- turned out to be a function
+		local ok, lib = pcall(loadstring, body)
 		if ok and type(lib) == "function" then
 			local ok2, result = pcall(lib)
 			if ok2 and type(result) == "table" then
@@ -948,121 +941,5015 @@ end
 -- Accent colour matched to the logo.
 library:update_theme("accent", Color3.fromRGB(139, 92, 246))
 
+---------------------------------------------------------------------- OVX
+-- The enhancement layer. The modules are loaded before the menu is built so
+-- every control is registered (search, favourites, tooltips, history, ...)
+-- by the time it is created.
+local OVX_MODULES = {
+	{ "core", [==[
+--[[
+	OVX core — element registry, settings store, shared utilities.
+
+	The vaderpaste library does not expose the instances it creates, so the
+	library is patched (see library.lua) to hang `cfg.instance` / `cfg.body` off
+	every element. This module wraps the library constructors once, and from
+	then on every element in the menu is known to OVX: name, category, flag,
+	default value, tooltip text and the GuiObject behind it.
+
+	That registry is what powers search, the command palette, favourites,
+	recently used, history, context menus and "jump to setting".
+]]
+
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+
+return function(ctx)
+	local library = ctx.library
+	local flags = ctx.flags
+	local OVX = ctx.ovx
+
+	------------------------------------------------------------------ palette
+	OVX.colors = {
+		accent = Color3.fromRGB(139, 92, 246),
+		success = Color3.fromRGB(74, 222, 128),
+		warning = Color3.fromRGB(250, 204, 21),
+		error = Color3.fromRGB(248, 113, 113),
+		info = Color3.fromRGB(96, 165, 250),
+		text = Color3.fromRGB(170, 170, 170),
+		muted = Color3.fromRGB(105, 105, 120),
+		panel = Color3.fromRGB(16, 16, 22),
+		panel2 = Color3.fromRGB(22, 22, 30),
+		border = Color3.fromRGB(46, 46, 58),
+		row = Color3.fromRGB(8, 8, 8),
+		row2 = Color3.fromRGB(22, 22, 22),
+	}
+
+	OVX.fonts = {
+		library.font,
+		Enum.Font.Gotham,
+		Enum.Font.Code,
+		Enum.Font.SourceSans,
+	}
+
+	----------------------------------------------------------------- settings
+	OVX.settings = {
+		ui_scale = 1,
+		reduced_motion = false,
+		compact = false,
+		sidebar = false,
+		sidebar_collapsed = false,
+		tooltip_delay = 0.35,
+		tooltip_values = true,
+		notifications = true,
+		notification_duration = 4,
+		notification_sound = true,
+		custom_cursor = true,
+		autosave = false,
+		last_tab = "combat",
+		side_button_4 = "previous tab",
+		side_button_5 = "next tab",
+	}
+
+	OVX.data = {
+		favourites = {},
+		recent = {},
+		pinned = {},
+	}
+
+	local SETTINGS_FILE = (library.directory or "inactivity") .. "/ovx.json"
+
+	--------------------------------------------------------------- utilities
+	function OVX.make(class, properties, parent)
+		local instance = Instance.new(class)
+		for key, value in pairs(properties or {}) do
+			instance[key] = value
+		end
+		if parent then
+			instance.Parent = parent
+		end
+		return instance
+	end
+
+	function OVX.tween(object, properties, duration, style, direction)
+		local time = duration or 0.2
+		if OVX.settings.reduced_motion then
+			time = 0.01
+		end
+		local info = TweenInfo.new(
+			time,
+			style or Enum.EasingStyle.Quint,
+			direction or Enum.EasingDirection.Out
+		)
+		local tween = TweenService:Create(object, info, properties)
+		tween:Play()
+		return tween
+	end
+
+	function OVX.clamp(value, minimum, maximum)
+		if value < minimum then
+			return minimum
+		end
+		if value > maximum then
+			return maximum
+		end
+		return value
+	end
+
+	function OVX.round(value, decimals)
+		local mult = 10 ^ (decimals or 0)
+		return math.floor(value * mult + 0.5) / mult
+	end
+
+	function OVX.isDark()
+		return true
+	end
+
+	-- Human readable value for tooltips / copy actions.
+	function OVX.valueToString(kind, value)
+		if type(value) == "boolean" then
+			return value and "on" or "off"
+		end
+		if type(value) == "number" then
+			return tostring(OVX.round(value, 3))
+		end
+		if type(value) == "string" then
+			return value
+		end
+		if type(value) == "table" then
+			if value.Color then
+				-- the components are floats, the format needs whole numbers
+				local function channel(amount)
+					return math.floor((amount or 0) * 255 + 0.5)
+				end
+				return string.format(
+					"#%02X%02X%02X",
+					channel(value.Color.R),
+					channel(value.Color.G),
+					channel(value.Color.B)
+				)
+			end
+			if value.color then
+				return OVX.valueToString("colorpicker", value.color)
+			end
+			if value.key then
+				return tostring(value.key):gsub("Enum%.", "")
+			end
+			local parts = {}
+			for _, item in ipairs(value) do
+				parts[#parts + 1] = tostring(item)
+			end
+			if #parts > 0 then
+				return table.concat(parts, ", ")
+			end
+			return "{}"
+		end
+		return tostring(value)
+	end
+
+	function OVX.keyToString(key)
+		if key == nil then
+			return "none"
+		end
+		if type(key) == "string" then
+			return key:gsub("Enum%.", "")
+		end
+		local name = tostring(key):gsub("Enum%.", "")
+		if name:find("MouseButton") then
+			return name:gsub("UserInputType%.", "")
+		end
+		return name
+	end
+
+	------------------------------------------------------------- event bus
+	OVX.listeners = {}
+
+	function OVX.on(event, callback)
+		OVX.listeners[event] = OVX.listeners[event] or {}
+		table.insert(OVX.listeners[event], callback)
+	end
+
+	function OVX.emit(event, ...)
+		local callbacks = OVX.listeners[event]
+		if not callbacks then
+			return
+		end
+		for _, callback in ipairs(callbacks) do
+			local ok, err = pcall(callback, ...)
+			if not ok then
+				warn("[OVX] listener error on '" .. tostring(event) .. "': " .. tostring(err))
+			end
+		end
+	end
+
+	---------------------------------------------------------------- registry
+	OVX.elements = {}
+	OVX.tabs = {}
+	OVX.sections = {}
+	OVX.elementByFlag = {}
+	OVX.tabByCfg = {}
+
+	function OVX.tabName(node)
+		local current = node
+		while current do
+			if OVX.tabByCfg[current] then
+				return OVX.tabByCfg[current]
+			end
+			current = current.__ovxParent
+		end
+		return "general"
+	end
+
+	-- vaderpaste only understands real enum values (or the literal "..." for
+	-- "no key"). Anything else would blow up inside the library, so keys are
+	-- normalised before they are handed back to it.
+	local function sanitizeKey(key)
+		if key == nil then
+			return "..."
+		end
+		if type(key) == "string" then
+			if key == "..." then
+				return "..."
+			end
+			if string.find(key, "Enum", 1, true) then
+				return key
+			end
+			return "..."
+		end
+		return key
+	end
+
+	OVX.sanitizeKey = sanitizeKey
+
+	-- Capture the factory value of an element so "reset" can restore it.
+	local function captureDefault(kind, cfg)
+		if kind == "toggle" then
+			return cfg.default == true
+		elseif kind == "slider" then
+			return cfg.default
+		elseif kind == "dropdown" then
+			if type(cfg.default) == "table" then
+				local copy = {}
+				for i, v in ipairs(cfg.default) do
+					copy[i] = v
+				end
+				return copy
+			end
+			return cfg.default
+		elseif kind == "colorpicker" then
+			return { color = cfg.color, alpha = cfg.alpha }
+		elseif kind == "keybind" then
+			return { key = sanitizeKey(cfg.key), mode = cfg.mode }
+		elseif kind == "textbox" then
+			return cfg.default
+		elseif kind == "hitpart_picker" then
+			if type(cfg.default) == "table" then
+				local copy = {}
+				for i, v in ipairs(cfg.default) do
+					copy[i] = v
+				end
+				return copy
+			end
+			return cfg.default
+		end
+		return nil
+	end
+
+	local function restoreFunction(kind, cfg)
+		if kind == "colorpicker" then
+			return function(value)
+				cfg.set(value.color, value.alpha)
+			end
+		elseif kind == "keybind" then
+			return function(value)
+				cfg.set({
+					key = sanitizeKey(value.key),
+					mode = value.mode or cfg.mode,
+					active = cfg.active,
+				})
+			end
+		elseif kind == "dropdown" then
+			return function(value)
+				cfg.set(value)
+			end
+		elseif kind == "hitpart_picker" then
+			return function(value)
+				cfg.set(value)
+			end
+		end
+		return function(value)
+			cfg.set(value)
+		end
+	end
+
+	-- Restoring a value has to refresh the cached state as well: the library
+	-- does not call back when a keybind is set through a table, so the entry
+	-- would otherwise keep the old key.
+	local function makeRestore(kind, cfg, entry)
+		local restore = restoreFunction(kind, cfg)
+
+		return function(value)
+			restore(value)
+
+			if kind == "keybind" then
+				entry.current = { key = sanitizeKey(cfg.key), mode = cfg.mode }
+			elseif kind == "colorpicker" then
+				entry.current = { color = cfg.color, alpha = cfg.alpha }
+			elseif value ~= nil then
+				entry.current = value
+			end
+		end
+	end
+
+	---------------------------------------------------- library constructor wrap
+	local KINDS = { "toggle", "slider", "dropdown", "colorpicker", "keybind", "button", "textbox", "hitpart_picker" }
+
+	for _, kind in ipairs(KINDS) do
+		local original = library[kind]
+		library[kind] = function(self, props)
+			props = props or {}
+
+			-- placeholder entry: the library fires the callback during construction
+			local entry = {
+				kind = kind,
+				flag = props.flag,
+				name = props.name or kind,
+				section = self and self.name or "general",
+				tab = OVX.tabName(self),
+				tooltip = props.tooltip,
+				initialising = true,
+				current = nil,
+			}
+
+			local userCallback = props.callback
+			props.callback = function(value, second, ...)
+				local previous = entry.current
+				local changed = false
+
+				if kind == "keybind" then
+					local cfg = entry.cfg
+					local key = sanitizeKey(cfg and cfg.key or (previous and previous.key))
+					local mode = (cfg and cfg.mode) or (previous and previous.mode)
+					changed = not previous or previous.key ~= key or previous.mode ~= mode
+					entry.current = { key = key, mode = mode }
+				elseif kind == "colorpicker" then
+					local color = value or (previous and previous.color)
+					local alpha = second or (previous and previous.alpha)
+					changed = not previous or previous.color ~= color or previous.alpha ~= alpha
+					entry.current = { color = color, alpha = alpha }
+				else
+					changed = previous ~= value
+					entry.current = value
+				end
+
+				if changed and not entry.initialising and not OVX.applying then
+					OVX.emit("element:changed", entry, previous, entry.current)
+				end
+
+				if userCallback then
+					userCallback(value, second, ...)
+				end
+			end
+
+			local cfg = original(self, props)
+
+			entry.cfg = cfg
+			entry.flag = cfg.flag
+			entry.name = props.name or cfg.name or kind
+			entry.instance = cfg.instance
+			entry.default = captureDefault(kind, cfg)
+			entry.restore = makeRestore(kind, cfg, entry)
+
+			if kind == "keybind" then
+				entry.current = { key = sanitizeKey(cfg.key), mode = cfg.mode }
+			elseif kind == "colorpicker" then
+				entry.current = { color = cfg.color, alpha = cfg.alpha }
+			elseif entry.current == nil then
+				entry.current = entry.default
+			end
+
+			entry.initialising = false
+
+			OVX.elements[#OVX.elements + 1] = entry
+			if entry.flag then
+				OVX.elementByFlag[entry.flag] = entry
+			end
+
+			OVX.emit("element:added", entry)
+			return cfg
+		end
+	end
+
+	local originalSection = library.section
+	library.section = function(self, props)
+		props = props or {}
+		local cfg = originalSection(self, props)
+		cfg.__ovxTab = self
+		cfg.__ovxParent = self
+		OVX.sections[#OVX.sections + 1] = { name = cfg.name, tab = self.name, cfg = cfg }
+		OVX.emit("section:added", cfg, self)
+		return cfg
+	end
+
+	local originalTab = library.tab
+	library.tab = function(self, props)
+		props = props or {}
+		local cfg = originalTab(self, props)
+		cfg.__ovxParent = self
+
+		-- The library opens tabs through its own button; wrap `open_tab` so
+		-- OVX always learns which tab is active, no matter how it was opened.
+		local originalOpen = cfg.open_tab
+		cfg.open_tab = function(...)
+			originalOpen(...)
+			OVX.emit("tab:opened", cfg)
+		end
+
+		OVX.tabs[#OVX.tabs + 1] = cfg
+		OVX.tabByCfg[cfg] = cfg.name
+		OVX.emit("tab:added", cfg)
+		return cfg
+	end
+
+	------------------------------------------------------------------- focus
+	function OVX.scrollerOf(instance)
+		local node = instance
+		while node and node ~= library.gui do
+			if node:IsA("ScrollingFrame") then
+				return node
+			end
+			node = node.Parent
+		end
+		return nil
+	end
+
+	function OVX.tabOfEntry(entry)
+		for _, tab in ipairs(OVX.tabs) do
+			if tab.name == entry.tab then
+				return tab
+			end
+		end
+		return nil
+	end
+
+	function OVX.focus(entry, flash)
+		local tab = OVX.tabOfEntry(entry)
+		if tab and tab.open_tab then
+			tab.open_tab()
+		end
+
+		local instance = entry.instance
+		if instance and instance.Parent then
+			local scroller = OVX.scrollerOf(instance)
+			if scroller then
+				local y = instance.AbsolutePosition.Y - scroller.AbsolutePosition.Y + scroller.CanvasPosition.Y
+				scroller.CanvasPosition = Vector2.new(
+					scroller.CanvasPosition.X,
+					math.max(0, y - scroller.AbsoluteSize.Y * 0.35)
+				)
+			end
+			if flash ~= false then
+				OVX.flash(instance)
+			end
+		end
+		OVX.emit("focus", entry)
+	end
+
+	function OVX.flash(instance)
+		if not instance or not instance:IsA("GuiObject") then
+			return
+		end
+		local original = instance.BackgroundColor3
+		local transparency = instance.BackgroundTransparency
+		instance.BackgroundColor3 = OVX.colors.accent
+		instance.BackgroundTransparency = 0.45
+		task.delay(0.12, function()
+			if instance.Parent then
+				instance.BackgroundColor3 = original
+				instance.BackgroundTransparency = transparency
+			end
+		end)
+	end
+
+	---------------------------------------------------------------- persistence
+	local function saveStore()
+		local payload = {
+			settings = OVX.settings,
+			data = OVX.data,
+		}
+		pcall(writefile, SETTINGS_FILE, HttpService:JSONEncode(payload))
+	end
+
+	local function loadStore()
+		if not isfile or not isfile(SETTINGS_FILE) then
+			return
+		end
+		local ok, body = pcall(readfile, SETTINGS_FILE)
+		if not ok or type(body) ~= "string" then
+			return
+		end
+		local ok2, decoded = pcall(HttpService.JSONDecode, HttpService, body)
+		if not ok2 or type(decoded) ~= "table" then
+			return
+		end
+		if type(decoded.settings) == "table" then
+			for key, value in pairs(decoded.settings) do
+				if OVX.settings[key] ~= nil then
+					OVX.settings[key] = value
+				end
+			end
+		end
+		if type(decoded.data) == "table" then
+			for key, value in pairs(decoded.data) do
+				if OVX.data[key] ~= nil and type(value) == "table" then
+					OVX.data[key] = value
+				end
+			end
+		end
+	end
+
+	OVX.save = saveStore
+	OVX.load = loadStore
+
+	loadStore()
+
+	OVX.on("settings:changed", saveStore)
+
+	------------------------------------------------------------------- recent
+	function OVX.touchRecent(entry)
+		if not entry or not entry.flag then
+			return
+		end
+		local list = OVX.data.recent
+		for index = #list, 1, -1 do
+			if list[index] == entry.flag then
+				table.remove(list, index)
+			end
+		end
+		table.insert(list, 1, entry.flag)
+		while #list > 12 do
+			table.remove(list)
+		end
+		saveStore()
+	end
+
+	OVX.on("element:changed", function(entry)
+		OVX.touchRecent(entry)
+	end)
+
+	OVX.flagValue = function(flag)
+		return flags[flag]
+	end
+
+	return OVX
+end
+]==] },
+	{ "ui", [==[
+--[[
+	OVX interface layer — tooltips, notifications, context menus, HUD and the
+	custom cursor.
+
+	Everything here is built on top of the existing vaderpaste library: the
+	overlays live in the library's own ScreenGui, use its font and accent
+	colour, and every control is wired to a real action.
+]]
+
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
+local SoundService = game:GetService("SoundService")
+
+return function(ctx)
+	local library = ctx.library
+	local OVX = ctx.ovx
+	local flags = ctx.flags
+
+	local ACCENT = OVX.colors.accent
+
+	local function font()
+		return library.font or Enum.Font.Gotham
+	end
+
+	------------------------------------------------------------------ tooltip
+	local tooltip
+	local tooltipTitle
+	local tooltipBody
+	local tooltipValue
+	local tooltipToken = 0
+
+	local function ensureTooltip()
+		if tooltip then
+			return tooltip
+		end
+
+		tooltip = OVX.make("Frame", {
+			Name = "OVXTooltip",
+			BackgroundColor3 = Color3.fromRGB(14, 14, 20),
+			BorderColor3 = Color3.fromRGB(40, 40, 52),
+			BorderSizePixel = 1,
+			Size = UDim2.fromOffset(220, 40),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Visible = false,
+			Active = false,
+			ZIndex = 900,
+			Parent = library.gui,
+		})
+
+		local accent = OVX.make("Frame", {
+			BackgroundColor3 = ACCENT,
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 2, 1, 0),
+			ZIndex = 901,
+			Parent = tooltip,
+		})
+
+		local padding = OVX.make("UIPadding", {
+			PaddingLeft = UDim.new(0, 10),
+			PaddingRight = UDim.new(0, 10),
+			PaddingTop = UDim.new(0, 7),
+			PaddingBottom = UDim.new(0, 7),
+			Parent = tooltip,
+		})
+
+		local column = OVX.make("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 20, 28)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 12, 18)),
+			}),
+			Rotation = 90,
+			Parent = tooltip,
+		})
+
+		tooltipTitle = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "",
+			TextColor3 = OVX.colors.text,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, -2, 0, 15),
+			TextWrapped = true,
+			ZIndex = 901,
+			Parent = tooltip,
+		})
+
+		tooltipBody = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "",
+			TextColor3 = OVX.colors.muted,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Size = UDim2.new(1, -2, 0, 12),
+			TextWrapped = true,
+			Visible = false,
+			ZIndex = 901,
+			Parent = tooltip,
+		})
+
+		tooltipValue = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "",
+			TextColor3 = ACCENT,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, -2, 0, 13),
+			TextWrapped = true,
+			Visible = false,
+			ZIndex = 901,
+			Parent = tooltip,
+		})
+
+		return tooltip
+	end
+
+	local function hideTooltip()
+		tooltipToken = tooltipToken + 1
+		if tooltip then
+			tooltip.Visible = false
+		end
+	end
+
+	local function showTooltip(entry, instance)
+		ensureTooltip()
+
+		local text = entry.tooltip
+		if not text or text == "" then
+			text = entry.name
+		end
+
+		tooltipTitle.Text = entry.name
+		tooltipTitle.Visible = true
+
+		if text ~= entry.name then
+			tooltipBody.Text = text
+			tooltipBody.Visible = true
+		else
+			tooltipBody.Visible = false
+		end
+
+		if OVX.settings.tooltip_values and entry.flag then
+			local value = flags[entry.flag]
+			if value ~= nil then
+				tooltipValue.Text = "value: " .. OVX.valueToString(entry.kind, value)
+				tooltipValue.Visible = true
+			else
+				tooltipValue.Visible = false
+			end
+		else
+			tooltipValue.Visible = false
+		end
+
+		tooltip.Visible = true
+
+		local screen = UserInputService:GetMouseLocation()
+		local guiPoint = library.gui:GetGuiObjectAtPosition(screen)
+		local position = Vector2.new(0, 0)
+
+		if instance and instance.Parent and instance:IsA("GuiObject") then
+			local absolute = instance.AbsolutePosition
+			local size = instance.AbsoluteSize
+			position = Vector2.new(absolute.X, absolute.Y + size.Y + 6)
+		elseif guiPoint then
+			position = Vector2.new(guiPoint.AbsolutePosition.X, guiPoint.AbsolutePosition.Y + 20)
+		else
+			position = Vector2.new(screen.X + 14, screen.Y + 14)
+		end
+
+		local camera = workspace.CurrentCamera
+		local view = camera and camera.ViewportSize or Vector2.new(1920, 1080)
+		local width = tooltip.AbsoluteSize.X
+		local height = tooltip.AbsoluteSize.Y
+
+		if position.X + width > view.X - 8 then
+			position = Vector2.new(view.X - width - 8, position.Y)
+		end
+		if position.Y + height > view.Y - 8 then
+			position = Vector2.new(position.X, math.max(8, view.Y - height - 8))
+		end
+
+		tooltip.Position = UDim2.fromOffset(math.max(8, position.X), math.max(8, position.Y))
+	end
+
+	OVX.attachTooltip = function(entry)
+		local instance = entry.instance
+		if not instance or not instance:IsA("GuiObject") then
+			return
+		end
+
+		instance.MouseEnter:Connect(function()
+			local token = tooltipToken + 1
+			tooltipToken = token
+			task.delay(OVX.settings.tooltip_delay, function()
+				if tooltipToken == token and not OVX.tooltipSuppressed then
+					showTooltip(entry, instance)
+				end
+			end)
+		end)
+
+		instance.MouseLeave:Connect(function()
+			hideTooltip()
+		end)
+	end
+
+	------------------------------------------------------------- notifications
+	local notificationStack = {}
+
+	local SOUNDS = {
+		success = "rbxasset://sounds/electronicpingshort.wav",
+		warning = "rbxasset://sounds/impact_water.mp3",
+		error = "rbxasset://sounds/uuhhh.mp3",
+		info = "rbxasset://sounds/switch.wav",
+	}
+
+	local function playNotificationSound(kind)
+		if not OVX.settings.notification_sound then
+			return
+		end
+		local id = SOUNDS[kind]
+		if not id then
+			return
+		end
+		pcall(function()
+			local sound = Instance.new("Sound")
+			sound.SoundId = id
+			sound.Volume = 0.35
+			sound.Parent = SoundService
+			sound:Play()
+			sound.Ended:Connect(function()
+				sound:Destroy()
+			end)
+		end)
+	end
+
+	local function layoutNotifications()
+		local offset = 0
+		for _, item in ipairs(notificationStack) do
+			OVX.tween(item.frame, {
+				Position = UDim2.new(1, -20, 0, 20 + offset),
+			}, 0.25)
+			offset = offset + item.frame.AbsoluteSize.Y + 8
+		end
+	end
+
+	function OVX.notify(kind, title, body, duration)
+		if OVX.settings.notifications == false then
+			return nil
+		end
+
+		kind = kind or "info"
+		local color = OVX.colors[kind] or OVX.colors.info
+
+		local frame = OVX.make("Frame", {
+			Name = "OVXNotification",
+			BackgroundColor3 = Color3.fromRGB(18, 18, 25),
+			BorderColor3 = Color3.fromRGB(44, 44, 56),
+			BorderSizePixel = 1,
+			Size = UDim2.fromOffset(268, 54),
+			Position = UDim2.new(1, 40, 0, 20),
+			AnchorPoint = Vector2.new(1, 0),
+			Visible = false,
+			ZIndex = 800,
+			Parent = library.gui,
+		})
+
+		local bar = OVX.make("Frame", {
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 3, 1, 0),
+			ZIndex = 801,
+			Parent = frame,
+		})
+
+		local titleLabel = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = tostring(title or kind),
+			TextColor3 = color,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 14, 0, 8),
+			Size = UDim2.new(1, -26, 0, 15),
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 801,
+			Parent = frame,
+		})
+
+		local bodyLabel = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = tostring(body or ""),
+			TextColor3 = OVX.colors.muted,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextWrapped = true,
+			Position = UDim2.new(0, 14, 0, 25),
+			Size = UDim2.new(1, -26, 1, -30),
+			ZIndex = 801,
+			Parent = frame,
+		})
+
+		local glow = OVX.make("ImageLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Image = "http://www.roblox.com/asset/?id=18245826428",
+			ImageColor3 = color,
+			ImageTransparency = 0.85,
+			ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = Rect.new(Vector2.new(21, 21), Vector2.new(79, 79)),
+			Size = UDim2.new(1, 30, 1, 30),
+			Position = UDim2.new(0, -15, 0, -15),
+			ZIndex = 799,
+			Parent = frame,
+		})
+
+		table.insert(notificationStack, { frame = frame })
+
+		frame.Visible = true
+		OVX.tween(frame, {
+			Position = UDim2.new(1, -20, 0, 20),
+		}, 0.25)
+		layoutNotifications()
+
+		local item = notificationStack[#notificationStack]
+
+		local function dismiss()
+			if not frame.Parent then
+				return
+			end
+			OVX.tween(frame, {
+				Position = UDim2.new(1, 40, 0, frame.Position.Y.Offset),
+				BackgroundTransparency = 1,
+			}, 0.2)
+			task.delay(0.22, function()
+				for index, entry in ipairs(notificationStack) do
+					if entry.frame == frame then
+						table.remove(notificationStack, index)
+						break
+					end
+				end
+				frame:Destroy()
+				layoutNotifications()
+			end)
+		end
+
+		item.dismiss = dismiss
+
+		playNotificationSound(kind)
+
+		local life = duration or OVX.settings.notification_duration
+		task.delay(life, dismiss)
+
+		OVX.emit("notification", kind, title, body)
+		return frame
+	end
+
+	------------------------------------------------------------ context menu
+	local contextMenu
+
+	local function closeContextMenu()
+		if contextMenu then
+			contextMenu:Destroy()
+			contextMenu = nil
+		end
+	end
+
+	local function menuRow(parent, label, callback, accent)
+		local row = OVX.make("TextButton", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = label,
+			TextColor3 = accent and ACCENT or OVX.colors.text,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, -12, 0, 20),
+			Position = UDim2.new(0, 6, 0, 4),
+			AutoButtonColor = false,
+			Parent = parent,
+		})
+
+		row.MouseEnter:Connect(function()
+			OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(38, 38, 50) }, 0.12)
+		end)
+		row.MouseLeave:Connect(function()
+			OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(28, 28, 38) }, 0.12)
+		end)
+		row.MouseButton1Click:Connect(function()
+			closeContextMenu()
+			callback()
+		end)
+
+		return row
+	end
+
+	-- Generic popup menu. `items` is a list of
+	--   { "label", callback, accent? }
+	-- and the optional title is rendered as a dimmed header row.
+	local function buildMenu(title, items, screenPosition)
+		closeContextMenu()
+
+		screenPosition = screenPosition or UserInputService:GetMouseLocation()
+
+		contextMenu = OVX.make("Frame", {
+			Name = "OVXContextMenu",
+			BackgroundColor3 = Color3.fromRGB(18, 18, 25),
+			BorderColor3 = Color3.fromRGB(46, 46, 58),
+			BorderSizePixel = 1,
+			Size = UDim2.fromOffset(196, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Position = UDim2.fromOffset(screenPosition.X + 4, screenPosition.Y + 4),
+			Visible = true,
+			Active = true,
+			ZIndex = 950,
+			Parent = library.gui,
+		})
+
+		local layout = OVX.make("UIListLayout", {
+			Padding = UDim.new(0, 2),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = contextMenu,
+		})
+
+		local padding = OVX.make("UIPadding", {
+			PaddingTop = UDim.new(0, 4),
+			PaddingBottom = UDim.new(0, 4),
+			Parent = contextMenu,
+		})
+
+		local order = 0
+
+		if title and title ~= "" then
+			order = order + 1
+			local header = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = tostring(title),
+				TextColor3 = OVX.colors.muted,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Size = UDim2.new(1, -12, 0, 18),
+				Position = UDim2.new(0, 6, 0, 3),
+				LayoutOrder = order,
+				ZIndex = 951,
+				Parent = contextMenu,
+			})
+
+			local underline = OVX.make("Frame", {
+				BackgroundColor3 = Color3.fromRGB(42, 42, 54),
+				BorderSizePixel = 0,
+				Size = UDim2.new(1, -16, 0, 1),
+				Position = UDim2.new(0, 8, 0, 21),
+				LayoutOrder = order,
+				ZIndex = 951,
+				Parent = contextMenu,
+			})
+		end
+
+		for _, item in ipairs(items or {}) do
+			local label = item[1]
+			local callback = item[2]
+			local accent = item[3]
+			if label and callback then
+				order = order + 1
+				local row = menuRow(contextMenu, label, callback, accent)
+				row.LayoutOrder = order
+			end
+		end
+
+		-- keep it on screen
+		task.defer(function()
+			local camera = workspace.CurrentCamera
+			local view = camera and camera.ViewportSize or Vector2.new(1920, 1080)
+			if contextMenu then
+				if contextMenu.AbsolutePosition.X + contextMenu.AbsoluteSize.X > view.X - 6 then
+					contextMenu.Position = UDim2.fromOffset(
+						math.max(6, screenPosition.X - contextMenu.AbsoluteSize.X - 8),
+						screenPosition.Y + 4
+					)
+				end
+				if contextMenu.AbsolutePosition.Y + contextMenu.AbsoluteSize.Y > view.Y - 6 then
+					contextMenu.Position = UDim2.fromOffset(
+						contextMenu.Position.X.Offset,
+						math.max(6, view.Y - contextMenu.AbsoluteSize.Y - 8)
+					)
+				end
+			end
+		end)
+
+		return contextMenu
+	end
+
+	OVX.openMenu = buildMenu
+
+	function OVX.openContextMenu(entry, screenPosition)
+		local items = {}
+		local function copy(text)
+			pcall(function()
+				setclipboard(tostring(text))
+			end)
+			OVX.notify("info", "copied", tostring(text))
+		end
+
+		table.insert(items, { "copy setting name", function()
+			copy(entry.name)
+		end })
+
+		if entry.flag then
+			table.insert(items, { "copy current value", function()
+				copy(OVX.valueToString(entry.kind, flags[entry.flag]))
+			end })
+
+			table.insert(items, { "reset to default", function()
+				OVX.applying = true
+				entry.restore(entry.default)
+				task.defer(function()
+					OVX.applying = false
+				end)
+				OVX.notify("success", "reset", entry.name .. " restored to default")
+			end })
+
+			local isFavourite = table.find(OVX.data.favourites, entry.flag) ~= nil
+			table.insert(items, { isFavourite and "remove from favourites" or "add to favourites", function()
+				OVX.toggleFavourite(entry.flag)
+			end, isFavourite })
+
+			local isPinned = table.find(OVX.data.pinned, entry.flag) ~= nil
+			table.insert(items, { isPinned and "unpin setting" or "pin setting", function()
+				OVX.togglePinned(entry.flag)
+			end, isPinned })
+
+			if entry.kind == "keybind" then
+				table.insert(items, { "clear keybind", function()
+					OVX.applying = true
+					entry.restore({ key = "...", mode = "toggle" })
+					task.defer(function()
+						OVX.applying = false
+					end)
+					OVX.notify("info", "keybind cleared", entry.name)
+				end })
+			end
+
+			table.insert(items, { "copy flag", function()
+				copy(entry.flag)
+			end })
+		end
+
+		return buildMenu(entry.name, items, screenPosition)
+	end
+
+	---------------------------------------------------------------- confirm
+	-- A small modal that asks before anything destructive happens.
+	local confirmDialog
+
+	function OVX.confirm(title, message, onConfirm, onCancel)
+		if confirmDialog then
+			confirmDialog:Destroy()
+			confirmDialog = nil
+		end
+
+		local backdrop = OVX.make("Frame", {
+			Name = "OVXConfirm",
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			Visible = true,
+			Active = true,
+			ZIndex = 960,
+			Parent = library.gui,
+		})
+
+		local panel = OVX.make("Frame", {
+			BackgroundColor3 = Color3.fromRGB(20, 20, 27),
+			BorderColor3 = Color3.fromRGB(48, 48, 62),
+			BorderSizePixel = 1,
+			Size = UDim2.fromOffset(320, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Active = true,
+			ZIndex = 961,
+			Parent = backdrop,
+		})
+
+		local layout = OVX.make("UIListLayout", {
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = panel,
+		})
+
+		local padding = OVX.make("UIPadding", {
+			PaddingLeft = UDim.new(0, 14),
+			PaddingRight = UDim.new(0, 14),
+			PaddingTop = UDim.new(0, 12),
+			PaddingBottom = UDim.new(0, 12),
+			Parent = panel,
+		})
+
+		OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = tostring(title or "are you sure?"),
+			TextColor3 = ACCENT,
+			TextSize = 13,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 18),
+			LayoutOrder = 0,
+			ZIndex = 962,
+			Parent = panel,
+		})
+
+		OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = tostring(message or ""),
+			TextColor3 = OVX.colors.text,
+			TextSize = 12,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 34),
+			LayoutOrder = 1,
+			ZIndex = 962,
+			Parent = panel,
+		})
+
+		local function finish(callback)
+			backdrop:Destroy()
+			if confirmDialog == backdrop then
+				confirmDialog = nil
+			end
+			if callback then
+				callback()
+			end
+		end
+
+		local function confirmButton(label, callback, order)
+			OVX.make("TextButton", {
+				BackgroundColor3 = Color3.fromRGB(38, 38, 50),
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = label,
+				TextColor3 = OVX.colors.text,
+				TextSize = 12,
+				Size = UDim2.new(1, 0, 0, 24),
+				LayoutOrder = order,
+				ZIndex = 962,
+				Parent = panel,
+			}).MouseButton1Click:Connect(function()
+				finish(callback)
+			end)
+		end
+
+		confirmButton("cancel", onCancel, 2)
+		confirmButton("confirm", onConfirm, 3)
+
+		confirmDialog = backdrop
+		return backdrop
+	end
+
+	OVX.closeConfirm = function()
+		if confirmDialog then
+			confirmDialog:Destroy()
+			confirmDialog = nil
+		end
+	end
+
+	-------------------------------------------------------------------- HUD
+	local hud
+	local hudFps
+	local hudTimer
+	local hudStatus
+
+	local function buildHud()
+		if hud then
+			return hud
+		end
+
+		hud = OVX.make("Frame", {
+			Name = "OVXHud",
+			BackgroundColor3 = Color3.fromRGB(16, 16, 22),
+			BorderColor3 = Color3.fromRGB(42, 42, 54),
+			BorderSizePixel = 1,
+			Size = UDim2.fromOffset(188, 54),
+			Position = UDim2.new(0, 20, 1, -20),
+			AnchorPoint = Vector2.new(0, 1),
+			Visible = false,
+			ZIndex = 700,
+			Parent = library.gui,
+		})
+
+		hudFps = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "0 fps",
+			TextColor3 = OVX.colors.text,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 10, 0, 6),
+			Size = UDim2.new(1, -20, 0, 14),
+			ZIndex = 701,
+			Parent = hud,
+		})
+
+		hudTimer = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "00:00:00",
+			TextColor3 = OVX.colors.muted,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 10, 0, 22),
+			Size = UDim2.new(1, -20, 0, 14),
+			ZIndex = 701,
+			Parent = hud,
+		})
+
+		hudStatus = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "ready",
+			TextColor3 = ACCENT,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 10, 0, 38),
+			Size = UDim2.new(1, -20, 0, 14),
+			ZIndex = 701,
+			Parent = hud,
+		})
+
+		local dot = OVX.make("Frame", {
+			BackgroundColor3 = ACCENT,
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(6, 6),
+			Position = UDim2.new(1, -16, 0, 9),
+			ZIndex = 701,
+			Parent = hud,
+		})
+
+		OVX.hudDot = dot
+		return hud
+	end
+
+	local frames = 0
+	local fpsTimer = 0
+	local sessionStart = tick()
+
+	RunService.Heartbeat:Connect(function(delta)
+		frames = frames + 1
+		fpsTimer = fpsTimer + delta
+		if fpsTimer >= 0.5 then
+			if hud and hud.Visible then
+				local fps = math.floor(frames / fpsTimer)
+				hudFps.Text = string.format("%d fps", fps)
+				hudFps.TextColor3 = fps >= 50 and OVX.colors.success
+					or (fps >= 30 and OVX.colors.warning or OVX.colors.error)
+				frames = 0
+				fpsTimer = 0
+			else
+				frames = 0
+				fpsTimer = 0
+			end
+		end
+	end)
+
+	function OVX.setHudVisible(visible)
+		buildHud()
+		OVX.hudVisible = visible and true or false
+		hud.Visible = OVX.hudVisible
+	end
+
+	function OVX.setHudStatus(text)
+		buildHud()
+		hudStatus.Text = tostring(text)
+	end
+
+	function OVX.updateSessionTimer()
+		buildHud()
+		local elapsed = math.floor(tick() - sessionStart)
+		local hours = math.floor(elapsed / 3600)
+		local minutes = math.floor((elapsed % 3600) / 60)
+		local seconds = elapsed % 60
+		hudTimer.Text = string.format("%02d:%02d:%02d", hours, minutes, seconds)
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if hud and hud.Visible then
+				OVX.updateSessionTimer()
+			end
+		end
+	end)
+
+	----------------------------------------------------------- custom cursor
+	local cursor
+	local cursorCore
+	local cursorRing
+	local cursorHover = false
+	local cursorDown = false
+
+	local function buildCursor()
+		if cursor then
+			return cursor
+		end
+
+		cursor = OVX.make("Frame", {
+			Name = "OVXCursor",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(22, 22),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Visible = false,
+			ZIndex = 1000,
+			Parent = library.gui,
+		})
+
+		cursorCore = OVX.make("Frame", {
+			BackgroundColor3 = Color3.fromRGB(235, 235, 245),
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(5, 5),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			ZIndex = 1001,
+			Parent = cursor,
+		})
+
+		cursorRing = OVX.make("Frame", {
+			BackgroundTransparency = 1,
+			BorderColor3 = ACCENT,
+			BorderSizePixel = 1,
+			Size = UDim2.fromOffset(16, 16),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			ZIndex = 1000,
+			Parent = cursor,
+		})
+
+		return cursor
+	end
+
+	local function isOverUI()
+		local mouse = UserInputService:GetMouseLocation()
+		local objects = GuiService:GetGuiObjectsAtLocation(mouse)
+		for _, object in ipairs(objects) do
+			if object:IsA("GuiButton") or object:IsA("TextBox") then
+				return true
+			end
+		end
+		return false
+	end
+
+	RunService.RenderStepped:Connect(function()
+		if not OVX.settings.custom_cursor then
+			if cursor then
+				cursor.Visible = false
+			end
+			return
+		end
+
+		buildCursor()
+		cursor.Visible = true
+
+		local mouse = UserInputService:GetMouseLocation()
+		cursor.Position = UDim2.fromOffset(mouse.X, mouse.Y)
+
+		local hovering = isOverUI()
+		if hovering ~= cursorHover then
+			cursorHover = hovering
+			OVX.tween(cursorRing, {
+				Size = UDim2.fromOffset(hovering and 24 or 16, hovering and 24 or 16),
+				BorderTransparency = hovering and 0.1 or 0.55,
+			}, 0.16)
+			OVX.tween(cursorCore, {
+				BackgroundColor3 = hovering and ACCENT or Color3.fromRGB(235, 235, 245),
+			}, 0.16)
+		end
+
+		local scale = cursorDown and 0.7 or 1
+		cursorCore.Size = UDim2.fromOffset(5 * scale, 5 * scale)
+	end)
+
+	UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			cursorDown = true
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			cursorDown = false
+		end
+	end)
+
+	OVX.setCursorEnabled = function(enabled)
+		UserInputService.MouseIconEnabled = not enabled
+		if cursor then
+			cursor.Visible = enabled
+		end
+	end
+
+	------------------------------------------------------------------- wiring
+	OVX.on("element:added", function(entry)
+		OVX.attachTooltip(entry)
+
+		local instance = entry.instance
+		if instance and instance:IsA("GuiObject") then
+			instance.Active = true
+			instance.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton2 then
+					local screen = UserInputService:GetMouseLocation()
+					OVX.openContextMenu(entry, screen)
+				end
+			end)
+		end
+	end)
+
+	OVX.on("focus", function()
+		hideTooltip()
+	end)
+
+	return OVX
+end
+]==] },
+	{ "tools", [==[
+--[[
+	OVX tools — command palette, global setting search, favourites, recently
+	used, pinned settings and undo/redo history.
+
+	The palette and the search share one overlay: Ctrl+K opens the palette
+	(commands + settings), Ctrl+F opens search (settings only).
+]]
+
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+
+return function(ctx)
+	local library = ctx.library
+	local flags = ctx.flags
+	local OVX = ctx.ovx
+
+	local ACCENT = OVX.colors.accent
+
+	local function font()
+		return library.font or Enum.Font.Gotham
+	end
+
+	------------------------------------------------------------------ overlay
+	local overlay
+	local overlayBox
+	local queryBox
+	local resultList
+	local resultLayout
+	local footer
+	local overlayMode = "palette"
+	local overlayEntries = {}
+	local overlayIndex = 1
+
+	local function closeOverlay()
+		if overlay then
+			overlay.Visible = false
+		end
+		overlayMode = "palette"
+		overlayEntries = {}
+	end
+
+	local function highlight(text, query)
+		if not query or query == "" then
+			return text
+		end
+		local lower = string.lower(text)
+		local needle = string.lower(query)
+		local start = string.find(lower, needle, 1, true)
+		if not start then
+			return text
+		end
+		local before = string.sub(text, 1, start - 1)
+		local match = string.sub(text, start, start + #needle - 1)
+		local after = string.sub(text, start + #needle)
+		return string.format("%s[color=#8B5CF6][b]%s[/b][/color]%s", before, match, after)
+	end
+
+	local function runEntry(entry)
+		if entry.action then
+			entry.action()
+			closeOverlay()
+			return
+		end
+		if entry.element then
+			OVX.focus(entry.element)
+			closeOverlay()
+		end
+	end
+
+	local function updateSelection()
+		for _, child in ipairs(resultList:GetChildren()) do
+			if child:IsA("TextButton") and child.__ovxIndex then
+				child.BackgroundColor3 = child.__ovxIndex == overlayIndex
+					and Color3.fromRGB(38, 38, 50)
+					or Color3.fromRGB(24, 24, 32)
+			end
+		end
+	end
+
+	local function renderResults()
+		for _, child in ipairs(resultList:GetChildren()) do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+
+		overlayIndex = OVX.clamp(overlayIndex, 1, math.max(1, #overlayEntries))
+
+		if #overlayEntries == 0 then
+			local empty = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = "no matches",
+				TextColor3 = OVX.colors.muted,
+				TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Size = UDim2.new(1, -20, 0, 22),
+				Position = UDim2.new(0, 10, 0, 6),
+				ZIndex = 951,
+				Parent = resultList,
+			})
+			return
+		end
+
+		for index, entry in ipairs(overlayEntries) do
+			local row = OVX.make("TextButton", {
+				BackgroundColor3 = index == overlayIndex and Color3.fromRGB(38, 38, 50) or Color3.fromRGB(24, 24, 32),
+				BorderSizePixel = 0,
+				FontFace = font(),
+				RichText = true,
+				Text = "",
+				TextSize = 12,
+				AutoButtonColor = false,
+				Size = UDim2.new(1, -12, 0, 24),
+				LayoutOrder = index,
+				ZIndex = 951,
+				Parent = resultList,
+			})
+
+			row.__ovxIndex = index
+
+			local label = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				RichText = true,
+				Text = highlight(entry.title, entry.query),
+				TextColor3 = OVX.colors.text,
+				TextSize = 12,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Size = UDim2.new(1, -150, 1, 0),
+				Position = UDim2.new(0, 10, 0, 0),
+				ZIndex = 952,
+				Parent = row,
+			})
+
+			local hint = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = entry.hint or "",
+				TextColor3 = OVX.colors.muted,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Size = UDim2.new(0, 130, 1, 0),
+				Position = UDim2.new(1, -140, 0, 0),
+				ZIndex = 952,
+				Parent = row,
+			})
+
+			row.MouseEnter:Connect(function()
+				if overlayIndex ~= index then
+					overlayIndex = index
+					updateSelection()
+				end
+			end)
+
+			row.MouseButton1Click:Connect(function()
+				runEntry(entry)
+			end)
+		end
+	end
+
+	local function collectCommands(query)
+		local commands = OVX.commands or {}
+		local list = {}
+		local needle = string.lower(query or "")
+
+		for _, command in ipairs(commands) do
+			if needle == "" or string.find(string.lower(command.title), needle, 1, true) then
+				table.insert(list, {
+					title = command.title,
+					hint = command.hint or "command",
+					action = command.action,
+					query = query,
+				})
+			end
+		end
+
+		return list
+	end
+
+	local function collectSettings(query)
+		local needle = string.lower(query or "")
+		local list = {}
+
+		for _, entry in ipairs(OVX.elements) do
+			if entry.flag == nil then
+				continue
+			end
+			local haystack = string.lower(entry.name .. " " .. entry.section .. " " .. entry.tab)
+			if needle == "" or string.find(haystack, needle, 1, true) then
+				local value = flags[entry.flag]
+				table.insert(list, {
+					title = entry.name,
+					hint = entry.section .. "  ·  " .. OVX.valueToString(entry.kind, value),
+					element = entry,
+					query = query,
+				})
+			end
+		end
+
+		return list
+	end
+
+	local function refresh(resetIndex)
+		local query = queryBox and queryBox.Text or ""
+		local entries = {}
+
+		if overlayMode == "palette" then
+			local commands = collectCommands(query)
+			local settings = collectSettings(query)
+			for _, item in ipairs(commands) do
+				entries[#entries + 1] = item
+			end
+			for _, item in ipairs(settings) do
+				entries[#entries + 1] = item
+			end
+		else
+			entries = collectSettings(query)
+		end
+
+		overlayEntries = entries
+		if resetIndex then
+			overlayIndex = 1
+		end
+		renderResults()
+	end
+
+	local function ensureOverlay()
+		if overlay then
+			return overlay
+		end
+
+		overlay = OVX.make("Frame", {
+			Name = "OVXOverlay",
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.45,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			Visible = false,
+			Active = true,
+			ZIndex = 940,
+			Parent = library.gui,
+		})
+
+		overlayBox = OVX.make("Frame", {
+			BackgroundColor3 = Color3.fromRGB(16, 16, 22),
+			BorderColor3 = Color3.fromRGB(48, 48, 62),
+			BorderSizePixel = 1,
+			Size = UDim2.fromOffset(560, 380),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.42),
+			Visible = true,
+			Active = true,
+			ZIndex = 945,
+			Parent = overlay,
+		})
+
+		local glow = OVX.make("ImageLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Image = "http://www.roblox.com/asset/?id=18245826428",
+			ImageColor3 = ACCENT,
+			ImageTransparency = 0.8,
+			ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = Rect.new(Vector2.new(21, 21), Vector2.new(79, 79)),
+			Size = UDim2.new(1, 40, 1, 40),
+			Position = UDim2.new(0, -20, 0, -20),
+			ZIndex = 944,
+			Parent = overlayBox,
+		})
+
+		local head = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = ">",
+			TextColor3 = ACCENT,
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 14, 0, 10),
+			Size = UDim2.new(0, 20, 0, 22),
+			ZIndex = 946,
+			Parent = overlayBox,
+		})
+
+		queryBox = OVX.make("TextBox", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "",
+			PlaceholderText = "search settings…",
+			PlaceholderColor3 = OVX.colors.muted,
+			TextColor3 = OVX.colors.text,
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			ClearTextOnFocus = false,
+			Position = UDim2.new(0, 34, 0, 8),
+			Size = UDim2.new(1, -50, 0, 26),
+			ZIndex = 946,
+			Parent = overlayBox,
+		})
+
+		local divider = OVX.make("Frame", {
+			BackgroundColor3 = Color3.fromRGB(42, 42, 54),
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, -20, 0, 1),
+			Position = UDim2.new(0, 10, 0, 38),
+			ZIndex = 946,
+			Parent = overlayBox,
+		})
+
+		resultList = OVX.make("ScrollingFrame", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 3,
+			ScrollBarImageColor3 = Color3.fromRGB(70, 70, 90),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			CanvasSize = UDim2.new(0, 0, 0, 0),
+			Position = UDim2.new(0, 6, 0, 44),
+			Size = UDim2.new(1, -12, 1, -74),
+			ZIndex = 945,
+			Parent = overlayBox,
+		})
+
+		resultLayout = OVX.make("UIListLayout", {
+			Padding = UDim.new(0, 2),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = resultList,
+		})
+
+		footer = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "↑↓ select    enter open    esc close",
+			TextColor3 = OVX.colors.muted,
+			TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 14, 1, -22),
+			Size = UDim2.new(1, -28, 0, 16),
+			ZIndex = 946,
+			Parent = overlayBox,
+		})
+
+		queryBox:GetPropertyChangedSignal("Text"):Connect(function()
+			refresh(true)
+		end)
+
+		overlay.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				local point = Vector2.new(input.Position.X, input.Position.Y)
+				if not (point.X >= overlayBox.AbsolutePosition.X
+					and point.X <= overlayBox.AbsolutePosition.X + overlayBox.AbsoluteSize.X
+					and point.Y >= overlayBox.AbsolutePosition.Y
+					and point.Y <= overlayBox.AbsolutePosition.Y + overlayBox.AbsoluteSize.Y) then
+					closeOverlay()
+				end
+			end
+		end)
+
+		return overlay
+	end
+
+	function OVX.openOverlay(mode)
+		ensureOverlay()
+		overlayMode = mode or "palette"
+		overlay.Visible = true
+		queryBox.Text = ""
+		if overlayMode == "palette" then
+			queryBox.PlaceholderText = "run a command or search settings…"
+		else
+			queryBox.PlaceholderText = "search settings…"
+		end
+		refresh(true)
+		task.defer(function()
+			pcall(function()
+				queryBox:CaptureFocus()
+			end)
+		end)
+	end
+
+	OVX.closeOverlay = closeOverlay
+
+	------------------------------------------------------------------ history
+	local undoStack = {}
+	local redoStack = {}
+
+	OVX.on("element:changed", function(entry, previous, current)
+		if OVX.applying then
+			return
+		end
+
+		-- A textbox reports every keystroke, so consecutive edits of the same
+		-- field are folded into a single undo step.
+		local last = undoStack[#undoStack]
+		if entry.kind == "textbox" and last and last.element == entry then
+			last.current = current
+			redoStack = {}
+			return
+		end
+
+		undoStack[#undoStack + 1] = {
+			element = entry,
+			previous = previous,
+			current = current,
+		}
+		if #undoStack > 100 then
+			table.remove(undoStack, 1)
+		end
+		redoStack = {}
+	end)
+
+	local function applyValue(element, value)
+		OVX.applying = true
+		element.restore(value)
+		task.defer(function()
+			OVX.applying = false
+		end)
+	end
+
+	function OVX.undo()
+		local action = undoStack[#undoStack]
+		if not action then
+			OVX.notify("info", "nothing to undo")
+			return
+		end
+		table.remove(undoStack)
+		redoStack[#redoStack + 1] = action
+		applyValue(action.element, action.previous)
+		OVX.notify("info", "undo", action.element.name)
+	end
+
+	function OVX.redo()
+		local action = redoStack[#redoStack]
+		if not action then
+			OVX.notify("info", "nothing to redo")
+			return
+		end
+		table.remove(redoStack)
+		undoStack[#undoStack + 1] = action
+		applyValue(action.element, action.current)
+		OVX.notify("info", "redo", action.element.name)
+	end
+
+	------------------------------------------------------- favourites / pins
+	function OVX.toggleFavourite(flag)
+		local list = OVX.data.favourites
+		local index = table.find(list, flag)
+		if index then
+			table.remove(list, index)
+			OVX.notify("info", "removed from favourites")
+		else
+			table.insert(list, flag)
+			OVX.notify("success", "added to favourites")
+		end
+		OVX.save()
+		OVX.emit("favourites:changed")
+	end
+
+	function OVX.togglePinned(flag)
+		local list = OVX.data.pinned
+		local index = table.find(list, flag)
+		if index then
+			table.remove(list, index)
+			OVX.notify("info", "unpinned")
+		else
+			table.insert(list, flag)
+			OVX.notify("success", "pinned")
+		end
+		OVX.save()
+		OVX.emit("pinned:changed")
+	end
+
+	function OVX.favouriteEntries()
+		local list = {}
+		for _, flag in ipairs(OVX.data.favourites) do
+			local entry = OVX.elementByFlag[flag]
+			if entry then
+				table.insert(list, entry)
+			end
+		end
+		return list
+	end
+
+	function OVX.recentEntries()
+		local list = {}
+		for _, flag in ipairs(OVX.data.recent) do
+			local entry = OVX.elementByFlag[flag]
+			if entry then
+				table.insert(list, entry)
+			end
+		end
+		return list
+	end
+
+	function OVX.pinnedEntries()
+		local list = {}
+		for _, flag in ipairs(OVX.data.pinned) do
+			local entry = OVX.elementByFlag[flag]
+			if entry then
+				table.insert(list, entry)
+			end
+		end
+		return list
+	end
+
+	------------------------------------------------------- dynamic list UI
+	-- Renders a list of entries (favourites / recent / pinned) inside a
+	-- section, rebuilt whenever the underlying data changes.
+	--
+	-- The rows live in their own frame inside the section so re-rendering
+	-- never removes the controls the library put there.
+	local dynamicLists = {}
+
+	local function clearHolder(holder)
+		for _, child in ipairs(holder:GetChildren()) do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+	end
+
+	local function renderDynamicList(spec)
+		local holder = spec.holder
+		if not holder then
+			return
+		end
+
+		clearHolder(holder)
+
+		local entries = spec.provider()
+		if #entries == 0 then
+			OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = spec.empty or "nothing here yet",
+				TextColor3 = OVX.colors.muted,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Size = UDim2.new(1, -8, 0, 18),
+				Parent = holder,
+			})
+			return
+		end
+
+		for index, entry in ipairs(entries) do
+			local row = OVX.make("TextButton", {
+				BackgroundColor3 = Color3.fromRGB(22, 22, 30),
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = "",
+				AutoButtonColor = false,
+				Size = UDim2.new(1, -8, 0, 20),
+				LayoutOrder = index,
+				Parent = holder,
+			})
+
+			OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = entry.name,
+				TextColor3 = OVX.colors.text,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Position = UDim2.new(0, 10, 0, 2),
+				Size = UDim2.new(1, -110, 0, 16),
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Parent = row,
+			})
+
+			local hint = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = entry.section,
+				TextColor3 = OVX.colors.muted,
+				TextSize = 10,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Size = UDim2.new(0, 92, 0, 16),
+				Position = UDim2.new(1, -102, 0, 3),
+				Parent = row,
+			})
+
+			row.MouseEnter:Connect(function()
+				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(32, 32, 42) }, 0.14)
+				hint.TextColor3 = ACCENT
+			end)
+			row.MouseLeave:Connect(function()
+				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(22, 22, 30) }, 0.14)
+				hint.TextColor3 = OVX.colors.muted
+			end)
+
+			row.MouseButton1Click:Connect(function()
+				OVX.focus(entry)
+			end)
+		end
+	end
+
+	function OVX.mountDynamicList(section, provider, emptyText)
+		local holder = OVX.make("Frame", {
+			Name = "OVXListHolder",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 100,
+			Parent = section.holder,
+		})
+
+		OVX.make("UIListLayout", {
+			Padding = UDim.new(0, 2),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = holder,
+		})
+
+		local spec = {
+			holder = holder,
+			provider = provider,
+			empty = emptyText,
+		}
+		table.insert(dynamicLists, spec)
+		renderDynamicList(spec)
+		return spec
+	end
+
+	OVX.on("favourites:changed", function()
+		for _, spec in ipairs(dynamicLists) do
+			renderDynamicList(spec)
+		end
+	end)
+
+	OVX.on("element:changed", function()
+		for _, spec in ipairs(dynamicLists) do
+			renderDynamicList(spec)
+		end
+	end)
+
+	---------------------------------------------------------- keyboard hooks
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if input.UserInputType ~= Enum.UserInputType.Keyboard then
+			return
+		end
+
+		local ctrl = UserInputService:IsKeyDown(Enum.KeyCode.LeftControl)
+			or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)
+		local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+			or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+
+		if ctrl and input.KeyCode == Enum.KeyCode.K then
+			if overlay and overlay.Visible then
+				closeOverlay()
+			else
+				OVX.openOverlay("palette")
+			end
+			return
+		end
+
+		if ctrl and input.KeyCode == Enum.KeyCode.F then
+			if overlay and overlay.Visible then
+				closeOverlay()
+			else
+				OVX.openOverlay("search")
+			end
+			return
+		end
+
+		-- Ctrl+Shift+Z has to be tested before plain Ctrl+Z, otherwise the
+		-- redo shortcut would be swallowed by the undo branch.
+		if ctrl and shift and input.KeyCode == Enum.KeyCode.Z then
+			OVX.redo()
+			return
+		end
+
+		if ctrl and input.KeyCode == Enum.KeyCode.Z then
+			OVX.undo()
+			return
+		end
+
+		if ctrl and input.KeyCode == Enum.KeyCode.Y then
+			OVX.redo()
+			return
+		end
+
+		if overlay and overlay.Visible then
+			if input.KeyCode == Enum.KeyCode.Escape then
+				closeOverlay()
+			elseif input.KeyCode == Enum.KeyCode.Down then
+				overlayIndex = math.min(#overlayEntries, overlayIndex + 1)
+				renderResults()
+			elseif input.KeyCode == Enum.KeyCode.Up then
+				overlayIndex = math.max(1, overlayIndex - 1)
+				renderResults()
+			elseif input.KeyCode == Enum.KeyCode.Return then
+				local entry = overlayEntries[overlayIndex]
+				if entry then
+					runEntry(entry)
+				end
+			end
+		end
+	end)
+
+	return OVX
+end
+]==] },
+	{ "nav", [==[
+--[[
+	OVX navigation — optional sidebar with animated active indicator, smooth
+	tab transitions, collapsible sections, last-tab memory and quick switching.
+
+	The sidebar is additive: the library's original tab bar stays exactly where
+	it is and keeps working. The rail can be collapsed to icons only.
+]]
+
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+return function(ctx)
+	local library = ctx.library
+	local OVX = ctx.ovx
+
+	local ACCENT = OVX.colors.accent
+	local SIDEBAR_WIDTH = 172
+	local COMPACT_WIDTH = 46
+
+	local function font()
+		return library.font or Enum.Font.Gotham
+	end
+
+	------------------------------------------------------------------ helpers
+	local function childFrames(parent)
+		local list = {}
+		if not parent then
+			return list
+		end
+		for _, child in ipairs(parent:GetChildren()) do
+			if child:IsA("Frame") then
+				table.insert(list, child)
+			end
+		end
+		return list
+	end
+
+	local function windowParts()
+		local frame = library.main_frame and library.main_frame[1]
+		if not frame then
+			return nil, nil
+		end
+		local inner = childFrames(frame)[1]
+		local main = inner and childFrames(inner)[1]
+		return inner, main
+	end
+
+	------------------------------------------------------------------ sidebar
+	local sidebar
+	local buttonsHolder
+	local indicator
+	local buttons = {}
+	local order = {}
+	local dragging = nil
+
+	local function iconFor(index)
+		-- simple geometric marks so no icon font is required
+		local holder = OVX.make("Frame", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(12, 12),
+			Parent = nil,
+		})
+
+		if index % 4 == 1 then
+			local shape = OVX.make("Frame", {
+				BackgroundColor3 = Color3.fromRGB(190, 190, 205),
+				BorderSizePixel = 0,
+				Size = UDim2.fromOffset(9, 9),
+				Position = UDim2.fromOffset(1, 1),
+				Rotation = 45,
+				Parent = holder,
+			})
+			return holder
+		elseif index % 4 == 2 then
+			local shape = OVX.make("Frame", {
+				BackgroundColor3 = Color3.fromRGB(190, 190, 205),
+				BorderSizePixel = 0,
+				Size = UDim2.fromOffset(9, 9),
+				Position = UDim2.fromOffset(1, 1),
+				Parent = holder,
+			})
+			return holder
+		elseif index % 4 == 3 then
+			local shape = OVX.make("Frame", {
+				BackgroundColor3 = Color3.fromRGB(190, 190, 205),
+				BorderSizePixel = 0,
+				Size = UDim2.fromOffset(9, 9),
+				Position = UDim2.fromOffset(1, 1),
+				Parent = holder,
+			})
+			OVX.make("Frame", {
+				BackgroundColor3 = Color3.fromRGB(24, 24, 32),
+				BorderSizePixel = 0,
+				Size = UDim2.fromOffset(4, 4),
+				Position = UDim2.fromOffset(2, 2),
+				Parent = shape,
+			})
+			return holder
+		end
+
+		local shape = OVX.make("Frame", {
+			BackgroundColor3 = Color3.fromRGB(190, 190, 205),
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(9, 9),
+			Position = UDim2.fromOffset(1, 1),
+			Parent = holder,
+		})
+		OVX.make("Frame", {
+			BackgroundColor3 = Color3.fromRGB(24, 24, 32),
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(5, 2),
+			Position = UDim2.fromOffset(1, 3),
+			Parent = shape,
+		})
+		return holder
+	end
+
+	local function buildSidebar()
+		if sidebar then
+			return sidebar
+		end
+
+		local inner, main = windowParts()
+		if not inner or not main then
+			return nil
+		end
+
+		sidebar = OVX.make("Frame", {
+			Name = "OVXSidebar",
+			BackgroundColor3 = Color3.fromRGB(11, 11, 16),
+			BorderColor3 = Color3.fromRGB(30, 30, 40),
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 0, 1, -4),
+			Position = UDim2.new(0, 0, 0, 2),
+			Visible = false,
+			ClipsDescendants = true,
+			ZIndex = 3,
+			Parent = inner,
+		})
+
+		-- The buttons live in their own frame: the active indicator has to be
+		-- positioned by hand, so it must stay outside of the list layout.
+		buttonsHolder = OVX.make("Frame", {
+			Name = "OVXSidebarButtons",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			ClipsDescendants = true,
+			ZIndex = 4,
+			Parent = sidebar,
+		})
+
+		local layout = OVX.make("UIListLayout", {
+			Padding = UDim.new(0, 4),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = buttonsHolder,
+		})
+
+		local padding = OVX.make("UIPadding", {
+			PaddingTop = UDim.new(0, 8),
+			PaddingLeft = UDim.new(0, 6),
+			PaddingRight = UDim.new(0, 6),
+			Parent = buttonsHolder,
+		})
+
+		indicator = OVX.make("Frame", {
+			BackgroundColor3 = ACCENT,
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 2, 0, 22),
+			Position = UDim2.new(0, 2, 0, 4),
+			Visible = false,
+			ZIndex = 6,
+			Parent = sidebar,
+		})
+
+		local glow = OVX.make("ImageLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Image = "http://www.roblox.com/asset/?id=18245826428",
+			ImageColor3 = ACCENT,
+			ImageTransparency = 0.75,
+			ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = Rect.new(Vector2.new(21, 21), Vector2.new(79, 79)),
+			Size = UDim2.new(0, 40, 0, 40),
+			Position = UDim2.new(0, -19, 0, -9),
+			ZIndex = 5,
+			Parent = indicator,
+		})
+
+		OVX.sidebarGlow = glow
+
+		OVX.sidebarMain = main
+		OVX.sidebarInner = inner
+		return sidebar
+	end
+
+	local function sidebarButton(tab, index)
+		local button = OVX.make("TextButton", {
+			BackgroundColor3 = Color3.fromRGB(20, 20, 28),
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "",
+			AutoButtonColor = false,
+			Size = UDim2.new(1, -4, 0, 26),
+			LayoutOrder = index,
+			ZIndex = 4,
+			Parent = buttonsHolder,
+		})
+
+		local icon = iconFor(index)
+		icon.Position = UDim2.new(0, 10, 0, 7)
+		icon.ZIndex = 5
+		icon.Parent = button
+
+		local label = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = string.upper(tostring(tab.name)),
+			TextColor3 = OVX.colors.muted,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Position = UDim2.new(0, 30, 0, 5),
+			Size = UDim2.new(1, -36, 0, 16),
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 5,
+			Parent = button,
+		})
+
+		button.MouseEnter:Connect(function()
+			OVX.tween(button, { BackgroundColor3 = Color3.fromRGB(30, 30, 42) }, 0.15)
+			OVX.tween(label, { TextColor3 = OVX.colors.text }, 0.15)
+			OVX.setSidebarTooltip(tab.name)
+		end)
+
+		button.MouseLeave:Connect(function()
+			OVX.tween(button, { BackgroundColor3 = Color3.fromRGB(20, 20, 28) }, 0.15)
+			OVX.tween(label, { TextColor3 = OVX.colors.muted }, 0.15)
+		end)
+
+		button.MouseButton1Click:Connect(function()
+			if dragging and dragging.moved then
+				-- the pointer was used to reorder the rail, not to switch tabs
+				return
+			end
+			OVX.openTab(tab)
+		end)
+
+		button.MouseButton1Down:Connect(function()
+			OVX.startSidebarDrag(tab, button)
+		end)
+
+		button.__ovxTab = tab
+		button.__ovxLabel = label
+		button.__ovxIcon = icon
+
+		table.insert(buttons, button)
+		return button
+	end
+
+	local function layoutSidebar()
+		local inner, main = windowParts()
+		if not sidebar or not main then
+			return
+		end
+
+		local target = OVX.settings.sidebar_collapsed and COMPACT_WIDTH or SIDEBAR_WIDTH
+		local visible = OVX.settings.sidebar
+
+		OVX.tween(sidebar, {
+			Size = UDim2.new(0, visible and target or 0, 1, -4),
+		}, 0.25)
+
+		OVX.tween(main, {
+			Position = UDim2.new(0, visible and target or 0, 0, 2),
+			Size = UDim2.new(1, visible and -(target + 2) or -4, 1, -4),
+		}, 0.25)
+
+		for _, button in ipairs(buttons) do
+			local label = button.__ovxLabel
+			local icon = button.__ovxIcon
+			local compact = OVX.settings.sidebar_collapsed
+			OVX.tween(label, { Position = UDim2.new(0, compact and 24 or 30, 0, 5) }, 0.2)
+			OVX.tween(icon, { Position = UDim2.new(0, compact and 6 or 10, 0, 7) }, 0.2)
+			label.TextTransparency = compact and 1 or 0
+		end
+	end
+
+	local function moveIndicator(button)
+		if not indicator or not button or not sidebar then
+			return
+		end
+
+		local offset = button.AbsolutePosition.Y - sidebar.AbsolutePosition.Y
+		if offset < 0 then
+			offset = button.Position.Y.Offset
+		end
+
+		indicator.Visible = true
+		indicator.Size = UDim2.new(0, 2, 0, math.max(14, button.AbsoluteSize.Y - 4))
+		OVX.tween(indicator, {
+			Position = UDim2.new(0, 2, 0, offset),
+		}, 0.22)
+	end
+
+	function OVX.openTab(tab)
+		if not tab then
+			return
+		end
+
+		-- `open_tab` is wrapped by the core module, so opening a tab always
+		-- emits "tab:opened" no matter who triggered it.
+		if tab.open_tab then
+			tab.open_tab()
+		end
+
+		OVX.settings.last_tab = tab.name
+		OVX.save()
+
+		for _, button in ipairs(buttons) do
+			if button.__ovxTab == tab then
+				moveIndicator(button)
+				OVX.tween(button.__ovxLabel, { TextColor3 = OVX.colors.text }, 0.15)
+			else
+				OVX.tween(button.__ovxLabel, { TextColor3 = OVX.colors.muted }, 0.15)
+			end
+		end
+	end
+
+	function OVX.setSidebar(visible)
+		OVX.settings.sidebar = visible and true or false
+		OVX.save()
+		layoutSidebar()
+	end
+
+	function OVX.toggleSidebar()
+		OVX.setSidebar(not OVX.settings.sidebar)
+	end
+
+	-- `force` sets the collapsed state explicitly, otherwise it is toggled.
+	function OVX.collapseSidebar(force)
+		if force == nil then
+			OVX.settings.sidebar_collapsed = not OVX.settings.sidebar_collapsed
+		else
+			OVX.settings.sidebar_collapsed = force and true or false
+		end
+		OVX.save()
+		layoutSidebar()
+	end
+
+	-- drag to reorder the rail
+	function OVX.startSidebarDrag(tab, button)
+		local mouse = UserInputService:GetMouseLocation()
+		dragging = {
+			tab = tab,
+			button = button,
+			moved = false,
+			startX = mouse.X,
+			startY = mouse.Y,
+			index = nil,
+		}
+	end
+
+	local function applySidebarOrder()
+		for index, button in ipairs(buttons) do
+			button.LayoutOrder = index
+		end
+	end
+
+	RunService.RenderStepped:Connect(function()
+		if not dragging or not sidebar then
+			return
+		end
+
+		local mouse = UserInputService:GetMouseLocation()
+		if not dragging.moved then
+			if math.abs(mouse.X - dragging.startX) > 6 or math.abs(mouse.Y - dragging.startY) > 6 then
+				dragging.moved = true
+			else
+				return
+			end
+		end
+
+		local target = #buttons
+		for index, button in ipairs(buttons) do
+			if mouse.Y < button.AbsolutePosition.Y + button.AbsoluteSize.Y * 0.5 then
+				target = index - 1
+				break
+			end
+		end
+
+		if target < 1 then
+			target = 1
+		end
+		if target > #buttons then
+			target = #buttons
+		end
+
+		local current = table.find(buttons, dragging.button)
+		if current == target then
+			return
+		end
+
+		table.remove(buttons, current)
+		table.insert(buttons, target, dragging.button)
+
+		local tabIndex = table.find(order, dragging.tab)
+		if tabIndex then
+			table.remove(order, tabIndex)
+			table.insert(order, target, dragging.tab)
+		end
+
+		applySidebarOrder()
+		moveIndicator(dragging.button)
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and dragging then
+			dragging = nil
+		end
+	end)
+
+	------------------------------------------------------------------ sections
+	local collapsed = {}
+
+	local function toggleSection(sectionCfg)
+		if not sectionCfg then
+			return
+		end
+		local key = sectionCfg
+		local body = sectionCfg.body
+		local holder = sectionCfg.holder
+		local header = sectionCfg.instance
+		if not body or not holder then
+			return
+		end
+
+		local inline = header and header.Parent
+		local isCollapsed = collapsed[key]
+
+		if not isCollapsed then
+			-- remember the laid-out height before collapsing
+			sectionCfg.__size = inline and inline.Size or nil
+			sectionCfg.__height = inline and inline.AbsoluteSize.Y or 30
+		end
+
+		collapsed[key] = not isCollapsed
+
+		if collapsed[key] then
+			if inline then
+				OVX.tween(inline, { Size = UDim2.new(1, 0, 0, 22) }, 0.2)
+			end
+			OVX.tween(body, { BackgroundTransparency = 1 }, 0.15)
+			task.delay(0.12, function()
+				if holder then
+					holder.Visible = false
+				end
+			end)
+		else
+			if holder then
+				holder.Visible = true
+			end
+			if inline then
+				OVX.tween(inline, { Size = sectionCfg.__size or UDim2.new(1, 0, 1, -4) }, 0.22)
+			end
+			OVX.tween(body, { BackgroundTransparency = 0 }, 0.15)
+		end
+
+		OVX.emit("section:collapsed", sectionCfg, collapsed[key])
+	end
+
+	OVX.toggleSection = toggleSection
+
+	OVX.on("section:added", function(sectionCfg)
+		local header = sectionCfg.instance
+		if not header then
+			return
+		end
+
+		-- the header is a plain label, it has to be made interactive first
+		header.Active = true
+
+		local chevron = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "-",
+			TextColor3 = OVX.colors.muted,
+			TextSize = 12,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Size = UDim2.new(0, 14, 0, 14),
+			Position = UDim2.new(1, -18, 0, -1),
+			ZIndex = 6,
+			Parent = header.Parent,
+		})
+
+		sectionCfg.__ovxChevron = chevron
+
+		header.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				toggleSection(sectionCfg)
+			end
+		end)
+
+		header.MouseEnter:Connect(function()
+			OVX.tween(chevron, { TextColor3 = OVX.colors.text }, 0.15)
+		end)
+		header.MouseLeave:Connect(function()
+			OVX.tween(chevron, { TextColor3 = OVX.colors.muted }, 0.15)
+		end)
+	end)
+
+	---------------------------------------------------------- keyboard hooks
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then
+			return
+		end
+
+		local ctrl = UserInputService:IsKeyDown(Enum.KeyCode.LeftControl)
+			or UserInputService:IsKeyDown(Enum.KeyCode.RightControl)
+
+		-- Enum items cannot be compared directly, their numeric value is used
+		local keyValue = input.KeyCode.Value
+		if ctrl and keyValue >= Enum.KeyCode.One.Value and keyValue <= Enum.KeyCode.Five.Value then
+			local index = keyValue - Enum.KeyCode.One.Value + 1
+			local tab = OVX.tabs[index]
+			if tab then
+				OVX.openTab(tab)
+			end
+			return
+		end
+
+		if ctrl and input.KeyCode == Enum.KeyCode.B then
+			OVX.toggleSidebar()
+			return
+		end
+
+		if input.KeyCode == Enum.KeyCode.F5 then
+			OVX.notify("info", "reload", "use the executor to re-run the script")
+		end
+	end)
+
+	------------------------------------------------------------------- build
+	OVX.on("tab:added", function(tab)
+		if not sidebar then
+			buildSidebar()
+		end
+		if not sidebar then
+			return
+		end
+		table.insert(order, tab)
+		sidebarButton(tab, #order)
+	end)
+
+	OVX.on("tab:opened", function(tab)
+		for _, button in ipairs(buttons) do
+			if button.__ovxTab == tab then
+				moveIndicator(button)
+				OVX.tween(button.__ovxLabel, { TextColor3 = OVX.colors.text }, 0.15)
+			else
+				OVX.tween(button.__ovxLabel, { TextColor3 = OVX.colors.muted }, 0.15)
+			end
+		end
+	end)
+
+	-- sidebar tooltip
+	local sidebarTip
+
+	function OVX.setSidebarTooltip(text)
+		if not sidebarTip then
+			sidebarTip = OVX.make("Frame", {
+				BackgroundColor3 = Color3.fromRGB(14, 14, 20),
+				BorderColor3 = Color3.fromRGB(44, 44, 56),
+				BorderSizePixel = 1,
+				Size = UDim2.fromOffset(120, 24),
+				Visible = false,
+				ZIndex = 950,
+				Parent = library.gui,
+			})
+
+			local label = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = "",
+				TextColor3 = OVX.colors.text,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Position = UDim2.new(0, 8, 0, 4),
+				Size = UDim2.new(1, -16, 0, 16),
+				ZIndex = 951,
+				Parent = sidebarTip,
+			})
+
+			sidebarTip.__label = label
+		end
+
+		if not text then
+			sidebarTip.Visible = false
+			return
+		end
+
+		sidebarTip.__label.Text = string.upper(text)
+
+		if OVX.settings.sidebar_collapsed ~= true then
+			sidebarTip.Visible = false
+			return
+		end
+
+		local mouse = UserInputService:GetMouseLocation()
+		sidebarTip.Position = UDim2.fromOffset(mouse.X + 14, mouse.Y - 12)
+		sidebarTip.Visible = true
+	end
+
+	return OVX
+end
+]==] },
+	{ "configmgr", [==[
+--[[
+	OVX configuration manager — profiles with drag-to-reorder, unsaved change
+	tracking, restore defaults, autosave and rename/delete with confirmation.
+]]
+
+local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+return function(ctx)
+	local library = ctx.library
+	local flags = ctx.flags
+	local OVX = ctx.ovx
+
+	local ACCENT = OVX.colors.accent
+
+	local function font()
+		return library.font or Enum.Font.Gotham
+	end
+
+	local directory = (library.directory or "inactivity") .. "/configs/"
+
+	local state = {
+		order = {},
+		baseline = nil,
+		dirty = false,
+		current = nil,
+		autosaveTimer = 0,
+	}
+
+	------------------------------------------------------------------ helpers
+	local function listFiles()
+		local names = {}
+		if not listfiles then
+			return names
+		end
+		local ok, files = pcall(listfiles, directory)
+		if not ok or type(files) ~= "table" then
+			return names
+		end
+		for _, file in ipairs(files) do
+			local name = string.match(file, "([^/\\]+)%.cfg$")
+			if name then
+				table.insert(names, name)
+			end
+		end
+		table.sort(names)
+		return names
+	end
+
+	local function profilePath(name)
+		return directory .. name .. ".cfg"
+	end
+
+	local function currentConfig()
+		local ok, json = pcall(library.get_config, library)
+		if ok then
+			return json
+		end
+		return nil
+	end
+
+	local function markClean()
+		state.baseline = currentConfig()
+		state.dirty = false
+		OVX.emit("config:dirty", false)
+	end
+
+	local function refreshOrder()
+		local names = listFiles()
+		local ordered = {}
+		for _, name in ipairs(state.order) do
+			if table.find(names, name) then
+				table.insert(ordered, name)
+			end
+		end
+		for _, name in ipairs(names) do
+			if not table.find(ordered, name) then
+				table.insert(ordered, name)
+			end
+		end
+		state.order = ordered
+		return ordered
+	end
+
+	------------------------------------------------------------------- api
+	function OVX.saveProfile(name)
+		name = name or state.current
+		if not name or name == "" then
+			OVX.notify("warning", "no profile selected", "type a name first")
+			return false
+		end
+		local json = currentConfig()
+		if not json then
+			return false
+		end
+		pcall(writefile, profilePath(name), json)
+		state.current = name
+		refreshOrder()
+		markClean()
+		OVX.notify("success", "profile saved", name)
+		OVX.emit("config:profiles")
+		return true
+	end
+
+	function OVX.loadProfile(name)
+		name = name or state.current
+		if not name then
+			return false
+		end
+		local ok, body = pcall(readfile, profilePath(name))
+		if not ok or type(body) ~= "string" then
+			OVX.notify("error", "profile missing", tostring(name))
+			return false
+		end
+		OVX.applying = true
+		pcall(library.load_config, library, body)
+		task.defer(function()
+			OVX.applying = false
+		end)
+		state.current = name
+		markClean()
+		OVX.notify("success", "profile loaded", name)
+		OVX.emit("config:profiles")
+		return true
+	end
+
+	function OVX.renameProfile(from, to)
+		if not from or not to or to == "" then
+			return false
+		end
+		local ok, body = pcall(readfile, profilePath(from))
+		if not ok then
+			OVX.notify("error", "rename failed", "profile not found")
+			return false
+		end
+		pcall(writefile, profilePath(to), body)
+		pcall(delfile, profilePath(from))
+		if state.current == from then
+			state.current = to
+		end
+		refreshOrder()
+		OVX.notify("success", "profile renamed", from .. " -> " .. to)
+		OVX.emit("config:profiles")
+		return true
+	end
+
+	function OVX.deleteProfile(name)
+		if not name then
+			return false
+		end
+		pcall(delfile, profilePath(name))
+		if state.current == name then
+			state.current = nil
+		end
+		refreshOrder()
+		OVX.notify("info", "profile deleted", name)
+		OVX.emit("config:profiles")
+		return true
+	end
+
+	function OVX.restoreDefaults()
+		local count = 0
+		for _, entry in ipairs(OVX.elements) do
+			if entry.default ~= nil and entry.restore then
+				OVX.applying = true
+				entry.restore(entry.default)
+				count = count + 1
+			end
+		end
+		task.defer(function()
+			OVX.applying = false
+		end)
+		OVX.notify("success", "defaults restored", count .. " settings reset")
+		OVX.emit("config:dirty", true)
+		return count
+	end
+
+	function OVX.profiles()
+		return refreshOrder()
+	end
+
+	-------------------------------------------------------- dirty tracking
+	local function updateDirty()
+		local json = currentConfig()
+		if not json then
+			return
+		end
+		if json ~= state.baseline then
+			if not state.dirty then
+				state.dirty = true
+				OVX.emit("config:dirty", true)
+			end
+		elseif state.dirty then
+			state.dirty = false
+			OVX.emit("config:dirty", false)
+		end
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(0.6)
+			updateDirty()
+
+			if OVX.settings.autosave and state.dirty then
+				local name = state.current or "autosave"
+				pcall(writefile, profilePath(name), currentConfig() or "")
+				state.baseline = currentConfig()
+				state.dirty = false
+				OVX.emit("config:dirty", false)
+			end
+		end
+	end)
+
+	------------------------------------------------------- profile list UI
+	local listHolder
+	local dirtyLabel
+
+	local function renderProfiles()
+		if not listHolder then
+			return
+		end
+
+		for _, child in ipairs(listHolder:GetChildren()) do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+
+		local names = refreshOrder()
+
+		if #names == 0 then
+			local empty = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = "no profiles yet",
+				TextColor3 = OVX.colors.muted,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Size = UDim2.new(1, -8, 0, 18),
+				LayoutOrder = 0,
+				Parent = listHolder,
+			})
+			return
+		end
+
+		for index, name in ipairs(names) do
+			local row = OVX.make("TextButton", {
+				BackgroundColor3 = Color3.fromRGB(22, 22, 30),
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = "",
+				AutoButtonColor = false,
+				Size = UDim2.new(1, -8, 0, 20),
+				LayoutOrder = index,
+				Parent = listHolder,
+			})
+
+			local nameLabel = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = name,
+				TextColor3 = name == state.current and ACCENT or OVX.colors.text,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Position = UDim2.new(0, 10, 0, 2),
+				Size = UDim2.new(1, -60, 0, 16),
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Parent = row,
+			})
+
+			local actions = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = "load",
+				TextColor3 = OVX.colors.muted,
+				TextSize = 10,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Size = UDim2.new(0, 44, 0, 16),
+				Position = UDim2.new(1, -54, 0, 2),
+				Parent = row,
+			})
+
+			row.MouseEnter:Connect(function()
+				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(32, 32, 42) }, 0.14)
+				actions.TextColor3 = ACCENT
+			end)
+			row.MouseLeave:Connect(function()
+				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(22, 22, 30) }, 0.14)
+				actions.TextColor3 = OVX.colors.muted
+			end)
+
+			row.MouseButton1Click:Connect(function()
+				OVX.loadProfile(name)
+			end)
+
+			-- drag to reorder
+			row.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 then
+					OVX.dragProfile(name, index)
+				end
+			end)
+
+			-- right click opens the profile menu
+			row.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton2 then
+					OVX.showProfileMenu(name, UserInputService:GetMouseLocation())
+				end
+			end)
+		end
+	end
+
+	-- The menu shown when a profile row is right clicked.
+	function OVX.buildProfileMenu(name)
+		return {
+			title = name,
+			actions = {
+				{ "load", function()
+					OVX.loadProfile(name)
+				end },
+				{ "save over", function()
+					OVX.saveProfile(name)
+				end },
+				{ "rename…", function()
+					OVX.requestRename(name)
+				end },
+				{ "delete", function()
+					OVX.requestDelete(name)
+				end },
+			},
+		}
+	end
+
+	function OVX.showProfileMenu(name, screenPosition)
+		local menu = OVX.buildProfileMenu(name)
+		local items = {}
+		for _, action in ipairs(menu.actions) do
+			table.insert(items, action)
+		end
+		return OVX.openMenu(menu.title, items, screenPosition)
+	end
+
+	-- Renaming asks for the new name through the profile name field of the
+	-- config tab, so the user is not forced into a tiny inline text box.
+	function OVX.requestRename(name)
+		local typed = flags["ovx_profile_name"]
+		if typed and typed ~= "" then
+			OVX.renameProfile(name, typed)
+			return
+		end
+
+		OVX.notify("warning", "rename failed", "type the new name in the profile field first")
+	end
+
+	function OVX.requestDelete(name)
+		OVX.confirm(
+			"delete profile '" .. name .. "'?",
+			"The profile is removed from disk. This cannot be undone.",
+			function()
+				OVX.deleteProfile(name)
+			end
+		)
+	end
+
+	--- drag to reorder profiles
+	local draggingProfile = nil
+
+	function OVX.dragProfile(name, index)
+		draggingProfile = { name = name, index = index }
+	end
+
+	RunService.RenderStepped:Connect(function()
+		if not draggingProfile or not listHolder then
+			return
+		end
+		local mouse = UserInputService:GetMouseLocation()
+		local target = 1
+		for index, row in ipairs(listHolder:GetChildren()) do
+			if row:IsA("GuiObject") then
+				if mouse.Y < row.AbsolutePosition.Y + row.AbsoluteSize.Y * 0.5 then
+					target = index
+					break
+				end
+				target = index
+			end
+		end
+		if target ~= draggingProfile.index then
+			-- move in the order list and re-render
+			local list = state.order
+			local from = table.find(list, draggingProfile.name)
+			if from then
+				table.remove(list, from)
+				table.insert(list, target, draggingProfile.name)
+				draggingProfile.index = target
+				renderProfiles()
+			end
+		end
+	end)
+
+	------------------------------------------------------------------ mount
+	function OVX.mountConfigManager(section)
+		-- The profile rows live in their own frame so re-rendering the list
+		-- never removes the controls the library placed in the section.
+		listHolder = OVX.make("Frame", {
+			Name = "OVXProfileHolder",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 100,
+			Parent = section.holder,
+		})
+
+		OVX.make("UIListLayout", {
+			Padding = UDim.new(0, 2),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = listHolder,
+		})
+
+		dirtyLabel = OVX.make("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			FontFace = font(),
+			Text = "",
+			TextColor3 = OVX.colors.warning,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, -8, 0, 16),
+			LayoutOrder = 101,
+			Parent = section.holder,
+		})
+
+		OVX.on("config:dirty", function(dirty)
+			if dirtyLabel then
+				dirtyLabel.Text = dirty and "● unsaved changes" or ""
+				dirtyLabel.TextColor3 = dirty and OVX.colors.warning or OVX.colors.muted
+			end
+		end)
+
+		OVX.on("config:profiles", renderProfiles)
+
+		task.defer(renderProfiles)
+		markClean()
+	end
+
+	OVX.configState = state
+	return OVX
+end
+]==] },
+	{ "keybinds", [==[
+--[[
+	OVX keybinds — keybind editor, mouse side buttons (4 / 5) and conflict
+	detection.
+
+	vaderpaste already accepts any UserInputType, so mouse buttons work out of
+	the box; this module adds an editor that lists every binding, shows the
+	assigned key, lets the user rebind or clear it, and warns when two
+	settings want the same key.
+]]
+
+local UserInputService = game:GetService("UserInputService")
+
+return function(ctx)
+	local library = ctx.library
+	local flags = ctx.flags
+	local OVX = ctx.ovx
+
+	local ACCENT = OVX.colors.accent
+
+	local function font()
+		return library.font or Enum.Font.Gotham
+	end
+
+	local function keyLabel(key)
+		if key == nil then
+			return "none"
+		end
+		local name = tostring(key):gsub("Enum%.", "")
+		name = name:gsub("UserInputType%.", "")
+		name = name:gsub("KeyCode%.", "")
+		if name == "Unbind" then
+			return "none"
+		end
+		return name
+	end
+
+	---------------------------------------------------------------- conflicts
+	local function bindings()
+		local list = {}
+		for _, entry in ipairs(OVX.elements) do
+			if entry.kind == "keybind" then
+				local key = flags[entry.flag]
+				local keyValue = nil
+				if type(key) == "table" then
+					keyValue = key.key
+				else
+					keyValue = key
+				end
+				if keyValue ~= nil and keyValue ~= "Unbind" and keyValue ~= "..." then
+					table.insert(list, { entry = entry, key = keyValue })
+				end
+			end
+		end
+		return list
+	end
+
+	function OVX.bindingConflicts()
+		local list = bindings()
+		local conflicts = {}
+		for index = 1, #list do
+			for other = index + 1, #list do
+				if list[index].key == list[other].key then
+					table.insert(conflicts, {
+						key = list[index].key,
+						a = list[index].entry,
+						b = list[other].entry,
+					})
+				end
+			end
+		end
+		return conflicts
+	end
+
+	--------------------------------------------------------------- rebinding
+	local capturing = nil
+
+	function OVX.beginCapture(entry)
+		capturing = entry
+		OVX.notify("info", "press a key", "click again or press esc to cancel")
+		OVX.emit("keybind:capturing", entry)
+	end
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not capturing then
+			return
+		end
+		if processed and input.UserInputType ~= Enum.UserInputType.MouseButton4
+			and input.UserInputType ~= Enum.UserInputType.MouseButton5 then
+			return
+		end
+
+		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.Escape then
+			capturing = nil
+			OVX.emit("keybind:captured", nil)
+			return
+		end
+
+		local key
+		if input.UserInputType == Enum.UserInputType.Keyboard then
+			key = input.KeyCode
+		elseif input.UserInputType == Enum.UserInputType.MouseButton4 then
+			key = Enum.UserInputType.MouseButton4
+		elseif input.UserInputType == Enum.UserInputType.MouseButton5 then
+			key = Enum.UserInputType.MouseButton5
+		end
+
+		if not key then
+			return
+		end
+
+		local entry = capturing
+		capturing = nil
+
+		-- conflict check
+		for _, binding in ipairs(bindings()) do
+			if binding.key == key and binding.entry ~= entry then
+				OVX.notify(
+					"warning",
+					"key already in use",
+					keyLabel(key) .. " is bound to " .. binding.entry.name
+				)
+			end
+		end
+
+		OVX.applying = true
+		entry.restore({ key = key, mode = "toggle" })
+		task.defer(function()
+			OVX.applying = false
+		end)
+
+		OVX.notify("success", "keybind updated", entry.name .. " -> " .. keyLabel(key))
+		OVX.emit("keybind:captured", entry)
+	end)
+
+	-------------------------------------------------------------- editor UI
+	local holder
+
+	local function render()
+		if not holder then
+			return
+		end
+
+		for _, child in ipairs(holder:GetChildren()) do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+
+		local list = bindings()
+
+		if #list == 0 then
+			OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = "no keybinds yet",
+				TextColor3 = OVX.colors.muted,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Size = UDim2.new(1, -8, 0, 18),
+				Parent = holder,
+			})
+			return
+		end
+
+		local conflicts = OVX.bindingConflicts()
+		local conflictKeys = {}
+		for _, conflict in ipairs(conflicts) do
+			conflictKeys[conflict.key] = true
+		end
+
+		for index, binding in ipairs(list) do
+			local row = OVX.make("TextButton", {
+				BackgroundColor3 = Color3.fromRGB(22, 22, 30),
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = "",
+				AutoButtonColor = false,
+				Size = UDim2.new(1, -8, 0, 20),
+				LayoutOrder = index,
+				Parent = holder,
+			})
+
+			local nameLabel = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = binding.entry.name,
+				TextColor3 = OVX.colors.text,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Position = UDim2.new(0, 10, 0, 2),
+				Size = UDim2.new(1, -110, 0, 16),
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Parent = row,
+			})
+
+			local keyText = keyLabel(binding.key)
+			local keyLabelInstance = OVX.make("TextLabel", {
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				FontFace = font(),
+				Text = keyText,
+				TextColor3 = conflictKeys[binding.key] and OVX.colors.error or ACCENT,
+				TextSize = 11,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				Size = UDim2.new(0, 90, 0, 16),
+				Position = UDim2.new(1, -100, 0, 2),
+				Parent = row,
+			})
+
+			row.MouseEnter:Connect(function()
+				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(32, 32, 42) }, 0.14)
+			end)
+			row.MouseLeave:Connect(function()
+				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(22, 22, 30) }, 0.14)
+			end)
+
+			row.MouseButton1Click:Connect(function()
+				if capturing == binding.entry then
+					capturing = nil
+					keyLabelInstance.Text = keyLabel(binding.key)
+					return
+				end
+				keyLabelInstance.Text = "press…"
+				keyLabelInstance.TextColor3 = OVX.colors.warning
+				OVX.beginCapture(binding.entry)
+			end)
+
+			row.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton2 then
+					OVX.applying = true
+					binding.entry.restore({ key = "...", mode = "toggle" })
+					task.defer(function()
+						OVX.applying = false
+					end)
+					OVX.notify("info", "keybind cleared", binding.entry.name)
+				end
+			end)
+		end
+	end
+
+	function OVX.mountKeybindEditor(section)
+		-- The rows get their own frame so re-rendering the list never removes
+		-- the controls the library placed in the same section.
+		holder = OVX.make("Frame", {
+			Name = "OVXKeybindHolder",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 100,
+			Parent = section.holder,
+		})
+
+		OVX.make("UIListLayout", {
+			Padding = UDim.new(0, 2),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Parent = holder,
+		})
+
+		OVX.on("keybind:captured", render)
+		OVX.on("keybind:capturing", render)
+		task.defer(render)
+	end
+
+	OVX.refreshKeybinds = render
+
+	---------------------------------------------------------- side buttons
+	local function runSideAction(action)
+		if action == "previous tab" then
+			OVX.cycleTab(-1)
+		elseif action == "next tab" then
+			OVX.cycleTab(1)
+		elseif action == "command palette" then
+			OVX.openOverlay("palette")
+		end
+	end
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+
+		if input.UserInputType == Enum.UserInputType.MouseButton4 then
+			runSideAction(OVX.settings.side_button_4)
+		elseif input.UserInputType == Enum.UserInputType.MouseButton5 then
+			runSideAction(OVX.settings.side_button_5)
+		end
+	end)
+
+	function OVX.cycleTab(direction)
+		local tabs = OVX.tabs
+		if not tabs or #tabs == 0 then
+			return
+		end
+		local current = 0
+		for index, tab in ipairs(tabs) do
+			if tab == OVX.currentTab then
+				current = index
+			end
+		end
+		local nextIndex = ((current - 1 + direction) % #tabs) + 1
+		OVX.openTab(tabs[nextIndex])
+	end
+
+	return OVX
+end
+]==] },
+	{ "motion", [==[
+--[[
+	OVX motion and layout — UI scaling, reduced motion and a compact layout.
+
+	Reduced motion shortens every tween to a single frame. UI scale re-parents
+	the window into a scaled wrapper so the whole menu grows (or shrinks)
+	without touching the library's own layout code. Compact mode tightens the
+	spacing between settings.
+]]
+
+local RunService = game:GetService("RunService")
+
+return function(ctx)
+	local library = ctx.library
+	local OVX = ctx.ovx
+
+	local wrapper
+	local uiScale
+	local baseSize
+	local compactApplied = false
+
+	local function windowFrame()
+		return library.main_frame and library.main_frame[1]
+	end
+
+	------------------------------------------------------------------ scaling
+	function OVX.setUiScale(scale)
+		scale = OVX.clamp(scale, 0.75, 1.35)
+		OVX.settings.ui_scale = scale
+
+		local frame = windowFrame()
+		if not frame then
+			return
+		end
+
+		if not wrapper then
+			baseSize = frame.Size
+
+			wrapper = OVX.make("Frame", {
+				Name = "OVXScaleWrapper",
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				Size = baseSize,
+				Position = UDim2.new(0.5, -baseSize.X.Offset / 2, 0.5, -baseSize.Y.Offset / 2),
+				ZIndex = 1,
+				Parent = library.gui,
+			})
+
+			uiScale = OVX.make("UIScale", {
+				Scale = 1,
+				Parent = wrapper,
+			})
+
+			frame.Parent = wrapper
+			frame.Position = UDim2.fromOffset(0, 0)
+		end
+
+		local scaled = UDim2.fromOffset(baseSize.X.Offset * scale, baseSize.Y.Offset * scale)
+		wrapper.Size = scaled
+		wrapper.Position = UDim2.new(0.5, -scaled.X.Offset / 2, 0.5, -scaled.Y.Offset / 2)
+		uiScale.Scale = scale
+
+		OVX.save()
+		OVX.emit("scale:changed", scale)
+	end
+
+	----------------------------------------------------------- compact layout
+	local function layoutPadding()
+		for _, section in ipairs(OVX.sections) do
+			local holder = section.cfg and section.cfg.holder
+			if holder then
+				for _, child in ipairs(holder:GetChildren()) do
+					if child:IsA("UIListLayout") then
+						child.Padding = UDim.new(0, compactApplied and 1 or 3)
+					end
+				end
+			end
+		end
+	end
+
+	function OVX.setCompact(compact)
+		OVX.settings.compact = compact and true or false
+		compactApplied = OVX.settings.compact
+		layoutPadding()
+		OVX.save()
+		OVX.emit("compact:changed", compactApplied)
+	end
+
+	--------------------------------------------------------- reduced motion
+	function OVX.setReducedMotion(reduced)
+		OVX.settings.reduced_motion = reduced and true or false
+
+		-- The vaderpaste library creates its own tweens; the patched library
+		-- honours this flag so those animations are shortened as well.
+		library.reduced_motion = OVX.settings.reduced_motion
+
+		OVX.save()
+		OVX.emit("motion:changed", OVX.settings.reduced_motion)
+		if OVX.settings.reduced_motion then
+			OVX.notify("info", "reduced motion", "animations shortened to a single frame")
+		end
+	end
+
+	------------------------------------------------------------------ apply
+	function OVX.applyPreferences()
+		OVX.setReducedMotion(OVX.settings.reduced_motion)
+		OVX.setCompact(OVX.settings.compact)
+		OVX.setUiScale(OVX.settings.ui_scale)
+		OVX.setCursorEnabled(OVX.settings.custom_cursor)
+	end
+
+	OVX.on("element:added", function()
+		if compactApplied then
+			OVX.setCompact(true)
+		end
+	end)
+
+	return OVX
+end
+]==] },
+	{ "preview3d", [==[
+--[[
+	OVX 3D character preview.
+
+	A ViewportFrame based inspector: the live character (or a dummy rig built
+	from the account's HumanoidDescription) is rendered on a dark studio stage
+	with a turntable platform.
+
+	Supports R6 and R15, clothing, accessories and body parts, automatic
+	rotation, drag-to-rotate, wheel zoom, and camera framing that never crops
+	the model. Rebuilds itself when the character respawns.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+return function(ctx)
+	local library = ctx.library
+	local OVX = ctx.ovx
+	local LocalPlayer = Players.LocalPlayer
+
+	local ACCENT = Color3.fromRGB(139, 92, 246)
+
+	-------------------------------------------------------------------- rig
+	-- Classic (R6) blocky rig, relative to the feet.
+	local R6_PARTS = {
+		{ "Head", Vector3.new(1, 1, 1), Vector3.new(0, 1.5, 0) },
+		{ "Torso", Vector3.new(2, 2, 1), Vector3.new(0, 3, 0) },
+		{ "Left Arm", Vector3.new(1, 2, 1), Vector3.new(-1.5, 3, 0) },
+		{ "Right Arm", Vector3.new(1, 2, 1), Vector3.new(1.5, 3, 0) },
+		{ "Left Leg", Vector3.new(1, 2, 1), Vector3.new(-0.5, 1, 0) },
+		{ "Right Leg", Vector3.new(1, 2, 1), Vector3.new(0.5, 1, 0) },
+	}
+
+	-- Modern (R15) rig, relative to the feet.
+	local R15_PARTS = {
+		{ "HumanoidRootPart", Vector3.new(2, 2, 1), Vector3.new(0, 3, 0) },
+		{ "Head", Vector3.new(1.2, 1.2, 1.2), Vector3.new(0, 5.6, 0) },
+		{ "UpperTorso", Vector3.new(2, 1.2, 1), Vector3.new(0, 4.4, 0) },
+		{ "LowerTorso", Vector3.new(2, 1, 1), Vector3.new(0, 3.3, 0) },
+		{ "Left Upper Arm", Vector3.new(1, 1.2, 1), Vector3.new(-1.5, 4.4, 0) },
+		{ "Left Lower Arm", Vector3.new(1, 1.2, 1), Vector3.new(-1.5, 3.3, 0) },
+		{ "Left Hand", Vector3.new(1, 1, 1), Vector3.new(-1.5, 2.3, 0) },
+		{ "Right Upper Arm", Vector3.new(1, 1.2, 1), Vector3.new(1.5, 4.4, 0) },
+		{ "Right Lower Arm", Vector3.new(1, 1.2, 1), Vector3.new(1.5, 3.3, 0) },
+		{ "Right Hand", Vector3.new(1, 1, 1), Vector3.new(1.5, 2.3, 0) },
+		{ "Left Upper Leg", Vector3.new(1, 1.2, 1), Vector3.new(-0.5, 2.6, 0) },
+		{ "Left Lower Leg", Vector3.new(1, 1.2, 1), Vector3.new(-0.5, 1.4, 0) },
+		{ "Left Foot", Vector3.new(1, 1, 1), Vector3.new(-0.5, 0.4, 0) },
+		{ "Right Upper Leg", Vector3.new(1, 1.2, 1), Vector3.new(0.5, 2.6, 0) },
+		{ "Right Lower Leg", Vector3.new(1, 1.2, 1), Vector3.new(0.5, 1.4, 0) },
+		{ "Right Foot", Vector3.new(1, 1, 1), Vector3.new(0.5, 0.4, 0) },
+	}
+
+	local function buildRig(rigType)
+		local model = Instance.new("Model")
+		model.Name = "OVXPreviewRig"
+
+		local humanoid = Instance.new("Humanoid")
+		humanoid.RigType = rigType
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		humanoid.Parent = model
+
+		local parts = rigType == Enum.HumanoidRigType.R6 and R6_PARTS or R15_PARTS
+		for _, entry in ipairs(parts) do
+			local part = Instance.new("Part")
+			part.Name = entry[1]
+			part.Size = entry[2]
+			part.CFrame = CFrame.new(entry[3])
+			part.Material = Enum.Material.SmoothPlastic
+			part.Color = Color3.fromRGB(196, 196, 196)
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			part.Transparency = 0
+			part.Parent = model
+		end
+
+		local root = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Torso")
+		if root then
+			model.PrimaryPart = root
+		end
+
+		return model
+	end
+
+	local function appearanceDescription(player)
+		-- Only the local account's appearance is available through the API, so
+		-- other players are rendered from a clone of their character instead.
+		if not player or player ~= LocalPlayer then
+			return nil
+		end
+
+		local ok, description = pcall(function()
+			return Players:GetCharacterAppearanceInfo()
+		end)
+		if ok and description then
+			return description
+		end
+		return nil
+	end
+
+	-- Build a dummy that wears the account's clothing and accessories.
+	local function buildDummy(rigType, player)
+		local model = buildRig(rigType)
+		local description = appearanceDescription(player)
+		if description then
+			pcall(function()
+				description:ApplyDescription(model)
+			end)
+		end
+		return model
+	end
+
+	-- Clone the live character so clothing, accessories and meshes are exact.
+	local function cloneCharacter(player)
+		local character = player and player.Character
+		if not character then
+			return nil
+		end
+
+		local ok, clone = pcall(function()
+			return character:Clone()
+		end)
+		if not ok or not clone then
+			return nil
+		end
+
+		-- Strip anything that would fight with the viewport.
+		for _, child in ipairs(clone:GetChildren()) do
+			if child:IsA("Script") or child:IsA("LocalScript") or child:IsA("ModuleScript") then
+				child:Destroy()
+			elseif child:IsA("Humanoid") then
+				child.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+				child.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+				child.BreakJointsOnDeath = false
+			elseif child:IsA("Tool") then
+				child:Destroy()
+			end
+		end
+
+		for _, descendant in ipairs(clone:GetDescendants()) do
+			if descendant:IsA("BasePart") then
+				descendant.CanCollide = false
+				descendant.CanTouch = false
+				descendant.CanQuery = false
+				descendant.Massless = true
+			elseif descendant:IsA("Accessory") then
+				descendant.CanCollide = false
+			end
+		end
+
+		clone.Name = "OVXPreviewCharacter"
+		return clone
+	end
+
+	------------------------------------------------------------------- state
+	local state = {
+		yaw = 0,
+		pitch = -8,
+		distance = 7,
+		height = 0,
+		spin = true,
+		spinSpeed = 28,
+		paused = false,
+		animate = false,
+		platform = true,
+		target = "self",
+		dragging = false,
+		needsFrame = true,
+	}
+
+	local viewport
+	local camera
+	local world
+	local platform
+	local platformRing
+	local model
+	local anchor
+	local renderConnection
+	local characterConnection
+	local connections = {}
+
+	local function disconnectAll()
+		for _, connection in ipairs(connections) do
+			if connection and connection.Connected then
+				connection:Disconnect()
+			end
+		end
+		connections = {}
+	end
+
+	-- The player whose character is shown in the viewport.
+	local function targetPlayer()
+		if not state.target or state.target == "self" then
+			return LocalPlayer
+		end
+		return Players:FindFirstChild(state.target) or LocalPlayer
+	end
+
+	--------------------------------------------------------------- platform
+	local function buildPlatform()
+		if platform then
+			platform:Destroy()
+			platform = nil
+		end
+		if platformRing then
+			platformRing:Destroy()
+			platformRing = nil
+		end
+		if not world then
+			return
+		end
+
+		platform = Instance.new("Part")
+		platform.Name = "Stage"
+		platform.Shape = Enum.PartType.Cylinder
+		platform.Size = Vector3.new(0.5, 5.4, 5.4)
+		platform.CFrame = CFrame.new(0, -0.25, 0) * CFrame.Angles(0, 0, math.rad(90))
+		platform.Material = Enum.Material.Slate
+		platform.Color = Color3.fromRGB(26, 26, 34)
+		platform.Anchored = true
+		platform.CanCollide = false
+		platform.CanTouch = false
+		platform.CanQuery = false
+		platform.Parent = world
+
+		platformRing = Instance.new("Part")
+		platformRing.Name = "StageRing"
+		platformRing.Shape = Enum.PartType.Cylinder
+		platformRing.Size = Vector3.new(0.12, 5.6, 5.6)
+		platformRing.CFrame = CFrame.new(0, 0.02, 0) * CFrame.Angles(0, 0, math.rad(90))
+		platformRing.Material = Enum.Material.Neon
+		platformRing.Color = ACCENT
+		platformRing.Anchored = true
+		platformRing.CanCollide = false
+		platformRing.CanTouch = false
+		platformRing.CanQuery = false
+		platformRing.Transparency = 0.35
+		platformRing.Parent = world
+	end
+
+	---------------------------------------------------------------- framing
+	local function frameModel()
+		if not model or not viewport or not camera then
+			return
+		end
+
+		local ok, cf, size = pcall(function()
+			return model:GetBoundingBox()
+		end)
+		if not ok or not cf then
+			return
+		end
+
+		local radius = size.Magnitude * 0.5
+		if radius < 0.5 then
+			radius = 0.5
+		end
+
+		-- Centre the model on the stage.
+		model:PivotTo(CFrame.new(-cf.Position) * model:GetPivot())
+
+		local aspect = 1
+		if viewport.AbsoluteSize.X > 0 then
+			aspect = viewport.AbsoluteSize.X / math.max(1, viewport.AbsoluteSize.Y)
+		end
+
+		local vertical = math.rad(camera.FieldOfView)
+		local horizontal = 2 * math.atan(math.tan(vertical * 0.5) * aspect)
+		local limiting = math.min(vertical, horizontal)
+		local fitted = radius / math.sin(limiting * 0.5) * 1.15
+
+		anchor = fitted
+		state.needsFrame = false
+	end
+
+	------------------------------------------------------------------ camera
+	local function updateCamera()
+		if not camera or not viewport then
+			return
+		end
+
+		local distance = state.distance
+		if anchor then
+			-- keep the model fully inside the frame whatever the user zooms to
+			distance = math.max(distance, anchor * 0.55)
+		end
+
+		local pitch = math.rad(state.pitch)
+		local offset = Vector3.new(0, 0, distance)
+		local rotated = offset * CFrame.Angles(pitch, 0, 0)
+
+		camera.CFrame = CFrame.new(rotated.X, rotated.Y + state.height + 0.6, rotated.Z)
+			* CFrame.Angles(pitch, 0, 0)
+	end
+
+	------------------------------------------------------------------ model
+	local function clearModel()
+		if model then
+			model:Destroy()
+			model = nil
+		end
+	end
+
+	-- Rebuild the model whenever the previewed player respawns.
+	local buildModel
+
+	local function watchCharacter()
+		if characterConnection then
+			characterConnection:Disconnect()
+			characterConnection = nil
+		end
+
+		local player = targetPlayer()
+		if not player then
+			return
+		end
+
+		characterConnection = player.CharacterAdded:Connect(function()
+			task.wait(0.6)
+			if targetPlayer() == player then
+				buildModel()
+			end
+		end)
+	end
+
+	buildModel = function()
+		clearModel()
+		if not world then
+			return
+		end
+
+		local player = targetPlayer()
+		local character = player and player.Character
+		local clone = cloneCharacter(player)
+
+		if clone then
+			model = clone
+		else
+			local rigType = Enum.HumanoidRigType.R15
+			if character then
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				if humanoid then
+					rigType = humanoid.RigType
+				end
+			end
+			model = buildDummy(rigType, player)
+		end
+
+		model.Parent = world
+		frameModel()
+		updateCamera()
+		watchCharacter()
+		OVX.emit("preview:model", model)
+	end
+
+	------------------------------------------------------------------ input
+	local function attachInput()
+		table.insert(connections, viewport.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				state.dragging = true
+				state.lastMouse = nil
+				UserInputService.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition
+			end
+		end))
+
+		table.insert(connections, viewport.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				state.dragging = false
+				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+			end
+		end))
+
+		table.insert(connections, viewport.InputChanged:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseWheel then
+				state.distance = OVX.clamp(state.distance - input.Position.Z * 0.6, 1.5, 40)
+				updateCamera()
+			end
+		end))
+	end
+
+	local function applyDrag(delta)
+		if not state.dragging then
+			return
+		end
+		state.yaw = state.yaw + delta.X * 0.35
+		state.pitch = OVX.clamp(state.pitch + delta.Y * 0.2, -80, 80)
+	end
+
+	----------------------------------------------------------------- render
+	local function startRender()
+		if renderConnection then
+			renderConnection:Disconnect()
+		end
+
+		local last = tick()
+		renderConnection = RunService.RenderStepped:Connect(function()
+			local now = tick()
+			local delta = now - last
+			last = now
+
+			if state.dragging then
+				local mouse = UserInputService:GetMouseLocation()
+				local position = Vector2.new(mouse.X, mouse.Y)
+				if state.lastMouse then
+					applyDrag(position - state.lastMouse)
+				end
+				state.lastMouse = position
+			else
+				state.lastMouse = nil
+			end
+
+			if state.spin and not state.paused and not state.dragging then
+				state.yaw = state.yaw + state.spinSpeed * delta
+			end
+
+			if model and model.Parent then
+				-- The turntable and the idle sway are applied in one step, so
+				-- the idle animation never cancels the rotation.
+				local pivot = model:GetPivot()
+				local target = CFrame.Angles(0, math.rad(state.yaw), 0) * pivot
+
+				if state.animate then
+					local sway = math.sin(now * 1.6) * 0.02
+					local bob = math.sin(now * 1.6 + 0.6) * 0.04
+					target = target * CFrame.Angles(0, sway, 0) + Vector3.new(0, bob, 0)
+				end
+
+				model:PivotTo(target)
+			end
+
+			if platform and platformRing and platform.Parent then
+				local base = CFrame.new(0, -0.25, 0) * CFrame.Angles(0, 0, math.rad(90))
+				platform.CFrame = CFrame.Angles(0, math.rad(state.yaw), 0) * base
+				platformRing.CFrame = CFrame.Angles(0, math.rad(state.yaw), 0)
+					* (CFrame.new(0, 0.02, 0) * CFrame.Angles(0, 0, math.rad(90)))
+			end
+
+			updateCamera()
+		end)
+	end
+
+	------------------------------------------------------------------ mount
+	local function mount(tab)
+		-- The viewport lives inside its own frame: the column of the tab is
+		-- laid out by a UIListLayout, which would otherwise stretch it.
+		local holder = Instance.new("Frame")
+		holder.Name = "OVXPreviewHolder"
+		holder.BackgroundTransparency = 1
+		holder.BorderSizePixel = 0
+		holder.Size = UDim2.new(1, 0, 0, 324)
+		holder.LayoutOrder = 0
+		holder.Parent = tab.left
+
+		viewport = Instance.new("ViewportFrame")
+		viewport.Name = "OVXPreview"
+		viewport.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+		viewport.BorderSizePixel = 0
+		viewport.Active = true
+		viewport.Size = UDim2.new(1, -12, 0, 320)
+		viewport.Position = UDim2.new(0, 6, 0, 2)
+		viewport.ZIndex = 2
+		viewport.Ambient = Color3.fromRGB(70, 70, 90)
+		viewport.LightColor = Color3.fromRGB(225, 225, 240)
+		viewport.LightDirection = Vector3.new(-1, -1, -0.5)
+		viewport.Parent = holder
+
+		world = Instance.new("WorldModel")
+		world.Name = "World"
+		world.Parent = viewport
+
+		camera = Instance.new("Camera")
+		camera.Name = "Camera"
+		camera.FieldOfView = 32
+		camera.Parent = viewport
+		viewport.CurrentCamera = camera
+
+		-- studio backdrop: soft vertical gradient over the dark viewport
+		local backdrop = Instance.new("Frame")
+		backdrop.Name = "Backdrop"
+		backdrop.BackgroundTransparency = 1
+		backdrop.BorderSizePixel = 0
+		backdrop.Size = UDim2.fromScale(1, 1)
+		backdrop.ZIndex = 3
+		backdrop.Parent = viewport
+
+		local gradient = Instance.new("UIGradient")
+		gradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 26, 48)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(12, 12, 18)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 6, 9)),
+		})
+		gradient.Rotation = 90
+		gradient.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.15),
+			NumberSequenceKeypoint.new(1, 0.9),
+		})
+		gradient.Parent = backdrop
+
+		buildPlatform()
+		buildModel()
+		attachInput()
+		startRender()
+
+		-- rebuild when the character changes
+		table.insert(connections, LocalPlayer.CharacterRemoving:Connect(function()
+			clearModel()
+		end))
+
+		-- keep the framing correct when the window is resized
+		table.insert(connections, viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+			state.needsFrame = true
+			frameModel()
+			updateCamera()
+		end))
+
+		return viewport
+	end
+
+	------------------------------------------------------------------ api
+	local api = {
+		mount = mount,
+		state = state,
+		resetCamera = function()
+			state.yaw = 0
+			state.pitch = -8
+			state.distance = 7
+			state.height = 0
+			state.needsFrame = true
+			frameModel()
+			updateCamera()
+			OVX.emit("preview:camera")
+		end,
+		refresh = function()
+			buildModel()
+		end,
+		setTarget = function(target)
+			state.target = target
+			buildModel()
+			OVX.notify("info", "preview target", tostring(target))
+		end,
+		setSpin = function(enabled)
+			state.spin = enabled
+		end,
+		setPaused = function(paused)
+			state.paused = paused
+		end,
+		setAnimate = function(enabled)
+			state.animate = enabled
+		end,
+		setPlatform = function(enabled)
+			state.platform = enabled
+			if platform then
+				platform.Visible = enabled
+			end
+			if platformRing then
+				platformRing.Visible = enabled
+			end
+		end,
+		setDistance = function(value)
+			state.distance = value
+			updateCamera()
+		end,
+		setHeight = function(value)
+			state.height = value
+			updateCamera()
+		end,
+		setPitch = function(value)
+			state.pitch = value
+			updateCamera()
+		end,
+		setSpinSpeed = function(value)
+			state.spinSpeed = value
+		end,
+		destroy = function()
+			disconnectAll()
+			if characterConnection then
+				characterConnection:Disconnect()
+				characterConnection = nil
+			end
+			if renderConnection then
+				renderConnection:Disconnect()
+				renderConnection = nil
+			end
+			clearModel()
+			if viewport then
+				viewport:Destroy()
+				viewport = nil
+			end
+		end,
+	}
+
+	OVX.preview = api
+	return api
+end
+]==] },
+	{ "init", [==[
+--[[
+	OVX — the enhancement layer for the vaderpaste based menu.
+
+	Loads every module in order and wires the command palette, the search
+	overlay and the quick actions together.
+]]
+
+local UserInputService = game:GetService("UserInputService")
+
+return function(ctx)
+	local library = ctx.library
+	local flags = ctx.flags
+	local OVX = ctx.ovx
+
+	------------------------------------------------------------------ modules
+	-- The order matters: `core` has to run first so the library
+	-- constructors are wrapped before any control is created.
+	local MODULES = {
+		"core",
+		"ui",
+		"tools",
+		"nav",
+		"configmgr",
+		"keybinds",
+		"motion",
+		"preview3d",
+	}
+
+	for _, name in ipairs(MODULES) do
+		local module = ctx.modules[name]
+		if module then
+			local ok, err = pcall(module, ctx)
+			if not ok then
+				warn("[OVX] failed to load module '" .. name .. "': " .. tostring(err))
+			end
+		end
+	end
+
+	------------------------------------------------------------- quick actions
+	OVX.actions = {}
+
+	function OVX.addAction(title, hint, action)
+		table.insert(OVX.actions, { title = title, hint = hint, action = action })
+	end
+
+	OVX.addAction("reset all settings", "restore defaults", function()
+		OVX.restoreDefaults()
+	end)
+
+	OVX.addAction("save profile", "write the current config", function()
+		OVX.saveProfile()
+	end)
+
+	OVX.addAction("load profile", "read a saved config", function()
+		OVX.loadProfile()
+	end)
+
+	OVX.addAction("open command palette", "ctrl + k", function()
+		OVX.openOverlay("palette")
+	end)
+
+	OVX.addAction("search settings", "ctrl + f", function()
+		OVX.openOverlay("search")
+	end)
+
+	OVX.addAction("toggle sidebar", "ctrl + b", function()
+		OVX.toggleSidebar()
+	end)
+
+	OVX.addAction("toggle hud", "fps and session timer", function()
+		OVX.setHudVisible(not OVX.hudVisible)
+	end)
+
+	OVX.addAction("undo", "ctrl + z", function()
+		OVX.undo()
+	end)
+
+	OVX.addAction("redo", "ctrl + shift + z", function()
+		OVX.redo()
+	end)
+
+	OVX.addAction("reset 3d camera", "preview tab", function()
+		if OVX.preview then
+			OVX.preview.resetCamera()
+		end
+	end)
+
+	OVX.addAction("refresh character preview", "rebuild the model", function()
+		if OVX.preview then
+			OVX.preview.refresh()
+		end
+	end)
+
+	----------------------------------------------------------------- commands
+	OVX.commands = {}
+
+	for _, action in ipairs(OVX.actions) do
+		table.insert(OVX.commands, {
+			title = action.title,
+			hint = action.hint or "action",
+			action = action.action,
+		})
+	end
+
+	OVX.on("tab:added", function(tab)
+		table.insert(OVX.commands, {
+			title = "open tab: " .. tab.name,
+			hint = "navigation",
+			action = function()
+				OVX.openTab(tab)
+			end,
+		})
+	end)
+
+	------------------------------------------------------------------- finish
+	OVX.applyPreferences()
+
+	OVX.on("tab:opened", function(tab)
+		OVX.currentTab = tab
+	end)
+
+	-- restore the last tab the user was on
+	task.defer(function()
+		for _, tab in ipairs(OVX.tabs) do
+			if tab.name == OVX.settings.last_tab then
+				OVX.openTab(tab)
+				return
+			end
+		end
+	end)
+
+	OVX.notify("info", "OverTonight", "private build loaded — ctrl+k for the command palette")
+
+	return OVX
+end
+]==] },
+}
+
+local ovxContext = {
+	library = library,
+	window = window,
+	flags = flags,
+	ovx = {},
+	modules = {},
+}
+
+for _, module in ipairs(OVX_MODULES) do
+	local name = module[1]
+	local source = module[2]
+	local chunk, err = loadstring(source)
+	if chunk then
+		local ok, loaded = pcall(chunk)
+		if ok and type(loaded) == "function" then
+			ovxContext.modules[name] = loaded
+		else
+			warn("[OverTonight] OVX module '" .. name .. "' failed: " .. tostring(loaded))
+		end
+	else
+		warn("[OverTonight] could not load OVX module '" .. name .. "': " .. tostring(err))
+	end
+end
+
+if ovxContext.modules.init then
+	ovxContext.modules.init(ovxContext)
+end
+
+local OVX = ovxContext.ovx
+
+if not OVX or not OVX.settings then
+	warn("[OverTonight] the OVX layer failed to start")
+	return
+end
+
 ------------------------------------------------------------------- the menu
 local combat = window:tab({ name = "combat" })
 local visuals = window:tab({ name = "visuals" })
 local misc = window:tab({ name = "misc" })
+local preview = window:tab({ name = "preview" })
 local config = window:tab({ name = "config" })
 
 combat.open_tab()
 
------------------------------------------------------------------- helpers
--- vaderpaste fires every callback immediately with the default value, so all
--- state has to exist before the element that writes to it is created.
-local function state(default)
-	local box = { value = default }
-	return box
-end
-
-local function get(flag)
-	local v = flags[flag]
-	return v
-end
-
------------------------------------------------------------------ config tab
+------------------------------------------------------------------ config tab
 do
 	local theming = config:section({ name = "theming", side = "left" })
 	theming:colorpicker({
 		flag = "theme_accent",
 		color = Color3.fromRGB(139, 92, 246),
 		alpha = 1,
+		tooltip = "Accent colour used across the interface, glows and highlights.",
 		callback = function(color)
 			library:update_theme("accent", color)
+		end,
+	})
+	theming:slider({
+		name = "ui scale",
+		flag = "ovx_ui_scale",
+		default = 100,
+		min = 75,
+		max = 135,
+		interval = 1,
+		suffix = "%",
+		tooltip = "Scales the whole menu. Larger values make every control bigger.",
+		callback = function(value)
+			OVX.setUiScale(value / 100)
+		end,
+	})
+	theming:toggle({
+		name = "reduced motion",
+		flag = "ovx_reduced_motion",
+		default = false,
+		tooltip = "Removes transitions and shortens animations to a single frame.",
+		callback = function(value)
+			OVX.setReducedMotion(value)
+		end,
+	})
+	theming:toggle({
+		name = "compact layout",
+		flag = "ovx_compact",
+		default = false,
+		tooltip = "Tightens the spacing between settings for smaller screens.",
+		callback = function(value)
+			OVX.setCompact(value)
 		end,
 	})
 
 	local interface = config:section({ name = "interface", side = "left" })
 	interface:toggle({
-		name = "keybind list",
-		flag = "ui_keybind_list",
-		default = true,
-		callback = function(value)
-			window.toggle_list(value)
-		end,
-	})
-	interface:toggle({
-		name = "player list",
-		flag = "ui_player_list",
+		name = "sidebar navigation",
+		flag = "ovx_sidebar",
 		default = false,
+		tooltip = "Shows an animated navigation rail. Ctrl+B toggles it.",
 		callback = function(value)
-			window.toggle_playerlist(value)
+			OVX.setSidebar(value)
 		end,
 	})
 	interface:toggle({
-		name = "watermark",
-		flag = "ui_watermark",
-		default = true,
+		name = "compact sidebar",
+		flag = "ovx_sidebar_compact",
+		default = false,
+		tooltip = "Shrinks the navigation rail to icons only.",
 		callback = function(value)
-			window.toggle_watermark(value)
+			OVX.collapseSidebar(value)
 		end,
 	})
-	interface:keybind({
-		name = "menu",
-		flag = "ui_bind",
-		default = Enum.KeyCode.End,
-		display = "menu",
+	interface:toggle({
+		name = "performance hud",
+		flag = "ovx_hud",
+		default = false,
+		tooltip = "Shows live fps, session time and status in the corner.",
+		callback = function(value)
+			OVX.setHudVisible(value)
+		end,
+	})
+	interface:toggle({
+		name = "custom cursor",
+		flag = "ovx_cursor",
+		default = true,
+		tooltip = "Replaces the system cursor with a small accent dot that reacts to hover.",
+		callback = function(value)
+			OVX.settings.custom_cursor = value
+			OVX.setCursorEnabled(value)
+			OVX.save()
+		end,
+	})
+	interface:slider({
+		name = "tooltip delay",
+		flag = "ovx_tooltip_delay",
+		default = 35,
+		min = 0,
+		max = 200,
+		interval = 5,
+		suffix = "ms",
+		tooltip = "How long the pointer must rest on a setting before its tooltip appears.",
+		callback = function(value)
+			OVX.settings.tooltip_delay = value / 100
+			OVX.save()
+		end,
+	})
+	interface:slider({
+		name = "notification time",
+		flag = "ovx_notification_duration",
+		default = 4,
+		min = 1,
+		max = 15,
+		interval = 1,
+		suffix = "s",
+		tooltip = "How long notifications stay on screen before they fade out.",
+		callback = function(value)
+			OVX.settings.notification_duration = value
+			OVX.save()
+		end,
+	})
+	interface:toggle({
+		name = "notification sounds",
+		flag = "ovx_notification_sound",
+		default = true,
+		tooltip = "Plays a short tone with each notification.",
+		callback = function(value)
+			OVX.settings.notification_sound = value
+			OVX.save()
+		end,
+	})
+	interface:dropdown({
+		name = "mouse button 4",
+		flag = "ovx_side_button_4",
+		items = { "previous tab", "next tab", "command palette", "disabled" },
+		default = "previous tab",
+		tooltip = "What the first side mouse button does.",
+		callback = function(value)
+			OVX.settings.side_button_4 = value
+			OVX.save()
+		end,
+	})
+	interface:dropdown({
+		name = "mouse button 5",
+		flag = "ovx_side_button_5",
+		items = { "next tab", "previous tab", "command palette", "disabled" },
+		default = "next tab",
+		tooltip = "What the second side mouse button does.",
+		callback = function(value)
+			OVX.settings.side_button_5 = value
+			OVX.save()
+		end,
 	})
 
-	local configs = config:section({ name = "configuration system", side = "right" })
-	library.config_holder = configs:dropdown({
-		name = "configs",
-		flag = "cfg_list",
-		items = {},
-	})
-	configs:textbox({
-		flag = "cfg_name",
-		placeholder = "config name",
-	})
-	configs:button({
-		name = "create",
+	local actions = config:section({ name = "quick actions", side = "right" })
+	actions:button({
+		name = "command palette",
 		callback = function()
-			local name = flags["cfg_name"]
+			OVX.openOverlay("palette")
+		end,
+	})
+	actions:button({
+		name = "search settings",
+		callback = function()
+			OVX.openOverlay("search")
+		end,
+	})
+	actions:button({
+		name = "undo",
+		callback = function()
+			OVX.undo()
+		end,
+	})
+	actions:button({
+		name = "redo",
+		callback = function()
+			OVX.redo()
+		end,
+	})
+	actions:button({
+		name = "restore defaults",
+		callback = function()
+			OVX.restoreDefaults()
+		end,
+	})
+	actions:button({
+		name = "save profile",
+		callback = function()
+			OVX.saveProfile()
+		end,
+	})
+	actions:button({
+		name = "load profile",
+		callback = function()
+			OVX.loadProfile()
+		end,
+	})
+
+	local profiles = config:section({ name = "profiles", side = "right" })
+	profiles:textbox({
+		name = "profile name",
+		flag = "ovx_profile_name",
+		placeholder = "profile name",
+	})
+	profiles:button({
+		name = "create / save",
+		callback = function()
+			local name = flags["ovx_profile_name"]
 			if name and name ~= "" then
-				writefile(library.directory .. "/configs/" .. name .. ".cfg", library:get_config())
-				library:config_list_update()
+				OVX.saveProfile(name)
+			else
+				OVX.saveProfile()
 			end
 		end,
 	})
-	configs:button({
-		name = "load",
+	profiles:button({
+		name = "rename current",
 		callback = function()
-			local name = flags["cfg_list"]
-			if name then
-				library:load_config(readfile(library.directory .. "/configs/" .. name .. ".cfg"))
+			local name = flags["ovx_profile_name"]
+			local current = OVX.configState and OVX.configState.current
+			if name and name ~= "" and current then
+				OVX.renameProfile(current, name)
+			else
+				OVX.notify("warning", "rename failed", "type a new name first")
 			end
 		end,
 	})
-	configs:button({
-		name = "delete",
+	profiles:button({
+		name = "delete current",
 		callback = function()
-			local name = flags["cfg_list"]
-			if name then
-				delfile(library.directory .. "/configs/" .. name .. ".cfg")
-				library:config_list_update()
+			local current = OVX.configState and OVX.configState.current
+			if current then
+				OVX.requestDelete(current)
+			else
+				OVX.notify("warning", "no profile selected")
 			end
 		end,
 	})
-	configs:button({
-		name = "unload menu",
+	profiles:toggle({
+		name = "autosave",
+		flag = "ovx_autosave",
+		default = false,
+		tooltip = "Writes the current settings to disk whenever they change.",
+		callback = function(value)
+			OVX.settings.autosave = value
+			OVX.save()
+		end,
+	})
+
+	-- The profile list with its load / rename / delete rows lives inside the
+	-- same section, below the controls above.
+	OVX.mountConfigManager(profiles)
+
+	local keybinds = config:section({ name = "keybinds", side = "right" })
+	keybinds:button({
+		name = "open keybind editor",
 		callback = function()
-			library:unload()
+			OVX.openTab(combat)
+			OVX.refreshKeybinds()
+			OVX.notify("info", "keybind editor", "rows can be rebound in the combat tab")
 		end,
 	})
 end
 
-------------------------------------------------------------------- features
--- Feature bodies are merged in here once the main script / donor scripts /
--- feature list are confirmed.
+---------------------------------------------------------------- combat tab
+do
+	local binds = combat:section({ name = "keybinds", side = "left" })
+
+	-- The rows below are the actual bindings; the editor that is mounted
+	-- underneath lets them be rebound without leaving the menu.
+	binds:keybind({
+		name = "toggle menu",
+		flag = "ovx_bind_menu",
+		keybind_name = "Toggle menu",
+		mode = "toggle",
+		default = Enum.KeyCode.LeftControl,
+		tooltip = "Shows or hides the whole window.",
+		callback = function(active)
+			OVX.setHudStatus(active and "menu visible" or "menu hidden")
+		end,
+	})
+	binds:keybind({
+		name = "command palette",
+		flag = "ovx_bind_palette",
+		keybind_name = "Command palette",
+		mode = "toggle",
+		default = Enum.KeyCode.K,
+		tooltip = "Opens the palette with every action in the menu.",
+		callback = function(active)
+			if active then
+				OVX.openOverlay("palette")
+			end
+		end,
+	})
+	binds:keybind({
+		name = "search settings",
+		flag = "ovx_bind_search",
+		keybind_name = "Search",
+		mode = "toggle",
+		default = Enum.KeyCode.F,
+		tooltip = "Opens the search overlay.",
+		callback = function(active)
+			if active then
+				OVX.openOverlay("search")
+			end
+		end,
+	})
+	binds:keybind({
+		name = "sidebar",
+		flag = "ovx_bind_sidebar",
+		keybind_name = "Sidebar",
+		mode = "toggle",
+		default = Enum.KeyCode.B,
+		tooltip = "Shows or hides the navigation rail.",
+		callback = function(active)
+			OVX.setSidebar(active)
+		end,
+	})
+
+	OVX.mountKeybindEditor(binds)
+end
+
+--------------------------------------------------------------- visuals tab
+do
+	local favourites = visuals:section({ name = "favourites", side = "left" })
+	OVX.mountDynamicList(favourites, OVX.favouriteEntries, "no favourites yet")
+
+	local tips = visuals:section({ name = "tips", side = "right" })
+	tips:toggle({
+		name = "show tooltips",
+		flag = "ovx_tooltips",
+		default = true,
+		tooltip = "Hover any setting to read what it does.",
+		callback = function(value)
+			OVX.settings.tooltip_values = value
+			OVX.save()
+		end,
+	})
+	tips:toggle({
+		name = "show notifications",
+		flag = "ovx_notifications",
+		default = true,
+		tooltip = "Turns the corner notifications off.",
+		callback = function(value)
+			OVX.settings.notifications = value
+			OVX.save()
+		end,
+	})
+end
+
+------------------------------------------------------------------ misc tab
+do
+	local recent = misc:section({ name = "recently used", side = "left" })
+	OVX.mountDynamicList(recent, OVX.recentEntries, "nothing used yet")
+
+	local about = misc:section({ name = "about", side = "right" })
+	about:button({
+		name = "copy the discord invite",
+		callback = function()
+			pcall(function()
+				setclipboard("https://discord.gg/overt")
+			end)
+			OVX.notify("info", "copied", "the invite is on your clipboard")
+		end,
+	})
+	about:button({
+		name = "reload the menu",
+		callback = function()
+			OVX.notify("info", "reload", "run the script again in your executor")
+		end,
+	})
+end
+
+---------------------------------------------------------------- 3D preview
+do
+	if OVX.preview then
+		OVX.preview.mount(preview)
+
+		local controls = preview:section({ name = "character preview", side = "right" })
+
+		local function playerItems()
+			local items = { "self" }
+			for _, player in ipairs(Players:GetPlayers()) do
+				if player ~= Players.LocalPlayer then
+					table.insert(items, player.Name)
+				end
+			end
+			return items
+		end
+
+		local target = controls:dropdown({
+			name = "preview target",
+			flag = "ovx_preview_target",
+			items = playerItems(),
+			default = "self",
+			tooltip = "Whose character is shown in the viewport.",
+			callback = function(value)
+				OVX.preview.setTarget(value)
+			end,
+		})
+
+		controls:button({
+			name = "refresh targets",
+			callback = function()
+				local items = playerItems()
+				if target and target.refresh_options then
+					target:refresh_options(items)
+					target.set(items[1])
+				end
+				OVX.notify("info", "targets refreshed", #items .. " characters available")
+			end,
+		})
+		controls:toggle({
+			name = "auto rotate",
+			flag = "ovx_preview_spin",
+			default = true,
+			tooltip = "Slowly turns the character like a turntable.",
+			callback = function(value)
+				OVX.preview.setSpin(value)
+			end,
+		})
+		controls:toggle({
+			name = "pause rotation",
+			flag = "ovx_preview_pause",
+			default = false,
+			tooltip = "Stops the automatic rotation without losing the current angle.",
+			callback = function(value)
+				OVX.preview.setPaused(value)
+			end,
+		})
+		controls:toggle({
+			name = "idle animation",
+			flag = "ovx_preview_animate",
+			default = true,
+			tooltip = "Adds a subtle idle sway so the model never looks frozen.",
+			callback = function(value)
+				OVX.preview.setAnimate(value)
+			end,
+		})
+		controls:toggle({
+			name = "show platform",
+			flag = "ovx_preview_platform",
+			default = true,
+			tooltip = "Shows the rotating stage under the character.",
+			callback = function(value)
+				OVX.preview.setPlatform(value)
+			end,
+		})
+		controls:slider({
+			name = "camera distance",
+			flag = "ovx_preview_distance",
+			default = 70,
+			min = 15,
+			max = 200,
+			interval = 1,
+			suffix = "%",
+			tooltip = "How far the camera sits from the character. The mouse wheel also works.",
+			callback = function(value)
+				OVX.preview.setDistance(value / 10)
+			end,
+		})
+		controls:slider({
+			name = "camera height",
+			flag = "ovx_preview_height",
+			default = 0,
+			min = -40,
+			max = 60,
+			interval = 1,
+			tooltip = "Moves the camera up or down relative to the stage.",
+			callback = function(value)
+				OVX.preview.setHeight(value / 10)
+			end,
+		})
+		controls:slider({
+			name = "camera pitch",
+			flag = "ovx_preview_pitch",
+			default = -8,
+			min = -60,
+			max = 40,
+			interval = 1,
+			suffix = "°",
+			tooltip = "Tilts the camera. Dragging the model vertically does the same.",
+			callback = function(value)
+				OVX.preview.setPitch(value)
+			end,
+		})
+		controls:slider({
+			name = "rotation speed",
+			flag = "ovx_preview_spin_speed",
+			default = 28,
+			min = 0,
+			max = 120,
+			interval = 1,
+			suffix = "°/s",
+			tooltip = "How quickly the turntable spins.",
+			callback = function(value)
+				OVX.preview.setSpinSpeed(value)
+			end,
+		})
+		controls:button({
+			name = "reset camera",
+			callback = function()
+				OVX.preview.resetCamera()
+			end,
+		})
+		controls:button({
+			name = "refresh character",
+			callback = function()
+				OVX.preview.refresh()
+			end,
+		})
+	end
+end
 
 --------------------------------------------------------------------- finish
 library:config_list_update()
@@ -1071,6 +5958,7 @@ return {
 	library = library,
 	window = window,
 	flags = flags,
+	ovx = OVX,
 	name = NAME,
 	logo = LOGO_IMAGE,
 }

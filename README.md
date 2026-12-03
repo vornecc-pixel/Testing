@@ -1,32 +1,76 @@
 # OverTonight - Private
 
-Roblox script built on the [vaderpaste](https://github.com/i77lhm/vaderpaste) UI library.
+Roblox script built on the [vaderpaste](https://github.com/i77lhm/vaderpaste) UI library,
+extended with the **OVX** layer: navigation rail, command palette, search, history,
+favourites, notifications, tooltips, keybind editor, profile manager, a 3D character
+preview, accessibility options and a settings store.
 
 ## Layout
 
 | path | what it is |
 |---|---|
 | `src/overtonight.lua` | source of the script (edit this) |
+| `src/ovx/*.lua` | the OVX modules, one file per feature |
 | `overtonight.lua` | built, runnable script — logo embedded, ready to paste into an executor |
 | `library.lua` | vendored vaderpaste library, patched with `logo` / `watermark` support |
 | `assets/logo.lua` | logo as a Lua module (`logo.image` = base64 PNG data URI) |
 | `assets/logo.png` | the logo itself, 480×160 with alpha |
 | `tools/build.py` | assembles `overtonight.lua` from `src/` + `assets/logo.lua` |
-| `tools/luacheck.js` | Lua/Luau syntax validator (handles `+=`, `continue`, if-expressions) |
+| `tools/luau.js` | shared Luau → Lua rewriting used by all the tools |
+| `tools/luacheck.js` | Lua/Luau syntax validator |
+| `tools/globals.js` | AST check for unexpected globals |
+| `tools/selftest.js` | headless test of the OVX modules (fengari) |
+| `tools/e2e.js` | headless test of the generated script (fengari) |
+| `tools/test/` | mock Roblox engine, mock vaderpaste API and the test bodies |
+| `tools/test.sh` | builds the script and runs every check |
 | `preview/index.html` | interactive mockup of the menu |
+
+## OVX modules
+
+| module | what it adds |
+|---|---|
+| `core.lua` | element registry, settings store, undo/redo, shared helpers |
+| `ui.lua` | notifications, tooltips, context menus, confirmation dialog, HUD |
+| `tools.lua` | command palette, search overlay, history, favourites, pinned settings |
+| `nav.lua` | navigation rail, tab switching, collapsible sections, indicator |
+| `configmgr.lua` | profiles (save / load / rename / delete), autosave, dirty tracking |
+| `keybinds.lua` | keybind capture and the rebinding editor |
+| `motion.lua` | reduced motion and tween handling |
+| `preview3d.lua` | 3D character preview: viewport, turntable, camera, respawn handling |
+| `init.lua` | boots the modules in order and wires them together |
 
 ## Build
 
 ```bash
 python3 tools/build.py
-node tools/luacheck.js overtonight.lua
 ```
 
-`tools/luacheck.js` needs `luaparse`:
+## Test
+
+```bash
+./tools/test.sh
+```
+
+That runs the build, the syntax check, the global check, the module test and the
+end-to-end test. The individual steps:
+
+```bash
+node tools/luacheck.js overtonight.lua library.lua src/overtonight.lua src/ovx/*.lua
+node tools/globals.js library.lua src/ovx/*.lua src/overtonight.lua overtonight.lua
+node tools/selftest.js     # drives the OVX modules against a mock Roblox
+node tools/e2e.js          # boots the finished overtonight.lua end to end
+```
+
+The syntax checker needs `luaparse`, the runtime tests need `fengari`:
 
 ```bash
 npm install luaparse     # or: LUAPARSE_PATH=/path/to/luaparse node tools/luacheck.js ...
+npm install fengari      # or: FENGARI_PATH=/path/to/fengari node tools/selftest.js
 ```
+
+`tools/luau.js` rewrites the Luau-isms before parsing or running: compound
+assignment (`x += y`), `continue`, if-expressions and generalized iteration
+(`for key, value in table do`).
 
 ## Run
 
