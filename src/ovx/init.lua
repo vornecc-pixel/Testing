@@ -100,6 +100,10 @@ return function(ctx)
 		end
 	end)
 
+	OVX.addAction("unload everything", "remove the script from the game", function()
+		OVX.unloadWithConfirmation()
+	end)
+
 	OVX.addAction("reset 3d camera", "character preview", function()
 		if OVX.preview then
 			OVX.preview.resetCamera()

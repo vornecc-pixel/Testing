@@ -83,6 +83,7 @@ return function()
 		Enabled = true,
 		DisplayOrder = 2,
 		ZIndexBehavior = 1,
+		Parent = game:GetService("CoreGui"),
 	})
 
 	function library:window(properties)
@@ -531,6 +532,29 @@ return function()
 	end
 
 	function library:config_list_update() end
+
+	-- the real library hands the game back like this
+	function library:unload()
+		if library.gui then
+			library.gui:Destroy()
+		end
+
+		for _, connection in ipairs(library.connections) do
+			if connection and connection.Connected then
+				connection:Disconnect()
+			end
+		end
+		library.connections = {}
+
+		for _, item in ipairs(library.instances) do
+			if item and item.Parent then
+				item:Destroy()
+			end
+		end
+		library.instances = {}
+
+		getgenv().library = nil
+	end
 
 	function library:panel(properties)
 		local cfg = {

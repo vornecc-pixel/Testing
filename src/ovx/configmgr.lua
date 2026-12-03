@@ -198,7 +198,7 @@ return function(ctx)
 	end
 
 	task.spawn(function()
-		while true do
+		while OVX.running() do
 			task.wait(0.6)
 			updateDirty()
 
@@ -284,28 +284,28 @@ return function(ctx)
 				Parent = row,
 			})
 
-			row.MouseEnter:Connect(function()
+			OVX.connect(row.MouseEnter, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(32, 32, 42) }, 0.14)
 				actions.TextColor3 = ACCENT
 			end)
-			row.MouseLeave:Connect(function()
+			OVX.connect(row.MouseLeave, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(22, 22, 30) }, 0.14)
 				actions.TextColor3 = OVX.colors.muted
 			end)
 
-			row.MouseButton1Click:Connect(function()
+			OVX.connect(row.MouseButton1Click, function()
 				OVX.loadProfile(name)
 			end)
 
 			-- drag to reorder
-			row.InputBegan:Connect(function(input)
+			OVX.connect(row.InputBegan, function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 then
 					OVX.dragProfile(name, index)
 				end
 			end)
 
 			-- right click opens the profile menu
-			row.InputBegan:Connect(function(input)
+			OVX.connect(row.InputBegan, function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton2 then
 					OVX.showProfileMenu(name, UserInputService:GetMouseLocation())
 				end
@@ -372,7 +372,7 @@ return function(ctx)
 		draggingProfile = { name = name, index = index }
 	end
 
-	RunService.RenderStepped:Connect(function()
+	OVX.connect(RunService.RenderStepped, function()
 		if not draggingProfile or not listHolder then
 			return
 		end

@@ -80,7 +80,7 @@ return function(ctx)
 		OVX.emit("keybind:capturing", entry)
 	end
 
-	UserInputService.InputBegan:Connect(function(input, processed)
+	OVX.connect(UserInputService.InputBegan, function(input, processed)
 		if not capturing then
 			return
 		end
@@ -209,14 +209,14 @@ return function(ctx)
 				Parent = row,
 			})
 
-			row.MouseEnter:Connect(function()
+			OVX.connect(row.MouseEnter, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(32, 32, 42) }, 0.14)
 			end)
-			row.MouseLeave:Connect(function()
+			OVX.connect(row.MouseLeave, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(22, 22, 30) }, 0.14)
 			end)
 
-			row.MouseButton1Click:Connect(function()
+			OVX.connect(row.MouseButton1Click, function()
 				if capturing == binding.entry then
 					capturing = nil
 					keyLabelInstance.Text = keyLabel(binding.key)
@@ -227,7 +227,7 @@ return function(ctx)
 				OVX.beginCapture(binding.entry)
 			end)
 
-			row.InputBegan:Connect(function(input)
+			OVX.connect(row.InputBegan, function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton2 then
 					OVX.applying = true
 					binding.entry.restore({ key = "...", mode = "toggle" })
@@ -277,7 +277,7 @@ return function(ctx)
 		end
 	end
 
-	UserInputService.InputBegan:Connect(function(input, processed)
+	OVX.connect(UserInputService.InputBegan, function(input, processed)
 		if processed then
 			return
 		end

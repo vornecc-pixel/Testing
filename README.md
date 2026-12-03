@@ -29,7 +29,7 @@ preview, accessibility options and a settings store.
 
 | module | what it adds |
 |---|---|
-| `core.lua` | element registry, settings store, undo/redo, shared helpers |
+| `core.lua` | element registry, settings store, undo/redo, shared helpers, unload |
 | `ui.lua` | notifications, tooltips, context menus, confirmation dialog, HUD |
 | `tools.lua` | command palette, search overlay, history, favourites, pinned settings |
 | `nav.lua` | navigation rail, tab switching, collapsible sections, indicator |
@@ -56,6 +56,18 @@ preview, accessibility options and a settings store.
   while it is closed.
 * **Menu toggle.** The `toggle menu` binding (`Insert` by default) shows and
   hides the whole window, the status bar keeps working while it is hidden.
+* **Unload.** `unload everything` sits in the `quick actions` section of the
+  config tab, next to the copy button in the `about` section of the misc tab,
+  and it is also a command in the command palette (`ctrl+k` → `unload
+  everything`). It asks for a confirmation and then removes the complete
+  runtime: the menu, the status bar, the character preview, every GUI
+  instance, every signal connection and every background loop. The mouse
+  cursor and the mouse behaviour go back to the game and the settings are
+  written one last time. Running the script again afterwards works just as
+  well — a second run unloads the first one on its own.
+
+  The script also publishes itself: `getgenv().OverTonight.unload()` does
+  the same thing without opening the menu.
 
 ## Build
 

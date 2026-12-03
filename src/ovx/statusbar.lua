@@ -266,16 +266,16 @@ return function(ctx)
 			Parent = toggleButton,
 		})
 
-		toggleButton.MouseButton1Click:Connect(function()
+		OVX.connect(toggleButton.MouseButton1Click, function()
 			OVX.toggleMenu()
 		end)
 
-		toggleButton.MouseEnter:Connect(function()
+		OVX.connect(toggleButton.MouseEnter, function()
 			toggleButton.BackgroundColor3 = Color3.fromRGB(38, 38, 50)
 			toggleLabel.TextColor3 = Color3.fromRGB(245, 245, 255)
 		end)
 
-		toggleButton.MouseLeave:Connect(function()
+		OVX.connect(toggleButton.MouseLeave, function()
 			toggleButton.BackgroundColor3 = Color3.fromRGB(26, 26, 34)
 			toggleLabel.TextColor3 = OVX.colors.text
 		end)
@@ -299,7 +299,7 @@ return function(ctx)
 		layoutBar()
 	end
 
-	RunService.RenderStepped:Connect(function()
+	OVX.connect(RunService.RenderStepped, function()
 		frames = frames + 1
 
 		local now = os.clock()

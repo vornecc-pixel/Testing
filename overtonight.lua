@@ -19,6 +19,18 @@ local NAME = "OverTonight - Private"
 --------------------------------------------------------------------- services
 local Players = game:GetService("Players")
 
+--------------------------------------------------------------------- shared
+-- The handle of the running script is kept in the executor's global
+-- environment. A second run unloads the first one, and the user can also
+-- call `getgenv().OverTonight.unload()` by hand.
+local shared = type(getgenv) == "function" and getgenv() or _G
+
+if shared.OverTonight and type(shared.OverTonight.unload) == "function" then
+	pcall(function()
+		shared.OverTonight.unload()
+	end)
+end
+
 ------------------------------------------------------------------ ui library
 local LIB_URLS = {
 	"https://raw.githubusercontent.com/vornecc-pixel/Testing/arena/d1ab5f7d-testing/library.lua",
@@ -923,7 +935,7 @@ do
 	if not window.logo_label then
 		local frame = window.frame or (library.main_frame and library.main_frame[#library.main_frame])
 		if frame then
-			local logo = Instance.new("ImageLabel")
+			local logo = OVX.track(Instance.new("ImageLabel"))
 			logo.Name = "OverTonightLogo"
 			logo.ImageTransparency = 0
 			logo.BackgroundTransparency = 1
@@ -1040,6 +1052,28 @@ return function(ctx)
 	local SETTINGS_FILE = (library.directory or "inactivity") .. "/ovx.json"
 
 	--------------------------------------------------------------- utilities
+	-- Everything the OVX layer creates is tracked, so the whole script can
+	-- be unloaded again without leaving anything behind in the game.
+	OVX.connections = {}
+	OVX.instances = {}
+
+	function OVX.track(instance)
+		table.insert(OVX.instances, instance)
+		return instance
+	end
+
+	-- A connection to a service outlives the window, every one of them is
+	-- tracked so it can be closed again.
+	function OVX.connect(signal, callback)
+		if not signal or type(signal.Connect) ~= "function" then
+			return nil
+		end
+
+		local connection = signal:Connect(callback)
+		table.insert(OVX.connections, connection)
+		return connection
+	end
+
 	function OVX.make(class, properties, parent)
 		local instance = Instance.new(class)
 		for key, value in pairs(properties or {}) do
@@ -1048,6 +1082,7 @@ return function(ctx)
 		if parent then
 			instance.Parent = parent
 		end
+		OVX.track(instance)
 		return instance
 	end
 
@@ -1399,6 +1434,104 @@ return function(ctx)
 		return cfg
 	end
 
+	--------------------------------------------------------------- unloading
+	-- The background loops ask this before they do any more work.
+	function OVX.running()
+		return not OVX.unloaded
+	end
+
+	-- Close every connection, destroy every instance and hand the library
+	-- back. The game is left exactly as it was before the script ran.
+	function OVX.unload()
+		if OVX.unloaded then
+			return false
+		end
+		OVX.unloaded = true
+
+		-- the settings are worth keeping
+		pcall(OVX.save)
+
+		-- the preview holds a viewport and a render loop of its own
+		if OVX.preview and type(OVX.preview.destroy) == "function" then
+			pcall(OVX.preview.destroy)
+		end
+
+		for _, connection in ipairs(OVX.connections) do
+			if connection and connection.Connected then
+				pcall(function()
+					connection:Disconnect()
+				end)
+			end
+		end
+		OVX.connections = {}
+
+		for _, instance in ipairs(OVX.instances) do
+			if instance and instance.Parent then
+				pcall(function()
+					instance:Destroy()
+				end)
+			end
+		end
+		OVX.instances = {}
+
+		-- give the pointer and the mouse behaviour back to the game
+		pcall(function()
+			UserInputService.MouseIconEnabled = true
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end)
+
+		if library and type(library.unload) == "function" then
+			pcall(function()
+				library:unload()
+			end)
+		end
+
+		-- let the modules know before their state is gone
+		OVX.emit("unloaded")
+
+		-- drop the event bus and the element registry, they hold on to
+		-- every instance and callback of the script
+		OVX.listeners = {}
+		OVX.elements = {}
+		OVX.tabs = {}
+		OVX.extraTabs = {}
+		OVX.sections = {}
+		OVX.elementByFlag = {}
+		OVX.tabByCfg = {}
+		OVX.commands = {}
+		OVX.actions = {}
+		OVX.keybinds = nil
+		OVX.preview = nil
+
+		-- the public handle in the executor goes away as well
+		local shared = type(getgenv) == "function" and getgenv() or _G
+		if shared.OverTonight == OVX then
+			shared.OverTonight = nil
+		end
+
+		return true
+	end
+
+	-- The unload takes everything with it, so it asks first.
+	function OVX.unloadWithConfirmation()
+		if OVX.unloaded then
+			return false
+		end
+
+		if type(OVX.confirm) == "function" then
+			OVX.confirm(
+				"unload OverTonight?",
+				"The menu, the status bar and the character preview are removed and the game is left exactly as it was.",
+				function()
+					OVX.unload()
+				end
+			)
+			return true
+		end
+
+		return OVX.unload()
+	end
+
 	------------------------------------------------------------------- focus
 	function OVX.scrollerOf(instance)
 		local node = instance
@@ -1741,7 +1874,7 @@ return function(ctx)
 			return
 		end
 
-		instance.MouseEnter:Connect(function()
+		OVX.connect(instance.MouseEnter, function()
 			local token = tooltipToken + 1
 			tooltipToken = token
 			task.delay(OVX.settings.tooltip_delay, function()
@@ -1751,7 +1884,7 @@ return function(ctx)
 			end)
 		end)
 
-		instance.MouseLeave:Connect(function()
+		OVX.connect(instance.MouseLeave, function()
 			hideTooltip()
 		end)
 	end
@@ -1775,12 +1908,12 @@ return function(ctx)
 			return
 		end
 		pcall(function()
-			local sound = Instance.new("Sound")
+			local sound = OVX.track(Instance.new("Sound"))
 			sound.SoundId = id
 			sound.Volume = 0.35
 			sound.Parent = SoundService
 			sound:Play()
-			sound.Ended:Connect(function()
+			OVX.connect(sound.Ended, function()
 				sound:Destroy()
 			end)
 		end)
@@ -1935,13 +2068,13 @@ return function(ctx)
 			Parent = parent,
 		})
 
-		row.MouseEnter:Connect(function()
+		OVX.connect(row.MouseEnter, function()
 			OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(38, 38, 50) }, 0.12)
 		end)
-		row.MouseLeave:Connect(function()
+		OVX.connect(row.MouseLeave, function()
 			OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(28, 28, 38) }, 0.12)
 		end)
-		row.MouseButton1Click:Connect(function()
+		OVX.connect(row.MouseButton1Click, function()
 			closeContextMenu()
 			callback()
 		end)
@@ -2194,7 +2327,7 @@ return function(ctx)
 		end
 
 		local function confirmButton(label, callback, order)
-			OVX.make("TextButton", {
+			local button = OVX.make("TextButton", {
 				BackgroundColor3 = Color3.fromRGB(38, 38, 50),
 				BorderSizePixel = 0,
 				FontFace = font(),
@@ -2205,7 +2338,9 @@ return function(ctx)
 				LayoutOrder = order,
 				ZIndex = 962,
 				Parent = panel,
-			}).MouseButton1Click:Connect(function()
+			})
+
+			OVX.connect(button.MouseButton1Click, function()
 				finish(callback)
 			end)
 		end
@@ -2307,7 +2442,7 @@ return function(ctx)
 	local fpsTimer = 0
 	local sessionStart = tick()
 
-	RunService.Heartbeat:Connect(function(delta)
+	OVX.connect(RunService.Heartbeat, function(delta)
 		frames = frames + 1
 		fpsTimer = fpsTimer + delta
 		if fpsTimer >= 0.5 then
@@ -2346,7 +2481,7 @@ return function(ctx)
 	end
 
 	task.spawn(function()
-		while true do
+		while OVX.running() do
 			task.wait(1)
 			if hud and hud.Visible then
 				OVX.updateSessionTimer()
@@ -2412,7 +2547,7 @@ return function(ctx)
 		return false
 	end
 
-	RunService.RenderStepped:Connect(function()
+	OVX.connect(RunService.RenderStepped, function()
 		if not OVX.settings.custom_cursor then
 			if cursor then
 				cursor.Visible = false
@@ -2442,13 +2577,13 @@ return function(ctx)
 		cursorCore.Size = UDim2.fromOffset(5 * scale, 5 * scale)
 	end)
 
-	UserInputService.InputBegan:Connect(function(input)
+	OVX.connect(UserInputService.InputBegan, function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			cursorDown = true
 		end
 	end)
 
-	UserInputService.InputEnded:Connect(function(input)
+	OVX.connect(UserInputService.InputEnded, function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			cursorDown = false
 		end
@@ -2468,7 +2603,7 @@ return function(ctx)
 		local instance = entry.instance
 		if instance and instance:IsA("GuiObject") then
 			instance.Active = true
-			instance.InputBegan:Connect(function(input)
+			OVX.connect(instance.InputBegan, function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton2 then
 					local screen = UserInputService:GetMouseLocation()
 					OVX.openContextMenu(entry, screen)
@@ -2638,14 +2773,14 @@ return function(ctx)
 				Parent = row,
 			})
 
-			row.MouseEnter:Connect(function()
+			OVX.connect(row.MouseEnter, function()
 				if overlayIndex ~= index then
 					overlayIndex = index
 					updateSelection()
 				end
 			end)
 
-			row.MouseButton1Click:Connect(function()
+			OVX.connect(row.MouseButton1Click, function()
 				runEntry(entry)
 			end)
 		end
@@ -2834,11 +2969,11 @@ return function(ctx)
 			Parent = overlayBox,
 		})
 
-		queryBox:GetPropertyChangedSignal("Text"):Connect(function()
+		OVX.connect(queryBox:GetPropertyChangedSignal("Text"), function()
 			refresh(true)
 		end)
 
-		overlay.InputBegan:Connect(function(input)
+		OVX.connect(overlay.InputBegan, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				local point = Vector2.new(input.Position.X, input.Position.Y)
 				if not (point.X >= overlayBox.AbsolutePosition.X
@@ -3075,16 +3210,16 @@ return function(ctx)
 				Parent = row,
 			})
 
-			row.MouseEnter:Connect(function()
+			OVX.connect(row.MouseEnter, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(32, 32, 42) }, 0.14)
 				hint.TextColor3 = ACCENT
 			end)
-			row.MouseLeave:Connect(function()
+			OVX.connect(row.MouseLeave, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(22, 22, 30) }, 0.14)
 				hint.TextColor3 = OVX.colors.muted
 			end)
 
-			row.MouseButton1Click:Connect(function()
+			OVX.connect(row.MouseButton1Click, function()
 				OVX.focus(entry)
 			end)
 		end
@@ -3130,7 +3265,7 @@ return function(ctx)
 	end)
 
 	---------------------------------------------------------- keyboard hooks
-	UserInputService.InputBegan:Connect(function(input, processed)
+	OVX.connect(UserInputService.InputBegan, function(input, processed)
 		if processed then
 			return
 		end
@@ -3436,18 +3571,18 @@ return function(ctx)
 			Parent = button,
 		})
 
-		button.MouseEnter:Connect(function()
+		OVX.connect(button.MouseEnter, function()
 			OVX.tween(button, { BackgroundColor3 = Color3.fromRGB(30, 30, 42) }, 0.15)
 			OVX.tween(label, { TextColor3 = OVX.colors.text }, 0.15)
 			OVX.setSidebarTooltip(tab.name)
 		end)
 
-		button.MouseLeave:Connect(function()
+		OVX.connect(button.MouseLeave, function()
 			OVX.tween(button, { BackgroundColor3 = Color3.fromRGB(20, 20, 28) }, 0.15)
 			OVX.tween(label, { TextColor3 = OVX.colors.muted }, 0.15)
 		end)
 
-		button.MouseButton1Click:Connect(function()
+		OVX.connect(button.MouseButton1Click, function()
 			if dragging and dragging.moved then
 				-- the pointer was used to reorder the rail, not to switch tabs
 				return
@@ -3455,7 +3590,7 @@ return function(ctx)
 			OVX.openTab(tab)
 		end)
 
-		button.MouseButton1Down:Connect(function()
+		OVX.connect(button.MouseButton1Down, function()
 			OVX.startSidebarDrag(tab, button)
 		end)
 
@@ -3576,7 +3711,7 @@ return function(ctx)
 		end
 	end
 
-	RunService.RenderStepped:Connect(function()
+	OVX.connect(RunService.RenderStepped, function()
 		if not dragging or not sidebar then
 			return
 		end
@@ -3623,7 +3758,7 @@ return function(ctx)
 		moveIndicator(dragging.button)
 	end)
 
-	UserInputService.InputEnded:Connect(function(input)
+	OVX.connect(UserInputService.InputEnded, function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 and dragging then
 			dragging = nil
 		end
@@ -3705,22 +3840,22 @@ return function(ctx)
 
 		sectionCfg.__ovxChevron = chevron
 
-		header.InputBegan:Connect(function(input)
+		OVX.connect(header.InputBegan, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				toggleSection(sectionCfg)
 			end
 		end)
 
-		header.MouseEnter:Connect(function()
+		OVX.connect(header.MouseEnter, function()
 			OVX.tween(chevron, { TextColor3 = OVX.colors.text }, 0.15)
 		end)
-		header.MouseLeave:Connect(function()
+		OVX.connect(header.MouseLeave, function()
 			OVX.tween(chevron, { TextColor3 = OVX.colors.muted }, 0.15)
 		end)
 	end)
 
 	---------------------------------------------------------- keyboard hooks
-	UserInputService.InputBegan:Connect(function(input, processed)
+	OVX.connect(UserInputService.InputBegan, function(input, processed)
 		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then
 			return
 		end
@@ -4093,16 +4228,16 @@ return function(ctx)
 			Parent = toggleButton,
 		})
 
-		toggleButton.MouseButton1Click:Connect(function()
+		OVX.connect(toggleButton.MouseButton1Click, function()
 			OVX.toggleMenu()
 		end)
 
-		toggleButton.MouseEnter:Connect(function()
+		OVX.connect(toggleButton.MouseEnter, function()
 			toggleButton.BackgroundColor3 = Color3.fromRGB(38, 38, 50)
 			toggleLabel.TextColor3 = Color3.fromRGB(245, 245, 255)
 		end)
 
-		toggleButton.MouseLeave:Connect(function()
+		OVX.connect(toggleButton.MouseLeave, function()
 			toggleButton.BackgroundColor3 = Color3.fromRGB(26, 26, 34)
 			toggleLabel.TextColor3 = OVX.colors.text
 		end)
@@ -4126,7 +4261,7 @@ return function(ctx)
 		layoutBar()
 	end
 
-	RunService.RenderStepped:Connect(function()
+	OVX.connect(RunService.RenderStepped, function()
 		frames = frames + 1
 
 		local now = os.clock()
@@ -4432,7 +4567,7 @@ return function(ctx)
 	end
 
 	task.spawn(function()
-		while true do
+		while OVX.running() do
 			task.wait(0.6)
 			updateDirty()
 
@@ -4518,28 +4653,28 @@ return function(ctx)
 				Parent = row,
 			})
 
-			row.MouseEnter:Connect(function()
+			OVX.connect(row.MouseEnter, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(32, 32, 42) }, 0.14)
 				actions.TextColor3 = ACCENT
 			end)
-			row.MouseLeave:Connect(function()
+			OVX.connect(row.MouseLeave, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(22, 22, 30) }, 0.14)
 				actions.TextColor3 = OVX.colors.muted
 			end)
 
-			row.MouseButton1Click:Connect(function()
+			OVX.connect(row.MouseButton1Click, function()
 				OVX.loadProfile(name)
 			end)
 
 			-- drag to reorder
-			row.InputBegan:Connect(function(input)
+			OVX.connect(row.InputBegan, function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton1 then
 					OVX.dragProfile(name, index)
 				end
 			end)
 
 			-- right click opens the profile menu
-			row.InputBegan:Connect(function(input)
+			OVX.connect(row.InputBegan, function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton2 then
 					OVX.showProfileMenu(name, UserInputService:GetMouseLocation())
 				end
@@ -4606,7 +4741,7 @@ return function(ctx)
 		draggingProfile = { name = name, index = index }
 	end
 
-	RunService.RenderStepped:Connect(function()
+	OVX.connect(RunService.RenderStepped, function()
 		if not draggingProfile or not listHolder then
 			return
 		end
@@ -4767,7 +4902,7 @@ return function(ctx)
 		OVX.emit("keybind:capturing", entry)
 	end
 
-	UserInputService.InputBegan:Connect(function(input, processed)
+	OVX.connect(UserInputService.InputBegan, function(input, processed)
 		if not capturing then
 			return
 		end
@@ -4896,14 +5031,14 @@ return function(ctx)
 				Parent = row,
 			})
 
-			row.MouseEnter:Connect(function()
+			OVX.connect(row.MouseEnter, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(32, 32, 42) }, 0.14)
 			end)
-			row.MouseLeave:Connect(function()
+			OVX.connect(row.MouseLeave, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(22, 22, 30) }, 0.14)
 			end)
 
-			row.MouseButton1Click:Connect(function()
+			OVX.connect(row.MouseButton1Click, function()
 				if capturing == binding.entry then
 					capturing = nil
 					keyLabelInstance.Text = keyLabel(binding.key)
@@ -4914,7 +5049,7 @@ return function(ctx)
 				OVX.beginCapture(binding.entry)
 			end)
 
-			row.InputBegan:Connect(function(input)
+			OVX.connect(row.InputBegan, function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton2 then
 					OVX.applying = true
 					binding.entry.restore({ key = "...", mode = "toggle" })
@@ -4964,7 +5099,7 @@ return function(ctx)
 		end
 	end
 
-	UserInputService.InputBegan:Connect(function(input, processed)
+	OVX.connect(UserInputService.InputBegan, function(input, processed)
 		if processed then
 			return
 		end
@@ -5186,10 +5321,10 @@ return function(ctx)
 	}
 
 	local function buildRig(rigType)
-		local model = Instance.new("Model")
+		local model = OVX.track(Instance.new("Model"))
 		model.Name = "OVXPreviewRig"
 
-		local humanoid = Instance.new("Humanoid")
+		local humanoid = OVX.track(Instance.new("Humanoid"))
 		humanoid.RigType = rigType
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -5197,7 +5332,7 @@ return function(ctx)
 
 		local parts = rigType == Enum.HumanoidRigType.R6 and R6_PARTS or R15_PARTS
 		for _, entry in ipairs(parts) do
-			local part = Instance.new("Part")
+			local part = OVX.track(Instance.new("Part"))
 			part.Name = entry[1]
 			part.Size = entry[2]
 			part.CFrame = CFrame.new(entry[3])
@@ -5347,7 +5482,7 @@ return function(ctx)
 			return
 		end
 
-		platform = Instance.new("Part")
+		platform = OVX.track(Instance.new("Part"))
 		platform.Name = "Stage"
 		platform.Shape = Enum.PartType.Cylinder
 		platform.Size = Vector3.new(0.5, 5.4, 5.4)
@@ -5360,7 +5495,7 @@ return function(ctx)
 		platform.CanQuery = false
 		platform.Parent = world
 
-		platformRing = Instance.new("Part")
+		platformRing = OVX.track(Instance.new("Part"))
 		platformRing.Name = "StageRing"
 		platformRing.Shape = Enum.PartType.Cylinder
 		platformRing.Size = Vector3.new(0.12, 5.6, 5.6)
@@ -5452,7 +5587,7 @@ return function(ctx)
 			return
 		end
 
-		characterConnection = player.CharacterAdded:Connect(function()
+		characterConnection = OVX.connect(player.CharacterAdded, function()
 			task.wait(0.6)
 			if targetPlayer() == player then
 				buildModel()
@@ -5492,7 +5627,7 @@ return function(ctx)
 
 	------------------------------------------------------------------ input
 	local function attachInput()
-		table.insert(connections, viewport.InputBegan:Connect(function(input)
+		table.insert(connections, OVX.connect(viewport.InputBegan, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				state.dragging = true
 				state.lastMouse = nil
@@ -5500,14 +5635,14 @@ return function(ctx)
 			end
 		end))
 
-		table.insert(connections, viewport.InputEnded:Connect(function(input)
+		table.insert(connections, OVX.connect(viewport.InputEnded, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				state.dragging = false
 				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 			end
 		end))
 
-		table.insert(connections, viewport.InputChanged:Connect(function(input)
+		table.insert(connections, OVX.connect(viewport.InputChanged, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseWheel then
 				state.distance = OVX.clamp(state.distance - input.Position.Z * 0.6, 1.5, 40)
 				updateCamera()
@@ -5530,7 +5665,7 @@ return function(ctx)
 		end
 
 		local last = tick()
-		renderConnection = RunService.RenderStepped:Connect(function()
+		renderConnection = OVX.connect(RunService.RenderStepped, function()
 			local now = tick()
 			local delta = now - last
 			last = now
@@ -5858,7 +5993,7 @@ return function(ctx)
 			return nil
 		end
 
-		local holder = Instance.new("Frame")
+		local holder = OVX.track(Instance.new("Frame"))
 		holder.Name = "OVXPreviewHolder"
 		holder.BackgroundTransparency = 1
 		holder.BorderSizePixel = 0
@@ -5866,7 +6001,7 @@ return function(ctx)
 		holder.LayoutOrder = 0
 		holder.Parent = column
 
-		viewport = Instance.new("ViewportFrame")
+		viewport = OVX.track(Instance.new("ViewportFrame"))
 		viewport.Name = "OVXPreview"
 		viewport.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
 		viewport.BorderSizePixel = 0
@@ -5879,18 +6014,18 @@ return function(ctx)
 		viewport.LightDirection = Vector3.new(-1, -1, -0.5)
 		viewport.Parent = holder
 
-		world = Instance.new("WorldModel")
+		world = OVX.track(Instance.new("WorldModel"))
 		world.Name = "World"
 		world.Parent = viewport
 
-		camera = Instance.new("Camera")
+		camera = OVX.track(Instance.new("Camera"))
 		camera.Name = "Camera"
 		camera.FieldOfView = 32
 		camera.Parent = viewport
 		viewport.CurrentCamera = camera
 
 		-- studio backdrop: soft vertical gradient over the dark viewport
-		local backdrop = Instance.new("Frame")
+		local backdrop = OVX.track(Instance.new("Frame"))
 		backdrop.Name = "Backdrop"
 		backdrop.BackgroundTransparency = 1
 		backdrop.BorderSizePixel = 0
@@ -5898,7 +6033,7 @@ return function(ctx)
 		backdrop.ZIndex = 3
 		backdrop.Parent = viewport
 
-		local gradient = Instance.new("UIGradient")
+		local gradient = OVX.track(Instance.new("UIGradient"))
 		gradient.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 26, 48)),
 			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(12, 12, 18)),
@@ -5915,12 +6050,12 @@ return function(ctx)
 		attachInput()
 
 		-- rebuild when the character changes
-		table.insert(connections, LocalPlayer.CharacterRemoving:Connect(function()
+		table.insert(connections, OVX.connect(LocalPlayer.CharacterRemoving, function()
 			clearModel()
 		end))
 
 		-- keep the framing correct when the window is resized
-		table.insert(connections, viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		table.insert(connections, OVX.connect(viewport:GetPropertyChangedSignal("AbsoluteSize"), function()
 			state.needsFrame = true
 			frameModel()
 			updateCamera()
@@ -6172,6 +6307,10 @@ return function(ctx)
 		if OVX.preview then
 			OVX.preview.close()
 		end
+	end)
+
+	OVX.addAction("unload everything", "remove the script from the game", function()
+		OVX.unloadWithConfirmation()
 	end)
 
 	OVX.addAction("reset 3d camera", "character preview", function()
@@ -6482,6 +6621,13 @@ do
 		end,
 	})
 	actions:button({
+		name = "unload everything",
+		tooltip = "Removes the menu, the status bar and the character preview from the game.",
+		callback = function()
+			OVX.unloadWithConfirmation()
+		end,
+	})
+	actions:button({
 		name = "save profile",
 		callback = function()
 			OVX.saveProfile()
@@ -6692,15 +6838,19 @@ do
 		end,
 	})
 	about:button({
-		name = "reload the menu",
+		name = "unload everything",
+		tooltip = "Removes the menu, the status bar and the character preview from the game.",
 		callback = function()
-			OVX.notify("info", "reload", "run the script again in your executor")
+			OVX.unloadWithConfirmation()
 		end,
 	})
 end
 
 --------------------------------------------------------------------- finish
 library:config_list_update()
+
+-- the handle is public, so the script can be unloaded from the console
+shared.OverTonight = OVX
 
 return {
 	library = library,

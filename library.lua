@@ -272,15 +272,29 @@ function library.to_screen_point(position)
 end
 
 function library:unload()
-	library.gui:Destroy()
+	if library.gui then
+		library.gui:Destroy()
+	end
 
 	for _, connection in library.connections do
-		connection:Disconnect()
+		if connection and connection.Connected then
+			connection:Disconnect()
+		end
 	end
+	library.connections = {}
 
 	for _, item in library.instances do
-		item:Destroy()
+		if item and item.Parent then
+			item:Destroy()
+		end
 	end
+	library.instances = {}
+
+	library.main_frame = {}
+	library.config_holder = nil
+	library.current_tab = nil
+	library.current_element_open = nil
+	library.panel_open = false
 
 	getgenv().library = nil
 end

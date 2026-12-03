@@ -151,14 +151,14 @@ return function(ctx)
 				Parent = row,
 			})
 
-			row.MouseEnter:Connect(function()
+			OVX.connect(row.MouseEnter, function()
 				if overlayIndex ~= index then
 					overlayIndex = index
 					updateSelection()
 				end
 			end)
 
-			row.MouseButton1Click:Connect(function()
+			OVX.connect(row.MouseButton1Click, function()
 				runEntry(entry)
 			end)
 		end
@@ -347,11 +347,11 @@ return function(ctx)
 			Parent = overlayBox,
 		})
 
-		queryBox:GetPropertyChangedSignal("Text"):Connect(function()
+		OVX.connect(queryBox:GetPropertyChangedSignal("Text"), function()
 			refresh(true)
 		end)
 
-		overlay.InputBegan:Connect(function(input)
+		OVX.connect(overlay.InputBegan, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				local point = Vector2.new(input.Position.X, input.Position.Y)
 				if not (point.X >= overlayBox.AbsolutePosition.X
@@ -588,16 +588,16 @@ return function(ctx)
 				Parent = row,
 			})
 
-			row.MouseEnter:Connect(function()
+			OVX.connect(row.MouseEnter, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(32, 32, 42) }, 0.14)
 				hint.TextColor3 = ACCENT
 			end)
-			row.MouseLeave:Connect(function()
+			OVX.connect(row.MouseLeave, function()
 				OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(22, 22, 30) }, 0.14)
 				hint.TextColor3 = OVX.colors.muted
 			end)
 
-			row.MouseButton1Click:Connect(function()
+			OVX.connect(row.MouseButton1Click, function()
 				OVX.focus(entry)
 			end)
 		end
@@ -643,7 +643,7 @@ return function(ctx)
 	end)
 
 	---------------------------------------------------------- keyboard hooks
-	UserInputService.InputBegan:Connect(function(input, processed)
+	OVX.connect(UserInputService.InputBegan, function(input, processed)
 		if processed then
 			return
 		end

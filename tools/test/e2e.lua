@@ -343,9 +343,34 @@ if #mock.warnings > 0 then
 	end
 end
 
+------------------------------------------------------------- the unload
+step("unload everything")
+
+-- the menu has to offer the unload
+local unloadEntries = 0
+for _, entry in ipairs(OVX.elements) do
+	if entry.name == "unload everything" then
+		unloadEntries = unloadEntries + 1
+	end
+end
+check(unloadEntries >= 1, "the menu has no unload entry")
+
+-- the command palette has to offer it as well
+local hasUnloadCommand = false
+for _, command in ipairs(OVX.commands or {}) do
+	if command.title == "unload everything" then
+		hasUnloadCommand = true
+	end
+end
+check(hasUnloadCommand, "the command palette has no unload entry")
+
+-- the unload has to be reachable from the public handle as well
+check(getgenv().OverTonight == OVX, "the script does not publish its handle")
+
 ------------------------------------------------------------- the loader
 -- The snippet the user pastes into the executor has to work as well: it
 -- downloads the script over http and runs it.
+local second = nil
 attempt("run the loader", function()
 	-- the loader downloads the script, the script downloads the library
 	mock.httpResponses["https://raw.githubusercontent.com/vornecc-pixel/Testing/arena/d1ab5f7d-testing/overtonight.lua"] =
@@ -361,12 +386,87 @@ attempt("run the loader", function()
 	check(type(loaded) == "table", "the loader did not return the script")
 	check(loaded ~= nil and loaded.ovx ~= nil, "the loader did not start the OVX layer")
 	check(loaded ~= nil and loaded.window ~= nil, "the loader did not create a window")
+	second = loaded
 
 	-- the library must be reachable as well, the script downloads it too
 	mock.httpFallback = function()
 		return LIBRARY_SOURCE
 	end
 end)
+
+-- the second run has to take the first one with it
+check(OVX.unloaded == true, "the first run was not unloaded by the second one")
+check(getgenv().OverTonight == second.ovx, "the handle does not point at the running script")
+
+if second then
+	local secondOVX = second.ovx
+	local secondLibrary = second.library
+
+	attempt("open the preview of the second run", function()
+		secondOVX.preview.open()
+	end)
+	attempt("show the status bar of the second run", function()
+		secondOVX.setStatusBarVisible(true)
+	end)
+
+	-- the unload asks first
+	attempt("ask for the unload", function()
+		local asked = secondOVX.unloadWithConfirmation()
+		check(asked == true, "the unload did not ask for a confirmation")
+		check(secondOVX.unloaded ~= true, "the script was unloaded without a confirmation")
+	end)
+
+	local dialog = secondLibrary.gui:FindFirstChild("OVXConfirm")
+	check(dialog ~= nil, "the confirmation dialog did not open")
+
+	if dialog then
+		local confirmButton = nil
+		for _, child in ipairs(dialog:GetDescendants()) do
+			if child.ClassName == "TextButton" and child.Text == "confirm" then
+				confirmButton = child
+			end
+		end
+		check(confirmButton ~= nil, "the confirmation dialog has no confirm button")
+
+		if confirmButton then
+			attempt("confirm the unload", function()
+				confirmButton.MouseButton1Click:Fire()
+			end)
+		end
+	end
+
+	check(secondOVX.unloaded == true, "the script was not unloaded")
+	check(#secondOVX.connections == 0, "the connections were not released")
+	check(#secondOVX.instances == 0, "the instance list was not cleared")
+	check(getgenv().OverTonight == nil, "the handle was not released")
+
+	-- nothing of the script may be left in the game
+	local leftovers = 0
+	for _, instance in ipairs(mock.liveInstances()) do
+		local name = instance.Name or ""
+		if name:find("OVX") or name:find("OverTonight") then
+			leftovers = leftovers + 1
+		end
+	end
+	check(leftovers == 0, leftovers .. " OVX instances are still alive")
+
+	-- and the script has to run again afterwards
+	attempt("run the script a third time", function()
+		mock.httpFallback = function()
+			return LIBRARY_SOURCE
+		end
+
+		local chunk = assert(load(GENERATED_SOURCE, "overtonight"))
+		local third = chunk()
+		check(type(third) == "table", "the script did not start again")
+		check(third ~= nil and third.ovx ~= nil, "the OVX layer did not start again")
+		check(third ~= nil and third.ovx.unloaded ~= true, "the script started in the unloaded state")
+
+		if third and third.ovx then
+			third.ovx.unload()
+		end
+	end)
+end
 
 ------------------------------------------------------------------- report
 print("")

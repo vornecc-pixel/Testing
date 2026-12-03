@@ -60,10 +60,10 @@ return function(ctx)
 	}
 
 	local function buildRig(rigType)
-		local model = Instance.new("Model")
+		local model = OVX.track(Instance.new("Model"))
 		model.Name = "OVXPreviewRig"
 
-		local humanoid = Instance.new("Humanoid")
+		local humanoid = OVX.track(Instance.new("Humanoid"))
 		humanoid.RigType = rigType
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
@@ -71,7 +71,7 @@ return function(ctx)
 
 		local parts = rigType == Enum.HumanoidRigType.R6 and R6_PARTS or R15_PARTS
 		for _, entry in ipairs(parts) do
-			local part = Instance.new("Part")
+			local part = OVX.track(Instance.new("Part"))
 			part.Name = entry[1]
 			part.Size = entry[2]
 			part.CFrame = CFrame.new(entry[3])
@@ -221,7 +221,7 @@ return function(ctx)
 			return
 		end
 
-		platform = Instance.new("Part")
+		platform = OVX.track(Instance.new("Part"))
 		platform.Name = "Stage"
 		platform.Shape = Enum.PartType.Cylinder
 		platform.Size = Vector3.new(0.5, 5.4, 5.4)
@@ -234,7 +234,7 @@ return function(ctx)
 		platform.CanQuery = false
 		platform.Parent = world
 
-		platformRing = Instance.new("Part")
+		platformRing = OVX.track(Instance.new("Part"))
 		platformRing.Name = "StageRing"
 		platformRing.Shape = Enum.PartType.Cylinder
 		platformRing.Size = Vector3.new(0.12, 5.6, 5.6)
@@ -326,7 +326,7 @@ return function(ctx)
 			return
 		end
 
-		characterConnection = player.CharacterAdded:Connect(function()
+		characterConnection = OVX.connect(player.CharacterAdded, function()
 			task.wait(0.6)
 			if targetPlayer() == player then
 				buildModel()
@@ -366,7 +366,7 @@ return function(ctx)
 
 	------------------------------------------------------------------ input
 	local function attachInput()
-		table.insert(connections, viewport.InputBegan:Connect(function(input)
+		table.insert(connections, OVX.connect(viewport.InputBegan, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				state.dragging = true
 				state.lastMouse = nil
@@ -374,14 +374,14 @@ return function(ctx)
 			end
 		end))
 
-		table.insert(connections, viewport.InputEnded:Connect(function(input)
+		table.insert(connections, OVX.connect(viewport.InputEnded, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				state.dragging = false
 				UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 			end
 		end))
 
-		table.insert(connections, viewport.InputChanged:Connect(function(input)
+		table.insert(connections, OVX.connect(viewport.InputChanged, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseWheel then
 				state.distance = OVX.clamp(state.distance - input.Position.Z * 0.6, 1.5, 40)
 				updateCamera()
@@ -404,7 +404,7 @@ return function(ctx)
 		end
 
 		local last = tick()
-		renderConnection = RunService.RenderStepped:Connect(function()
+		renderConnection = OVX.connect(RunService.RenderStepped, function()
 			local now = tick()
 			local delta = now - last
 			last = now
@@ -732,7 +732,7 @@ return function(ctx)
 			return nil
 		end
 
-		local holder = Instance.new("Frame")
+		local holder = OVX.track(Instance.new("Frame"))
 		holder.Name = "OVXPreviewHolder"
 		holder.BackgroundTransparency = 1
 		holder.BorderSizePixel = 0
@@ -740,7 +740,7 @@ return function(ctx)
 		holder.LayoutOrder = 0
 		holder.Parent = column
 
-		viewport = Instance.new("ViewportFrame")
+		viewport = OVX.track(Instance.new("ViewportFrame"))
 		viewport.Name = "OVXPreview"
 		viewport.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
 		viewport.BorderSizePixel = 0
@@ -753,18 +753,18 @@ return function(ctx)
 		viewport.LightDirection = Vector3.new(-1, -1, -0.5)
 		viewport.Parent = holder
 
-		world = Instance.new("WorldModel")
+		world = OVX.track(Instance.new("WorldModel"))
 		world.Name = "World"
 		world.Parent = viewport
 
-		camera = Instance.new("Camera")
+		camera = OVX.track(Instance.new("Camera"))
 		camera.Name = "Camera"
 		camera.FieldOfView = 32
 		camera.Parent = viewport
 		viewport.CurrentCamera = camera
 
 		-- studio backdrop: soft vertical gradient over the dark viewport
-		local backdrop = Instance.new("Frame")
+		local backdrop = OVX.track(Instance.new("Frame"))
 		backdrop.Name = "Backdrop"
 		backdrop.BackgroundTransparency = 1
 		backdrop.BorderSizePixel = 0
@@ -772,7 +772,7 @@ return function(ctx)
 		backdrop.ZIndex = 3
 		backdrop.Parent = viewport
 
-		local gradient = Instance.new("UIGradient")
+		local gradient = OVX.track(Instance.new("UIGradient"))
 		gradient.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 26, 48)),
 			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(12, 12, 18)),
@@ -789,12 +789,12 @@ return function(ctx)
 		attachInput()
 
 		-- rebuild when the character changes
-		table.insert(connections, LocalPlayer.CharacterRemoving:Connect(function()
+		table.insert(connections, OVX.connect(LocalPlayer.CharacterRemoving, function()
 			clearModel()
 		end))
 
 		-- keep the framing correct when the window is resized
-		table.insert(connections, viewport:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		table.insert(connections, OVX.connect(viewport:GetPropertyChangedSignal("AbsoluteSize"), function()
 			state.needsFrame = true
 			frameModel()
 			updateCamera()

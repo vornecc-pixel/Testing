@@ -10,7 +10,7 @@
 	being blocked by an incomplete engine.
 ]]
 
-local mock = { warnings = {}, files = {}, clipboard = nil, httpResponses = {} }
+local mock = { warnings = {}, files = {}, clipboard = nil, httpResponses = {}, created = {} }
 
 ------------------------------------------------------------------ datatypes
 -- Lua functions cannot carry fields, so the datatypes are tables with a
@@ -340,6 +340,7 @@ local Enum = {
 	BodyPartScaleType = makeEnum({ "Proportion", "Absolute" }),
 	PlayerRigType = makeEnum({ "R6", "R15" }),
 	ThrottledInput = makeEnum({ "Disabled" }),
+	MouseBehavior = makeEnum({ "Default", "LockCurrentPosition", "LockCenter" }),
 	Index = makeEnum({ "X", "Y", "Z" }),
 }
 
@@ -503,6 +504,11 @@ function Instance.new(className)
 				setParent(obj, value)
 				return
 			end
+			-- the mock keeps its own state in underscore fields
+			if key:sub(1, 1) == "_" then
+				rawset(obj, key, value)
+				return
+			end
 			local props = rawget(obj, "_props")
 			props[key] = value
 			fireChanged(obj, key)
@@ -604,6 +610,10 @@ function Instance:Destroy()
 	end
 	self._destroyed = true
 	setParent(self, nil)
+	-- Roblox takes the children with it
+	for _, child in ipairs(self._children) do
+		child:Destroy()
+	end
 end
 
 function Instance:Clone()
@@ -659,7 +669,7 @@ UserInputService.InputBegan = newSignal()
 UserInputService.InputEnded = newSignal()
 UserInputService.InputChanged = newSignal()
 UserInputService.MouseIconEnabled = true
-UserInputService.MouseBehavior = "Default"
+UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 UserInputService._keys = {}
 function UserInputService:GetMouseLocation()
 	return vec2(120, 140)
@@ -1217,10 +1227,33 @@ end
 local rawNew = Instance.new
 function Instance.new(className, parent)
 	local instance = rawNew(className)
+	table.insert(mock.created, instance)
 	if parent then
 		instance.Parent = parent
 	end
 	return instance
+end
+
+-- Every instance the script creates is remembered, so a test can prove
+-- that nothing is left behind after an unload.
+function mock.liveInstances()
+	local alive = {}
+	for _, instance in ipairs(mock.created) do
+		if not instance._destroyed and instance._parent then
+			alive[#alive + 1] = instance
+		end
+	end
+	return alive
+end
+
+function mock.liveOfClass(className)
+	local alive = {}
+	for _, instance in ipairs(mock.liveInstances()) do
+		if instance.ClassName == className then
+			alive[#alive + 1] = instance
+		end
+	end
+	return alive
 end
 
 -- the library writes its font and config files on the first run

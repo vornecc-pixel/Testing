@@ -74,6 +74,28 @@ return function(ctx)
 	local SETTINGS_FILE = (library.directory or "inactivity") .. "/ovx.json"
 
 	--------------------------------------------------------------- utilities
+	-- Everything the OVX layer creates is tracked, so the whole script can
+	-- be unloaded again without leaving anything behind in the game.
+	OVX.connections = {}
+	OVX.instances = {}
+
+	function OVX.track(instance)
+		table.insert(OVX.instances, instance)
+		return instance
+	end
+
+	-- A connection to a service outlives the window, every one of them is
+	-- tracked so it can be closed again.
+	function OVX.connect(signal, callback)
+		if not signal or type(signal.Connect) ~= "function" then
+			return nil
+		end
+
+		local connection = signal:Connect(callback)
+		table.insert(OVX.connections, connection)
+		return connection
+	end
+
 	function OVX.make(class, properties, parent)
 		local instance = Instance.new(class)
 		for key, value in pairs(properties or {}) do
@@ -82,6 +104,7 @@ return function(ctx)
 		if parent then
 			instance.Parent = parent
 		end
+		OVX.track(instance)
 		return instance
 	end
 
@@ -431,6 +454,104 @@ return function(ctx)
 			OVX.emit("tab:added", cfg)
 		end
 		return cfg
+	end
+
+	--------------------------------------------------------------- unloading
+	-- The background loops ask this before they do any more work.
+	function OVX.running()
+		return not OVX.unloaded
+	end
+
+	-- Close every connection, destroy every instance and hand the library
+	-- back. The game is left exactly as it was before the script ran.
+	function OVX.unload()
+		if OVX.unloaded then
+			return false
+		end
+		OVX.unloaded = true
+
+		-- the settings are worth keeping
+		pcall(OVX.save)
+
+		-- the preview holds a viewport and a render loop of its own
+		if OVX.preview and type(OVX.preview.destroy) == "function" then
+			pcall(OVX.preview.destroy)
+		end
+
+		for _, connection in ipairs(OVX.connections) do
+			if connection and connection.Connected then
+				pcall(function()
+					connection:Disconnect()
+				end)
+			end
+		end
+		OVX.connections = {}
+
+		for _, instance in ipairs(OVX.instances) do
+			if instance and instance.Parent then
+				pcall(function()
+					instance:Destroy()
+				end)
+			end
+		end
+		OVX.instances = {}
+
+		-- give the pointer and the mouse behaviour back to the game
+		pcall(function()
+			UserInputService.MouseIconEnabled = true
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end)
+
+		if library and type(library.unload) == "function" then
+			pcall(function()
+				library:unload()
+			end)
+		end
+
+		-- let the modules know before their state is gone
+		OVX.emit("unloaded")
+
+		-- drop the event bus and the element registry, they hold on to
+		-- every instance and callback of the script
+		OVX.listeners = {}
+		OVX.elements = {}
+		OVX.tabs = {}
+		OVX.extraTabs = {}
+		OVX.sections = {}
+		OVX.elementByFlag = {}
+		OVX.tabByCfg = {}
+		OVX.commands = {}
+		OVX.actions = {}
+		OVX.keybinds = nil
+		OVX.preview = nil
+
+		-- the public handle in the executor goes away as well
+		local shared = type(getgenv) == "function" and getgenv() or _G
+		if shared.OverTonight == OVX then
+			shared.OverTonight = nil
+		end
+
+		return true
+	end
+
+	-- The unload takes everything with it, so it asks first.
+	function OVX.unloadWithConfirmation()
+		if OVX.unloaded then
+			return false
+		end
+
+		if type(OVX.confirm) == "function" then
+			OVX.confirm(
+				"unload OverTonight?",
+				"The menu, the status bar and the character preview are removed and the game is left exactly as it was.",
+				function()
+					OVX.unload()
+				end
+			)
+			return true
+		end
+
+		return OVX.unload()
 	end
 
 	------------------------------------------------------------------- focus

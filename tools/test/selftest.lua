@@ -748,6 +748,116 @@ attempt("destroy the preview", function()
 	OVX.preview.destroy()
 end)
 
+------------------------------------------------------------- the unload
+step("unload everything")
+
+local UserInputService = game:GetService("UserInputService")
+
+-- the menu entry and the palette entry have to exist
+local hasUnloadCommand = false
+for _, command in ipairs(OVX.commands or {}) do
+	if command.title == "unload everything" then
+		hasUnloadCommand = true
+	end
+end
+check(hasUnloadCommand, "the unload command is missing from the palette")
+
+-- open everything that has to disappear again
+attempt("open the preview", function()
+	OVX.preview.open()
+end)
+attempt("show the status bar", function()
+	OVX.setStatusBarVisible(true)
+end)
+attempt("show the hud", function()
+	OVX.setHudVisible(true)
+end)
+
+-- remember what has to be gone afterwards
+local trackedInstances = {}
+for _, instance in ipairs(OVX.instances or {}) do
+	trackedInstances[#trackedInstances + 1] = instance
+end
+local trackedConnections = {}
+for _, connection in ipairs(OVX.connections or {}) do
+	trackedConnections[#trackedConnections + 1] = connection
+end
+check(#trackedInstances > 0, "the script did not track a single instance")
+check(#trackedConnections > 0, "the script did not track a single connection")
+
+local libraryGui = library.gui
+
+-- the unload asks first
+attempt("ask for the unload", function()
+	local asked = OVX.unloadWithConfirmation()
+	check(asked == true, "the unload did not ask for a confirmation")
+	check(OVX.unloaded ~= true, "the script was unloaded without a confirmation")
+end)
+
+local dialog = library.gui:FindFirstChild("OVXConfirm")
+check(dialog ~= nil, "the confirmation dialog did not open")
+
+if dialog then
+	local confirmButton = nil
+	for _, child in ipairs(dialog:GetDescendants()) do
+		if child.ClassName == "TextButton" and child.Text == "confirm" then
+			confirmButton = child
+		end
+	end
+	check(confirmButton ~= nil, "the confirmation dialog has no confirm button")
+
+	if confirmButton then
+		attempt("confirm the unload", function()
+			confirmButton.MouseButton1Click:Fire()
+		end)
+	end
+end
+
+check(OVX.unloaded == true, "the script was not marked as unloaded")
+check(#OVX.connections == 0, "the connections were not released")
+check(#OVX.instances == 0, "the instance list was not cleared")
+check(OVX.elements == nil or #OVX.elements == 0, "the element registry is still filled")
+check(OVX.preview == nil, "the preview is still registered")
+
+local survivors = 0
+for _, instance in ipairs(trackedInstances) do
+	if instance._destroyed ~= true then
+		survivors = survivors + 1
+	end
+end
+check(survivors == 0, survivors .. " tracked instances survived the unload")
+
+local stillConnected = 0
+for _, connection in ipairs(trackedConnections) do
+	if connection.Connected then
+		stillConnected = stillConnected + 1
+	end
+end
+check(stillConnected == 0, stillConnected .. " connections survived the unload")
+
+check(libraryGui._destroyed == true, "the menu of the library was not destroyed")
+
+-- no OVX frame may be left anywhere in the game
+local leftovers = 0
+for _, instance in ipairs(mock.liveInstances()) do
+	local name = instance.Name or ""
+	if name:find("OVX") or name:find("OverTonight") then
+		leftovers = leftovers + 1
+	end
+end
+check(leftovers == 0, leftovers .. " OVX instances are still alive")
+
+-- the mouse has to belong to the game again
+check(UserInputService.MouseIconEnabled ~= false, "the mouse cursor was left hidden")
+check(
+	UserInputService.MouseBehavior ~= Enum.MouseBehavior.LockCurrentPosition,
+	"the mouse was left locked in place"
+)
+
+-- a second unload does nothing
+local secondUnload = OVX.unload()
+check(secondUnload == false, "the script was unloaded twice")
+
 ------------------------------------------------------------------- report
 print("")
 if failures == 0 then

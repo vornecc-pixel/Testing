@@ -195,7 +195,7 @@ return function(ctx)
 			return
 		end
 
-		instance.MouseEnter:Connect(function()
+		OVX.connect(instance.MouseEnter, function()
 			local token = tooltipToken + 1
 			tooltipToken = token
 			task.delay(OVX.settings.tooltip_delay, function()
@@ -205,7 +205,7 @@ return function(ctx)
 			end)
 		end)
 
-		instance.MouseLeave:Connect(function()
+		OVX.connect(instance.MouseLeave, function()
 			hideTooltip()
 		end)
 	end
@@ -229,12 +229,12 @@ return function(ctx)
 			return
 		end
 		pcall(function()
-			local sound = Instance.new("Sound")
+			local sound = OVX.track(Instance.new("Sound"))
 			sound.SoundId = id
 			sound.Volume = 0.35
 			sound.Parent = SoundService
 			sound:Play()
-			sound.Ended:Connect(function()
+			OVX.connect(sound.Ended, function()
 				sound:Destroy()
 			end)
 		end)
@@ -389,13 +389,13 @@ return function(ctx)
 			Parent = parent,
 		})
 
-		row.MouseEnter:Connect(function()
+		OVX.connect(row.MouseEnter, function()
 			OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(38, 38, 50) }, 0.12)
 		end)
-		row.MouseLeave:Connect(function()
+		OVX.connect(row.MouseLeave, function()
 			OVX.tween(row, { BackgroundColor3 = Color3.fromRGB(28, 28, 38) }, 0.12)
 		end)
-		row.MouseButton1Click:Connect(function()
+		OVX.connect(row.MouseButton1Click, function()
 			closeContextMenu()
 			callback()
 		end)
@@ -648,7 +648,7 @@ return function(ctx)
 		end
 
 		local function confirmButton(label, callback, order)
-			OVX.make("TextButton", {
+			local button = OVX.make("TextButton", {
 				BackgroundColor3 = Color3.fromRGB(38, 38, 50),
 				BorderSizePixel = 0,
 				FontFace = font(),
@@ -659,7 +659,9 @@ return function(ctx)
 				LayoutOrder = order,
 				ZIndex = 962,
 				Parent = panel,
-			}).MouseButton1Click:Connect(function()
+			})
+
+			OVX.connect(button.MouseButton1Click, function()
 				finish(callback)
 			end)
 		end
@@ -761,7 +763,7 @@ return function(ctx)
 	local fpsTimer = 0
 	local sessionStart = tick()
 
-	RunService.Heartbeat:Connect(function(delta)
+	OVX.connect(RunService.Heartbeat, function(delta)
 		frames = frames + 1
 		fpsTimer = fpsTimer + delta
 		if fpsTimer >= 0.5 then
@@ -800,7 +802,7 @@ return function(ctx)
 	end
 
 	task.spawn(function()
-		while true do
+		while OVX.running() do
 			task.wait(1)
 			if hud and hud.Visible then
 				OVX.updateSessionTimer()
@@ -866,7 +868,7 @@ return function(ctx)
 		return false
 	end
 
-	RunService.RenderStepped:Connect(function()
+	OVX.connect(RunService.RenderStepped, function()
 		if not OVX.settings.custom_cursor then
 			if cursor then
 				cursor.Visible = false
@@ -896,13 +898,13 @@ return function(ctx)
 		cursorCore.Size = UDim2.fromOffset(5 * scale, 5 * scale)
 	end)
 
-	UserInputService.InputBegan:Connect(function(input)
+	OVX.connect(UserInputService.InputBegan, function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			cursorDown = true
 		end
 	end)
 
-	UserInputService.InputEnded:Connect(function(input)
+	OVX.connect(UserInputService.InputEnded, function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			cursorDown = false
 		end
@@ -922,7 +924,7 @@ return function(ctx)
 		local instance = entry.instance
 		if instance and instance:IsA("GuiObject") then
 			instance.Active = true
-			instance.InputBegan:Connect(function(input)
+			OVX.connect(instance.InputBegan, function(input)
 				if input.UserInputType == Enum.UserInputType.MouseButton2 then
 					local screen = UserInputService:GetMouseLocation()
 					OVX.openContextMenu(entry, screen)

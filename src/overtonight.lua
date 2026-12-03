@@ -19,6 +19,18 @@ local NAME = "OverTonight - Private"
 --------------------------------------------------------------------- services
 local Players = game:GetService("Players")
 
+--------------------------------------------------------------------- shared
+-- The handle of the running script is kept in the executor's global
+-- environment. A second run unloads the first one, and the user can also
+-- call `getgenv().OverTonight.unload()` by hand.
+local shared = type(getgenv) == "function" and getgenv() or _G
+
+if shared.OverTonight and type(shared.OverTonight.unload) == "function" then
+	pcall(function()
+		shared.OverTonight.unload()
+	end)
+end
+
 ------------------------------------------------------------------ ui library
 local LIB_URLS = {
 	"https://raw.githubusercontent.com/vornecc-pixel/Testing/arena/d1ab5f7d-testing/library.lua",
@@ -106,7 +118,7 @@ do
 	if not window.logo_label then
 		local frame = window.frame or (library.main_frame and library.main_frame[#library.main_frame])
 		if frame then
-			local logo = Instance.new("ImageLabel")
+			local logo = OVX.track(Instance.new("ImageLabel"))
 			logo.Name = "OverTonightLogo"
 			logo.ImageTransparency = 0
 			logo.BackgroundTransparency = 1
@@ -396,6 +408,13 @@ do
 		end,
 	})
 	actions:button({
+		name = "unload everything",
+		tooltip = "Removes the menu, the status bar and the character preview from the game.",
+		callback = function()
+			OVX.unloadWithConfirmation()
+		end,
+	})
+	actions:button({
 		name = "save profile",
 		callback = function()
 			OVX.saveProfile()
@@ -606,15 +625,19 @@ do
 		end,
 	})
 	about:button({
-		name = "reload the menu",
+		name = "unload everything",
+		tooltip = "Removes the menu, the status bar and the character preview from the game.",
 		callback = function()
-			OVX.notify("info", "reload", "run the script again in your executor")
+			OVX.unloadWithConfirmation()
 		end,
 	})
 end
 
 --------------------------------------------------------------------- finish
 library:config_list_update()
+
+-- the handle is public, so the script can be unloaded from the console
+shared.OverTonight = OVX
 
 return {
 	library = library,

@@ -234,18 +234,18 @@ return function(ctx)
 			Parent = button,
 		})
 
-		button.MouseEnter:Connect(function()
+		OVX.connect(button.MouseEnter, function()
 			OVX.tween(button, { BackgroundColor3 = Color3.fromRGB(30, 30, 42) }, 0.15)
 			OVX.tween(label, { TextColor3 = OVX.colors.text }, 0.15)
 			OVX.setSidebarTooltip(tab.name)
 		end)
 
-		button.MouseLeave:Connect(function()
+		OVX.connect(button.MouseLeave, function()
 			OVX.tween(button, { BackgroundColor3 = Color3.fromRGB(20, 20, 28) }, 0.15)
 			OVX.tween(label, { TextColor3 = OVX.colors.muted }, 0.15)
 		end)
 
-		button.MouseButton1Click:Connect(function()
+		OVX.connect(button.MouseButton1Click, function()
 			if dragging and dragging.moved then
 				-- the pointer was used to reorder the rail, not to switch tabs
 				return
@@ -253,7 +253,7 @@ return function(ctx)
 			OVX.openTab(tab)
 		end)
 
-		button.MouseButton1Down:Connect(function()
+		OVX.connect(button.MouseButton1Down, function()
 			OVX.startSidebarDrag(tab, button)
 		end)
 
@@ -374,7 +374,7 @@ return function(ctx)
 		end
 	end
 
-	RunService.RenderStepped:Connect(function()
+	OVX.connect(RunService.RenderStepped, function()
 		if not dragging or not sidebar then
 			return
 		end
@@ -421,7 +421,7 @@ return function(ctx)
 		moveIndicator(dragging.button)
 	end)
 
-	UserInputService.InputEnded:Connect(function(input)
+	OVX.connect(UserInputService.InputEnded, function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 and dragging then
 			dragging = nil
 		end
@@ -503,22 +503,22 @@ return function(ctx)
 
 		sectionCfg.__ovxChevron = chevron
 
-		header.InputBegan:Connect(function(input)
+		OVX.connect(header.InputBegan, function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				toggleSection(sectionCfg)
 			end
 		end)
 
-		header.MouseEnter:Connect(function()
+		OVX.connect(header.MouseEnter, function()
 			OVX.tween(chevron, { TextColor3 = OVX.colors.text }, 0.15)
 		end)
-		header.MouseLeave:Connect(function()
+		OVX.connect(header.MouseLeave, function()
 			OVX.tween(chevron, { TextColor3 = OVX.colors.muted }, 0.15)
 		end)
 	end)
 
 	---------------------------------------------------------- keyboard hooks
-	UserInputService.InputBegan:Connect(function(input, processed)
+	OVX.connect(UserInputService.InputBegan, function(input, processed)
 		if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then
 			return
 		end
