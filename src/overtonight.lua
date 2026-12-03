@@ -95,27 +95,44 @@ end
 --------------------------------------------------------------------- window
 local window = library:window({
 	name = NAME,
-	size = UDim2.fromOffset(500, 650),
+	size = UDim2.fromOffset(500, 600),
 	logo = LOGO_IMAGE,
 	watermark = NAME,
 })
 
--- Fallback for the unpatched library: drop the logo into the title bar ourselves.
+-- Fallback for the unpatched library: drop the logo into the header band
+-- ourselves. The patched library already does this.
 do
 	if not window.logo_label then
-		local frame = library.main_frame and library.main_frame[1]
+		local frame = window.frame or (library.main_frame and library.main_frame[#library.main_frame])
 		if frame then
 			local logo = Instance.new("ImageLabel")
 			logo.Name = "OverTonightLogo"
-			logo.Image = LOGO_IMAGE
 			logo.ImageTransparency = 0
 			logo.BackgroundTransparency = 1
 			logo.BorderSizePixel = 0
-			logo.Position = UDim2.new(0, 14, 0, 6)
-			logo.Size = UDim2.new(0, 112, 0, 28)
+			logo.Position = UDim2.new(0, 14, 0, 4)
+			logo.Size = UDim2.new(0, 72, 0, 24)
 			logo.ScaleType = Enum.ScaleType.Fit
 			logo.ZIndex = 4
 			logo.Parent = frame
+
+			-- the Content API is the reliable way to show an embedded image
+			local content = rawget(_G, "Content")
+			local base64 = LOGO_IMAGE:match("base64,(.+)$")
+			local shown = false
+			if content and base64 and type(content.fromBase64) == "function" then
+				local ok, decoded = pcall(content.fromBase64, base64)
+				if ok and decoded then
+					shown = pcall(function()
+						logo.ImageContent = decoded
+					end)
+				end
+			end
+			if not shown then
+				logo.Image = LOGO_IMAGE
+			end
+
 			window.logo_label = logo
 		end
 	end
@@ -136,6 +153,8 @@ local ovxContext = {
 	library = library,
 	window = window,
 	flags = flags,
+	logo = LOGO_IMAGE,
+	title = NAME,
 	ovx = {},
 	modules = {},
 }
@@ -171,7 +190,6 @@ end
 local combat = window:tab({ name = "combat" })
 local visuals = window:tab({ name = "visuals" })
 local misc = window:tab({ name = "misc" })
-local preview = window:tab({ name = "preview" })
 local config = window:tab({ name = "config" })
 
 combat.open_tab()
@@ -237,6 +255,32 @@ do
 		tooltip = "Shrinks the navigation rail to icons only.",
 		callback = function(value)
 			OVX.collapseSidebar(value)
+		end,
+	})
+	interface:toggle({
+		name = "player list",
+		flag = "ovx_player_list",
+		default = false,
+		tooltip = "Shows the floating list of players next to the menu.",
+		callback = function(value)
+			OVX.settings.player_list = value
+			OVX.save()
+			if window.toggle_playerlist then
+				window.toggle_playerlist(value)
+			end
+		end,
+	})
+	interface:toggle({
+		name = "floating keybind list",
+		flag = "ovx_keybind_list",
+		default = false,
+		tooltip = "Shows the floating list of keybinds in the corner of the screen.",
+		callback = function(value)
+			OVX.settings.keybind_list = value
+			OVX.save()
+			if window.toggle_list then
+				window.toggle_list(value)
+			end
 		end,
 	})
 	interface:toggle({
@@ -441,9 +485,14 @@ do
 		flag = "ovx_bind_menu",
 		keybind_name = "Toggle menu",
 		mode = "toggle",
-		default = Enum.KeyCode.LeftControl,
-		tooltip = "Shows or hides the whole window.",
+		-- Insert does not fight with the ctrl shortcuts of the palette,
+		-- the search and the sidebar
+		default = Enum.KeyCode.Insert,
+		tooltip = "Shows or hides the whole window. The status bar keeps working while it is hidden.",
 		callback = function(active)
+			-- the callback is the only thing that has to change the window,
+			-- the status bar keeps working while the menu is hidden
+			OVX.setMenuVisible(active and true or false)
 			OVX.setHudStatus(active and "menu visible" or "menu hidden")
 		end,
 	})
@@ -521,6 +570,31 @@ do
 	local recent = misc:section({ name = "recently used", side = "left" })
 	OVX.mountDynamicList(recent, OVX.recentEntries, "nothing used yet")
 
+	local tools = misc:section({ name = "tools", side = "right" })
+	tools:button({
+		name = "character preview",
+		tooltip = "Opens the character inspector in its own window.",
+		callback = function()
+			if OVX.preview then
+				OVX.preview.open()
+			end
+		end,
+	})
+	tools:button({
+		name = "toggle status bar",
+		tooltip = "Shows or hides the watermark with the fps, ping, place and user.",
+		callback = function()
+			OVX.toggleStatusBar()
+		end,
+	})
+	tools:button({
+		name = "hide the menu",
+		tooltip = "Hides the window. The status bar brings it back.",
+		callback = function()
+			OVX.setMenuVisible(false)
+		end,
+	})
+
 	local about = misc:section({ name = "about", side = "right" })
 	about:button({
 		name = "copy the discord invite",
@@ -537,147 +611,6 @@ do
 			OVX.notify("info", "reload", "run the script again in your executor")
 		end,
 	})
-end
-
----------------------------------------------------------------- 3D preview
-do
-	if OVX.preview then
-		OVX.preview.mount(preview)
-
-		local controls = preview:section({ name = "character preview", side = "right" })
-
-		local function playerItems()
-			local items = { "self" }
-			for _, player in ipairs(Players:GetPlayers()) do
-				if player ~= Players.LocalPlayer then
-					table.insert(items, player.Name)
-				end
-			end
-			return items
-		end
-
-		local target = controls:dropdown({
-			name = "preview target",
-			flag = "ovx_preview_target",
-			items = playerItems(),
-			default = "self",
-			tooltip = "Whose character is shown in the viewport.",
-			callback = function(value)
-				OVX.preview.setTarget(value)
-			end,
-		})
-
-		controls:button({
-			name = "refresh targets",
-			callback = function()
-				local items = playerItems()
-				if target and target.refresh_options then
-					target:refresh_options(items)
-					target.set(items[1])
-				end
-				OVX.notify("info", "targets refreshed", #items .. " characters available")
-			end,
-		})
-		controls:toggle({
-			name = "auto rotate",
-			flag = "ovx_preview_spin",
-			default = true,
-			tooltip = "Slowly turns the character like a turntable.",
-			callback = function(value)
-				OVX.preview.setSpin(value)
-			end,
-		})
-		controls:toggle({
-			name = "pause rotation",
-			flag = "ovx_preview_pause",
-			default = false,
-			tooltip = "Stops the automatic rotation without losing the current angle.",
-			callback = function(value)
-				OVX.preview.setPaused(value)
-			end,
-		})
-		controls:toggle({
-			name = "idle animation",
-			flag = "ovx_preview_animate",
-			default = true,
-			tooltip = "Adds a subtle idle sway so the model never looks frozen.",
-			callback = function(value)
-				OVX.preview.setAnimate(value)
-			end,
-		})
-		controls:toggle({
-			name = "show platform",
-			flag = "ovx_preview_platform",
-			default = true,
-			tooltip = "Shows the rotating stage under the character.",
-			callback = function(value)
-				OVX.preview.setPlatform(value)
-			end,
-		})
-		controls:slider({
-			name = "camera distance",
-			flag = "ovx_preview_distance",
-			default = 70,
-			min = 15,
-			max = 200,
-			interval = 1,
-			suffix = "%",
-			tooltip = "How far the camera sits from the character. The mouse wheel also works.",
-			callback = function(value)
-				OVX.preview.setDistance(value / 10)
-			end,
-		})
-		controls:slider({
-			name = "camera height",
-			flag = "ovx_preview_height",
-			default = 0,
-			min = -40,
-			max = 60,
-			interval = 1,
-			tooltip = "Moves the camera up or down relative to the stage.",
-			callback = function(value)
-				OVX.preview.setHeight(value / 10)
-			end,
-		})
-		controls:slider({
-			name = "camera pitch",
-			flag = "ovx_preview_pitch",
-			default = -8,
-			min = -60,
-			max = 40,
-			interval = 1,
-			suffix = "°",
-			tooltip = "Tilts the camera. Dragging the model vertically does the same.",
-			callback = function(value)
-				OVX.preview.setPitch(value)
-			end,
-		})
-		controls:slider({
-			name = "rotation speed",
-			flag = "ovx_preview_spin_speed",
-			default = 28,
-			min = 0,
-			max = 120,
-			interval = 1,
-			suffix = "°/s",
-			tooltip = "How quickly the turntable spins.",
-			callback = function(value)
-				OVX.preview.setSpinSpeed(value)
-			end,
-		})
-		controls:button({
-			name = "reset camera",
-			callback = function()
-				OVX.preview.resetCamera()
-			end,
-		})
-		controls:button({
-			name = "refresh character",
-			callback = function()
-				OVX.preview.refresh()
-			end,
-		})
-	end
 end
 
 --------------------------------------------------------------------- finish

@@ -61,6 +61,8 @@ return function(ctx)
 		last_tab = "combat",
 		side_button_4 = "previous tab",
 		side_button_5 = "next tab",
+		player_list = false,
+		keybind_list = false,
 	}
 
 	OVX.data = {
@@ -197,6 +199,9 @@ return function(ctx)
 	---------------------------------------------------------------- registry
 	OVX.elements = {}
 	OVX.tabs = {}
+	-- Tabs that live in their own window. They are not part of the
+	-- navigation of the menu, but the settings they hold are searchable.
+	OVX.extraTabs = {}
 	OVX.sections = {}
 	OVX.elementByFlag = {}
 	OVX.tabByCfg = {}
@@ -417,9 +422,14 @@ return function(ctx)
 			OVX.emit("tab:opened", cfg)
 		end
 
-		OVX.tabs[#OVX.tabs + 1] = cfg
-		OVX.tabByCfg[cfg] = cfg.name
-		OVX.emit("tab:added", cfg)
+		if OVX.suppressTabRegistration then
+			OVX.extraTabs[#OVX.extraTabs + 1] = cfg
+			OVX.tabByCfg[cfg] = cfg.name
+		else
+			OVX.tabs[#OVX.tabs + 1] = cfg
+			OVX.tabByCfg[cfg] = cfg.name
+			OVX.emit("tab:added", cfg)
+		end
 		return cfg
 	end
 
@@ -441,13 +451,24 @@ return function(ctx)
 				return tab
 			end
 		end
+		for _, tab in ipairs(OVX.extraTabs) do
+			if tab.name == entry.tab then
+				return tab
+			end
+		end
 		return nil
 	end
 
 	function OVX.focus(entry, flash)
 		local tab = OVX.tabOfEntry(entry)
-		if tab and tab.open_tab then
-			tab.open_tab()
+		if tab then
+			-- a tab in its own window has to be opened first
+			if type(tab.open_window) == "function" then
+				tab.open_window()
+			end
+			if tab.open_tab then
+				tab.open_tab()
+			end
 		end
 
 		local instance = entry.instance

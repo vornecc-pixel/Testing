@@ -34,6 +34,7 @@ MODULE_ORDER = [
     "ui",
     "tools",
     "nav",
+    "statusbar",
     "configmgr",
     "keybinds",
     "motion",

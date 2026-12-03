@@ -53,6 +53,8 @@ local ctx = {
 	library = library,
 	window = window,
 	flags = flags,
+	logo = "data:image/png;base64,QUFB",
+	title = "OverTonight - Private",
 	ovx = {},
 	modules = {},
 }
@@ -64,7 +66,7 @@ end
 
 print("\x1b[1mOVX self test\x1b[0m")
 
-for _, name in ipairs({ "core", "ui", "tools", "nav", "configmgr", "keybinds", "motion", "preview3d" }) do
+for _, name in ipairs({ "core", "ui", "tools", "nav", "statusbar", "configmgr", "keybinds", "motion", "preview3d" }) do
 	assert(ctx.modules[name], "missing module " .. name)
 end
 
@@ -94,10 +96,9 @@ check(#OVX.elements == 0, "no elements should exist yet")
 local combat = window:tab({ name = "combat" })
 local visuals = window:tab({ name = "visuals" })
 local misc = window:tab({ name = "misc" })
-local preview = window:tab({ name = "preview" })
 local config = window:tab({ name = "config" })
 
-check(#OVX.tabs == 5, "expected 5 tabs, got " .. tostring(#OVX.tabs))
+check(#OVX.tabs == 4, "expected 4 tabs, got " .. tostring(#OVX.tabs))
 
 combat.open_tab()
 
@@ -226,6 +227,17 @@ local toggleBind = binds:keybind({
 		OVX.setHudStatus("bind " .. tostring(active))
 	end,
 })
+-- the same binding the real menu uses, it has to show and hide the window
+local menuBind = binds:keybind({
+	name = "toggle menu",
+	flag = "ovx_bind_menu",
+	keybind_name = "Toggle menu",
+	mode = "toggle",
+	default = Enum.KeyCode.Insert,
+	callback = function(active)
+		OVX.setMenuVisible(active and true or false)
+	end,
+})
 OVX.mountKeybindEditor(binds)
 
 local favourites = visuals:section({ name = "favourites", side = "left" })
@@ -233,9 +245,6 @@ OVX.mountDynamicList(favourites, OVX.favouriteEntries, "no favourites yet")
 
 local recent = misc:section({ name = "recently used", side = "left" })
 OVX.mountDynamicList(recent, OVX.recentEntries, "nothing used yet")
-
-local controls = preview:section({ name = "character preview", side = "right" })
-OVX.preview.mount(preview)
 
 check(#OVX.elements > 0, "no elements registered")
 check(OVX.elementByFlag["ovx_ui_scale"] ~= nil, "slider was not registered")
@@ -293,6 +302,117 @@ check(OVX.hudVisible == true, "hud did not turn on")
 attempt("hide the hud", function()
 	hudToggle.set(false)
 end)
+
+-------------------------------------------------------------- status bar
+local bar = library.gui:FindFirstChild("OVXStatusBar")
+check(bar ~= nil, "the status bar was not created")
+check(bar ~= nil and bar.Visible == true, "the status bar is not visible")
+
+if bar then
+	local logo = bar:FindFirstChild("Logo")
+	local title = bar:FindFirstChild("Title")
+	local stats = bar:FindFirstChild("Stats")
+	local toggle = bar:FindFirstChild("MenuToggle")
+
+	check(logo ~= nil, "the status bar has no logo")
+	check(logo ~= nil and logo.Image ~= nil and logo.Image ~= "", "the logo has no image")
+	check(title ~= nil and title.Text == "OverTonight - Private", "the status bar has no title")
+	check(stats ~= nil, "the status bar has no stats")
+
+	if stats then
+		check(stats.Text:find("fps") ~= nil, "the status bar does not show the fps")
+		check(stats.Text:find("ping") ~= nil, "the status bar does not show the ping")
+		check(stats.Text:find("place") ~= nil, "the status bar does not show the place id")
+		check(stats.Text:find("user") ~= nil, "the status bar does not show the user")
+		check(stats.Text:find("123456789") ~= nil, "the status bar does not show the place id")
+		check(stats.Text:find("Tester") ~= nil, "the status bar does not show the user name")
+	end
+
+	check(toggle ~= nil, "the status bar has no menu button")
+
+	-- the title and the stats must not sit on top of each other
+	if title and stats then
+		check(title.Position.Y.Offset + title.Size.Y.Offset <= stats.Position.Y.Offset,
+			"the status bar title overlaps the stats")
+		check(title.Position.X.Offset == stats.Position.X.Offset,
+			"the status bar title is not aligned with the stats")
+	end
+
+	-- the labels have to end before the menu button starts
+	if title and toggle then
+		check(-title.Size.X.Offset > -toggle.Position.X.Offset,
+			"the status bar labels overlap the menu button")
+	end
+
+	check(bar.Size.X.Offset >= 220, "the status bar is too narrow for its text")
+end
+
+-- the floating watermark of the library is replaced by the status bar
+check(window.watermark_holder == nil or window.watermark_holder.Visible == false,
+	"the old watermark is still visible")
+
+-------------------------------------------------------------- menu toggle
+check(OVX.menuIsVisible() == true, "the menu should start visible")
+
+attempt("hide the menu", function()
+	OVX.setMenuVisible(false)
+end)
+check(OVX.menuIsVisible() == false, "the menu did not hide")
+check(window.frame ~= nil and window.frame.Visible == false, "the window is still visible")
+
+attempt("toggle the menu", function()
+	OVX.toggleMenu()
+end)
+check(OVX.menuIsVisible() == true, "the menu did not come back")
+check(window.frame ~= nil and window.frame.Visible == true, "the window did not come back")
+
+attempt("toggle the menu again", function()
+	OVX.toggleMenu()
+end)
+check(OVX.menuIsVisible() == false, "the menu did not hide again")
+OVX.setMenuVisible(true)
+
+-- the keybind of the menu has to change the window as well
+local menuBind = OVX.elementByFlag["ovx_bind_menu"]
+check(menuBind ~= nil, "the menu keybind was not registered")
+
+if menuBind then
+	local cfg = menuBind.cfg
+	attempt("press the menu keybind", function()
+		cfg.set(true)
+	end)
+	check(window.frame ~= nil and window.frame.Visible == true, "the keybind did not show the window")
+	attempt("press the menu keybind again", function()
+		cfg.set(false)
+	end)
+	check(window.frame ~= nil and window.frame.Visible == false, "the keybind did not hide the window")
+	OVX.setMenuVisible(true)
+end
+
+------------------------------------------------------------ the preview
+check(type(OVX.preview) == "table", "the preview module is missing")
+check(type(OVX.preview.open) == "function", "the preview cannot be opened")
+
+attempt("open the preview", function()
+	OVX.preview.open()
+end)
+check(OVX.preview.isOpen() == true, "the preview window did not open")
+
+local previewWindow = OVX.preview.window()
+check(previewWindow ~= nil, "the preview has no window")
+check(previewWindow ~= nil and previewWindow.frame ~= nil, "the preview window has no frame")
+check(previewWindow ~= nil and previewWindow.frame ~= window.frame,
+	"the preview still lives inside the main menu")
+check(#OVX.extraTabs == 1, "the preview tab is not registered as an extra tab")
+
+for _, tab in ipairs(OVX.tabs) do
+	check(tab.name ~= "preview", "the preview is still a tab of the main menu")
+end
+
+attempt("close the preview", function()
+	OVX.preview.close()
+end)
+check(OVX.preview.isOpen() == false, "the preview window did not close")
 
 -------------------------------------------------------------- undo / redo
 attempt("undo a change", function()

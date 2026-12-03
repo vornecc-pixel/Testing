@@ -33,11 +33,29 @@ preview, accessibility options and a settings store.
 | `ui.lua` | notifications, tooltips, context menus, confirmation dialog, HUD |
 | `tools.lua` | command palette, search overlay, history, favourites, pinned settings |
 | `nav.lua` | navigation rail, tab switching, collapsible sections, indicator |
+| `statusbar.lua` | the watermark: logo, fps, ping, place id, user, menu button |
 | `configmgr.lua` | profiles (save / load / rename / delete), autosave, dirty tracking |
 | `keybinds.lua` | keybind capture and the rebinding editor |
 | `motion.lua` | reduced motion and tween handling |
-| `preview3d.lua` | 3D character preview: viewport, turntable, camera, respawn handling |
+| `preview3d.lua` | 3D character preview in its own window: viewport, turntable, camera |
 | `init.lua` | boots the modules in order and wires them together |
+
+## The visible interface
+
+* **Status bar (the watermark).** Top left, draggable. It carries the
+  OverTonight logo, the product name and the live `fps`, `ping`, `place id`
+  and `user name`. Every line is measured before it is drawn, so the labels
+  can never overlap, and the bar is the way back to the menu when the window
+  was closed. The `HIDE` / `SHOW` button on the right toggles the menu.
+* **Window header.** The logo and the title live in a 30px header band below
+  the accent line, with a close button on the right. The stock library drew
+  the title through the accent line, that is fixed.
+* **Character preview.** Its own window (620×540) next to the menu, opened
+  from the misc tab, the command palette or the `open character preview`
+  action. It is not a tab of the main menu any more and it stops rendering
+  while it is closed.
+* **Menu toggle.** The `toggle menu` binding (`Insert` by default) shows and
+  hides the whole window, the status bar keeps working while it is hidden.
 
 ## Build
 

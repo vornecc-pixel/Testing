@@ -39,11 +39,21 @@
     position:relative;
   }
   .titlebar{
-    height:40px; display:flex; align-items:center; justify-content:center;
+    height:32px; display:flex; align-items:center; justify-content:flex-start;
     border-bottom:1px solid #1c1c24; position:relative; flex:none;
   }
-  .titlebar .t{ font-size:12px; letter-spacing:.6px; color:#8d8d9c; position:absolute; left:50%; transform:translateX(-50%); }
-  .titlebar .logo{ position:absolute; left:14px; top:6px; height:28px; width:112px; object-fit:contain; }
+  .titlebar .t{ font-size:12px; letter-spacing:.6px; color:#8d8d9c; margin-left:10px; }
+  .titlebar .logo{ position:absolute; left:14px; top:4px; height:24px; width:72px; object-fit:contain; }
+  .titlebar .close{
+    position:absolute; right:8px; top:6px; width:20px; height:20px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .titlebar .close::before, .titlebar .close::after{
+    content:""; position:absolute; width:12px; height:2px; background:#9696a4;
+  }
+  .titlebar .close::before{ transform:rotate(45deg); }
+  .titlebar .close::after{ transform:rotate(-45deg); }
+  .titlebar .close:hover::before, .titlebar .close:hover::after{ background:#ebebf5; }
   .tabs{ display:flex; height:30px; border-bottom:1px solid #1c1c24; flex:none; }
   .tab{
     flex:1; display:flex; align-items:center; justify-content:center;
@@ -124,11 +134,22 @@
 
   /* ---------- chrome outside window ---------- */
   .wm{
-    position:fixed; left:26px; top:26px; display:flex; align-items:center; gap:8px;
-    background:#28282f; border:1px solid #1a1a20; padding:7px 12px;
+    position:fixed; left:16px; top:16px; display:flex; align-items:center; gap:10px;
+    background:#121218; border:1px solid #262632; padding:0 12px 0 0; height:46px;
   }
-  .wm .bar{ width:26px; height:2px; background:var(--accent); box-shadow:0 0 8px rgba(100,100,255,.8); }
-  .wm span{ font-size:11px; color:#8d8d9c; letter-spacing:.5px;}
+  .wm::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
+    background:var(--accent); box-shadow:0 0 8px rgba(100,100,255,.8);
+  }
+  .wm .logo{ width:48px; height:16px; object-fit:contain; margin-left:12px; }
+  .wm .lines{ display:flex; flex-direction:column; gap:2px; }
+  .wm .lines .name{ font-size:12px; color:var(--text); letter-spacing:.4px; }
+  .wm .lines .stats{ font-size:10px; color:#696978; }
+  .wm .toggle{
+    margin-left:14px; background:#1a1a22; color:var(--text); font-size:9px;
+    letter-spacing:.8px; padding:4px 12px; cursor:pointer; user-select:none;
+  }
+  .wm .toggle:hover{ background:#26262f; color:#f5f5ff; }
   .notif{ position:fixed; right:26px; top:26px; display:flex; flex-direction:column; gap:6px; align-items:flex-end;}
   .notif div{ background:#22222b; border:1px solid #33333d; border-left:2px solid var(--accent); padding:7px 12px; font-size:11px; color:#c4c4cf;}
   .kblist{ position:fixed; right:26px; bottom:26px; background:#1b1b22; border:1px solid #2c2c35; padding:8px 12px; min-width:170px;}
@@ -139,7 +160,14 @@
 </head>
 <body>
 
-<div class="wm"><div class="bar"></div><span id="wmtext">vaderpaste | private</span></div>
+<div class="wm">
+  <img class="logo" src="logo.png" alt="OverTonight" />
+  <div class="lines">
+    <div class="name">OverTonight - Private</div>
+    <div class="stats" id="wmstats">60 fps &nbsp;&middot;&nbsp; 24 ms ping &nbsp;&middot;&nbsp; place 1234567 &nbsp;&middot;&nbsp; user Tester</div>
+  </div>
+  <div class="toggle">HIDE</div>
+</div>
 <div class="notif">
   <div>silent aim enabled</div>
   <div>config saved</div>
@@ -157,6 +185,7 @@
     <div class="titlebar">
       <img class="logo" src="logo.png" alt="OverTonight" />
       <div class="t">OverTonight - Private</div>
+      <div class="close" title="close"></div>
     </div>
     <div class="tabs" id="tabs"></div>
     <div class="columns">
@@ -554,12 +583,16 @@ Object.keys(MENU).forEach((name,i)=>{
 
 renderTab('COMBAT');
 
-/* watermark animation */
+/* the status bar shows live numbers */
 (function(){
-  const t = 'OverTonight - Private';
-  const el2 = document.getElementById('wmtext');
-  let i=0;
-  setInterval(()=>{ el2.textContent = t.slice(0, (i=(i+1)%(t.length+1))); }, 90);
+  const el2 = document.getElementById('wmstats');
+  let fps = 60, ping = 24;
+  setInterval(()=>{
+    fps = 58 + Math.floor(Math.random()*5);
+    ping = 18 + Math.floor(Math.random()*14);
+    el2.innerHTML = fps + ' fps &nbsp;&middot;&nbsp; ' + ping + ' ms ping'
+      + ' &nbsp;&middot;&nbsp; place 1234567 &nbsp;&middot;&nbsp; user Tester';
+  }, 900);
 })();
 </script>
 </body>

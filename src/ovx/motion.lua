@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 return function(ctx)
 	local library = ctx.library
+	local window = ctx.window
 	local OVX = ctx.ovx
 
 	local wrapper
@@ -19,7 +20,15 @@ return function(ctx)
 	local compactApplied = false
 
 	local function windowFrame()
-		return library.main_frame and library.main_frame[1]
+		-- the library publishes the frame of the window, `library.main_frame`
+		-- holds the player list first
+		if window and window.frame then
+			return window.frame
+		end
+		if library.main_frame then
+			return library.main_frame[#library.main_frame]
+		end
+		return nil
 	end
 
 	------------------------------------------------------------------ scaling

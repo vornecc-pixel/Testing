@@ -8,6 +8,11 @@
 	Supports R6 and R15, clothing, accessories and body parts, automatic
 	rotation, drag-to-rotate, wheel zoom, and camera framing that never crops
 	the model. Rebuilds itself when the character respawns.
+
+	The preview lives in its own window, not in a tab of the main menu: it
+	is opened with the command palette, the button in the misc tab or the
+	quick action in the status bar. The window is only built the first time
+	it is opened and it stops rendering while it is closed.
 ]]
 
 local Players = game:GetService("Players")
@@ -17,6 +22,7 @@ local TweenService = game:GetService("TweenService")
 
 return function(ctx)
 	local library = ctx.library
+	local window = ctx.window
 	local OVX = ctx.ovx
 	local LocalPlayer = Players.LocalPlayer
 
@@ -444,24 +450,302 @@ return function(ctx)
 		end)
 	end
 
+	------------------------------------------------------------- the window
+	local previewWindow
+	local previewTab
+	local controlsSection
+	local built = false
+
+	-- The library publishes the parts of a window, the frame is the window
+	-- itself.
+	local function windowFrame()
+		if previewWindow and previewWindow.frame then
+			return previewWindow.frame
+		end
+		return nil
+	end
+
+	local function placeWindow()
+		local frame = windowFrame()
+		if not frame then
+			return
+		end
+
+		local screen = nil
+		pcall(function()
+			local workspaceService = game:GetService("Workspace")
+			if workspaceService and workspaceService.CurrentCamera then
+				screen = workspaceService.CurrentCamera.ViewportSize
+			end
+		end)
+
+		if not screen then
+			return
+		end
+
+		local size = frame.Size
+		local x = nil
+		local y = nil
+
+		-- next to the menu when there is room for it, centred otherwise
+		local mainFrame = window and window.frame
+		if mainFrame and mainFrame.AbsoluteSize and mainFrame.AbsoluteSize.X > 0 then
+			local right = mainFrame.AbsolutePosition.X + mainFrame.AbsoluteSize.X + 12
+			if right + size.X.Offset <= screen.X - 8 then
+				x = right
+				y = mainFrame.AbsolutePosition.Y
+			end
+		end
+
+		if not x then
+			x = (screen.X - size.X.Offset) / 2
+			y = (screen.Y - size.Y.Offset) / 2
+		end
+
+		-- the window is never pushed off the screen
+		x = math.max(8, math.min(x, math.max(8, screen.X - size.X.Offset - 8)))
+		y = math.max(8, math.min(y, math.max(8, screen.Y - size.Y.Offset - 8)))
+
+		frame.Position = UDim2.fromOffset(x, y)
+	end
+
+	-- The controls of the preview. They live in the preview window, so the
+	-- main menu stays free of them.
+	local function buildControls()
+		if controlsSection or not previewTab then
+			return
+		end
+
+		controlsSection = previewTab:section({ name = "character", side = "right" })
+
+		local function playerItems()
+			local items = { "self" }
+			for _, player in ipairs(Players:GetPlayers()) do
+				if player ~= LocalPlayer then
+					table.insert(items, player.Name)
+				end
+			end
+			return items
+		end
+
+		local target = controlsSection:dropdown({
+			name = "preview target",
+			flag = "ovx_preview_target",
+			items = playerItems(),
+			default = "self",
+			tooltip = "Whose character is shown in the viewport.",
+			callback = function(value)
+				OVX.preview.setTarget(value)
+			end,
+		})
+
+		controlsSection:button({
+			name = "refresh targets",
+			callback = function()
+				local items = playerItems()
+				if target and target.refresh_options then
+					target:refresh_options(items)
+					target.set(items[1])
+				end
+				OVX.notify("info", "targets refreshed", #items .. " characters available")
+			end,
+		})
+
+		controlsSection:toggle({
+			name = "auto rotate",
+			flag = "ovx_preview_spin",
+			default = true,
+			tooltip = "Slowly turns the character like a turntable.",
+			callback = function(value)
+				OVX.preview.setSpin(value)
+			end,
+		})
+
+		controlsSection:toggle({
+			name = "pause rotation",
+			flag = "ovx_preview_pause",
+			default = false,
+			tooltip = "Stops the automatic rotation without losing the current angle.",
+			callback = function(value)
+				OVX.preview.setPaused(value)
+			end,
+		})
+
+		controlsSection:toggle({
+			name = "idle animation",
+			flag = "ovx_preview_animate",
+			default = true,
+			tooltip = "Adds a subtle idle sway so the model never looks frozen.",
+			callback = function(value)
+				OVX.preview.setAnimate(value)
+			end,
+		})
+
+		controlsSection:toggle({
+			name = "show platform",
+			flag = "ovx_preview_platform",
+			default = true,
+			tooltip = "Shows the rotating stage under the character.",
+			callback = function(value)
+				OVX.preview.setPlatform(value)
+			end,
+		})
+
+		controlsSection:slider({
+			name = "camera distance",
+			flag = "ovx_preview_distance",
+			default = 70,
+			min = 15,
+			max = 200,
+			interval = 1,
+			suffix = "%",
+			tooltip = "How far the camera sits from the character. The mouse wheel also works.",
+			callback = function(value)
+				OVX.preview.setDistance(value / 10)
+			end,
+		})
+
+		controlsSection:slider({
+			name = "camera height",
+			flag = "ovx_preview_height",
+			default = 0,
+			min = -40,
+			max = 60,
+			interval = 1,
+			tooltip = "Moves the camera up or down relative to the stage.",
+			callback = function(value)
+				OVX.preview.setHeight(value / 10)
+			end,
+		})
+
+		controlsSection:slider({
+			name = "camera pitch",
+			flag = "ovx_preview_pitch",
+			default = -8,
+			min = -60,
+			max = 40,
+			interval = 1,
+			suffix = "\u{00B0}",
+			tooltip = "Tilts the camera. Dragging the model vertically does the same.",
+			callback = function(value)
+				OVX.preview.setPitch(value)
+			end,
+		})
+
+		controlsSection:slider({
+			name = "rotation speed",
+			flag = "ovx_preview_spin_speed",
+			default = 28,
+			min = 0,
+			max = 120,
+			interval = 1,
+			suffix = "\u{00B0}/s",
+			tooltip = "How quickly the turntable spins.",
+			callback = function(value)
+				OVX.preview.setSpinSpeed(value)
+			end,
+		})
+
+		controlsSection:button({
+			name = "reset camera",
+			callback = function()
+				OVX.preview.resetCamera()
+			end,
+		})
+
+		controlsSection:button({
+			name = "refresh character",
+			callback = function()
+				OVX.preview.refresh()
+			end,
+		})
+	end
+
+	-- Build the window the first time the preview is opened.
+	local function ensureWindow()
+		if previewWindow then
+			return previewWindow
+		end
+
+		-- a tab in its own window is not part of the navigation of the menu
+		local previous = OVX.suppressTabRegistration
+		OVX.suppressTabRegistration = true
+
+		local ok, created = pcall(function()
+			local window = library:window({
+				name = "character preview",
+				size = UDim2.fromOffset(620, 540),
+			})
+
+			previewWindow = window
+			previewTab = window:tab({ name = "character" })
+
+			return window
+		end)
+
+		OVX.suppressTabRegistration = previous
+
+		if not ok or not created then
+			warn("[OVX] the preview window could not be created: " .. tostring(created))
+			previewWindow = nil
+			previewTab = nil
+			return nil
+		end
+
+		-- every window of the library creates a floating watermark, the
+		-- status bar is the only watermark of OverTonight
+		if previewWindow.watermark_holder then
+			previewWindow.watermark_holder.Visible = false
+		end
+		if previewWindow.watermark_label then
+			previewWindow.watermark_label.Visible = false
+		end
+
+		local frame = previewWindow.frame
+		if frame then
+			frame.Visible = false
+		end
+
+		if previewTab and previewTab.open_tab then
+			previewTab.open_tab()
+		end
+
+		-- focusing a control of the preview opens its window
+		if previewTab then
+			previewTab.open_window = function()
+				OVX.preview.open()
+			end
+		end
+
+		buildControls()
+		placeWindow()
+
+		return previewWindow
+	end
+
 	------------------------------------------------------------------ mount
-	local function mount(tab)
+	local function mount()
 		-- The viewport lives inside its own frame: the column of the tab is
 		-- laid out by a UIListLayout, which would otherwise stretch it.
+		local column = previewTab and previewTab.left
+		if not column then
+			return nil
+		end
+
 		local holder = Instance.new("Frame")
 		holder.Name = "OVXPreviewHolder"
 		holder.BackgroundTransparency = 1
 		holder.BorderSizePixel = 0
-		holder.Size = UDim2.new(1, 0, 0, 324)
+		holder.Size = UDim2.new(1, 0, 0, 340)
 		holder.LayoutOrder = 0
-		holder.Parent = tab.left
+		holder.Parent = column
 
 		viewport = Instance.new("ViewportFrame")
 		viewport.Name = "OVXPreview"
 		viewport.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
 		viewport.BorderSizePixel = 0
 		viewport.Active = true
-		viewport.Size = UDim2.new(1, -12, 0, 320)
+		viewport.Size = UDim2.new(1, -12, 0, 336)
 		viewport.Position = UDim2.new(0, 6, 0, 2)
 		viewport.ZIndex = 2
 		viewport.Ambient = Color3.fromRGB(70, 70, 90)
@@ -502,9 +786,7 @@ return function(ctx)
 		gradient.Parent = backdrop
 
 		buildPlatform()
-		buildModel()
 		attachInput()
-		startRender()
 
 		-- rebuild when the character changes
 		table.insert(connections, LocalPlayer.CharacterRemoving:Connect(function()
@@ -521,10 +803,75 @@ return function(ctx)
 		return viewport
 	end
 
+	-- Stop the turntable while the window is closed, it costs nothing.
+	local function stopRender()
+		if renderConnection then
+			renderConnection:Disconnect()
+			renderConnection = nil
+		end
+	end
+
 	------------------------------------------------------------------ api
 	local api = {
 		mount = mount,
 		state = state,
+		open = function()
+			local window = ensureWindow()
+			if not window then
+				OVX.notify("error", "preview", "the window could not be created")
+				return false
+			end
+
+			if not built then
+				built = true
+				mount()
+			end
+
+			local frame = windowFrame()
+			if frame then
+				frame.Visible = true
+			end
+			placeWindow()
+
+			-- the palette closes, the window takes over
+			if OVX.closeOverlay then
+				OVX.closeOverlay()
+			end
+
+			if not model then
+				buildModel()
+			end
+			startRender()
+
+			OVX.emit("preview:opened")
+			return true
+		end,
+		close = function()
+			local frame = windowFrame()
+			if frame then
+				frame.Visible = false
+			end
+			stopRender()
+			OVX.emit("preview:closed")
+		end,
+		toggle = function()
+			if api.isOpen() then
+				api.close()
+				return false
+			end
+			api.open()
+			return true
+		end,
+		isOpen = function()
+			local frame = windowFrame()
+			if not frame then
+				return false
+			end
+			return frame.Visible == true
+		end,
+		window = function()
+			return previewWindow
+		end,
 		resetCamera = function()
 			state.yaw = 0
 			state.pitch = -8

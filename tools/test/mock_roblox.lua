@@ -311,6 +311,7 @@ local Enum = {
 	}),
 	-- some enums carry nested enums in Roblox
 	LineJoinMode = makeEnum({ "Round", "Bevel", "Miter" }),
+	ApplyStrokeMode = makeEnum({ "Contextual", "Border" }),
 	LineCapStyle = makeEnum({ "Butt", "Round", "Square" }),
 	FontLineJoinMode = makeEnum({ "Round", "Bevel", "Miter" }),
 	FontLineCapStyle = makeEnum({ "Butt", "Round", "Square" }),
@@ -711,7 +712,11 @@ function LocalPlayer:GetMouse()
 	return Mouse
 end
 LocalPlayer.Name = "Tester"
+LocalPlayer.DisplayName = "Tester"
 LocalPlayer.UserId = 1
+function LocalPlayer:GetNetworkPing()
+	return 42
+end
 LocalPlayer.CharacterAdded = newSignal()
 LocalPlayer.CharacterRemoving = newSignal()
 
@@ -930,6 +935,16 @@ function GuiService:GetGuiInset()
 	return vec2(0, 0)
 end
 
+local TextService = Instance.new("Folder")
+function TextService:GetTextSize(text, size)
+	-- a rough estimate is enough, the layout only needs a relative size
+	local width = 0
+	for _ in string.gmatch(tostring(text), ".") do
+		width = width + (size or 12) * 0.62
+	end
+	return vec2(width, size or 12)
+end
+
 local Stats = Instance.new("Folder")
 function Stats:GetPropertyChangedSignal()
 	return { Connect = function() return { Connected = true } end }
@@ -952,6 +967,7 @@ Workspace.CurrentCamera.FieldOfView = 70
 
 local services = {
 	Players = Players,
+	TextService = TextService,
 	Stats = Stats,
 	CoreGui = CoreGui,
 	Debris = Debris,
@@ -967,6 +983,8 @@ local services = {
 }
 
 local game = {
+	PlaceId = 123456789,
+	GameId = 987654321,
 	GetService = function(_, name)
 		return services[name]
 	end,

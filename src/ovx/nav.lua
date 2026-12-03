@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 
 return function(ctx)
 	local library = ctx.library
+	local window = ctx.window
 	local OVX = ctx.ovx
 
 	local ACCENT = OVX.colors.accent
@@ -36,12 +37,17 @@ return function(ctx)
 	end
 
 	local function windowParts()
-		local frame = library.main_frame and library.main_frame[1]
+		-- the library publishes the frame of the window, `library.main_frame`
+		-- holds the player list first
+		local frame = window and window.frame
+		if not frame and library.main_frame then
+			frame = library.main_frame[#library.main_frame]
+		end
 		if not frame then
 			return nil, nil
 		end
-		local inner = childFrames(frame)[1]
-		local main = inner and childFrames(inner)[1]
+		local inner = (window and window.inner) or childFrames(frame)[1]
+		local main = (window and window.main) or (inner and childFrames(inner)[1])
 		return inner, main
 	end
 

@@ -85,17 +85,18 @@ local library = result.library
 local window = result.window
 
 check(type(OVX) == "table" and OVX.settings ~= nil, "the OVX settings are missing")
-check(#OVX.tabs == 5, "expected 5 tabs, got " .. tostring(#OVX.tabs))
+check(#OVX.tabs == 4, "expected 4 tabs, got " .. tostring(#OVX.tabs))
 check(#OVX.elements > 0, "no elements were registered")
-check(library.main_frame ~= nil and library.main_frame[1] ~= nil, "the window frame is missing")
+check(window.frame ~= nil, "the window frame is missing")
 
 local tabNames = {}
 for _, tab in ipairs(OVX.tabs) do
 	tabNames[tab.name] = true
 end
-for _, name in ipairs({ "combat", "visuals", "misc", "preview", "config" }) do
+for _, name in ipairs({ "combat", "visuals", "misc", "config" }) do
 	check(tabNames[name] == true, "the " .. name .. " tab is missing")
 end
+check(tabNames["preview"] == nil, "the preview is still a tab of the main menu")
 
 step("tabs: " .. tostring(#OVX.tabs) .. ", elements: " .. tostring(#OVX.elements))
 
@@ -149,7 +150,95 @@ attempt("run a few frames", function()
 	end
 end)
 
-attempt("mount the preview", function()
+-------------------------------------------------------------- status bar
+local bar = library.gui:FindFirstChild("OVXStatusBar")
+check(bar ~= nil, "the status bar was not created")
+check(bar ~= nil and bar.Visible == true, "the status bar is not visible")
+
+if bar then
+	local logo = bar:FindFirstChild("Logo")
+	local title = bar:FindFirstChild("Title")
+	local stats = bar:FindFirstChild("Stats")
+
+	check(logo ~= nil, "the status bar has no logo")
+	check(logo ~= nil and logo.Image ~= nil and logo.Image ~= "", "the logo has no image")
+	check(title ~= nil and title.Text == "OverTonight - Private", "the status bar has no title")
+
+	if stats then
+		check(stats.Text:find("fps") ~= nil, "the status bar does not show the fps")
+		check(stats.Text:find("ping") ~= nil, "the status bar does not show the ping")
+		check(stats.Text:find("place") ~= nil, "the status bar does not show the place id")
+		check(stats.Text:find("user") ~= nil, "the status bar does not show the user")
+		check(stats.Text:find("123456789") ~= nil, "the status bar does not show the place id")
+		check(stats.Text:find("Tester") ~= nil, "the status bar does not show the user name")
+
+		-- every value appears exactly once, nothing is printed twice
+		local function occurrences(needle)
+			local count = 0
+			local at = 1
+			while true do
+				local found = stats.Text:find(needle, at, true)
+				if not found then
+					break
+				end
+				count = count + 1
+				at = found + 1
+			end
+			return count
+		end
+		check(occurrences("fps") == 1, "the fps is printed more than once")
+		check(occurrences("ping") == 1, "the ping is printed more than once")
+		check(occurrences("place") == 1, "the place id is printed more than once")
+		check(occurrences("user") == 1, "the user is printed more than once")
+	end
+end
+
+-- the floating watermark of the library is replaced by the status bar
+check(window.watermark_holder == nil or window.watermark_holder.Visible == false,
+	"the old watermark is still visible")
+check(window.watermark_label == nil or window.watermark_label.Visible == false,
+	"the old watermark text is still visible")
+
+-- the title of the window may not sit on the accent line
+if window.title and window.accent_line then
+	check(window.title.Position.Y.Offset >= 2,
+		"the title of the window is drawn through the accent line")
+	check(window.title.Size.Y.Offset >= 12, "the title of the window has no room")
+end
+
+-------------------------------------------------------------- menu toggle
+check(OVX.menuIsVisible() == true, "the menu should start visible")
+
+attempt("hide the menu", function()
+	OVX.setMenuVisible(false)
+end)
+check(window.frame ~= nil and window.frame.Visible == false, "the window did not hide")
+
+attempt("toggle the menu", function()
+	OVX.toggleMenu()
+end)
+check(window.frame ~= nil and window.frame.Visible == true, "the window did not come back")
+OVX.setMenuVisible(true)
+
+------------------------------------------------------------ the preview
+attempt("open the preview", function()
+	OVX.preview.open()
+end)
+check(OVX.preview.isOpen() == true, "the preview window did not open")
+
+local previewWindow = OVX.preview.window()
+check(previewWindow ~= nil, "the preview has no window")
+check(previewWindow ~= nil and previewWindow.frame ~= nil, "the preview window has no frame")
+check(previewWindow ~= nil and previewWindow.frame ~= window.frame,
+	"the preview still lives inside the main menu")
+check(#OVX.extraTabs == 1, "the preview tab is not registered as an extra tab")
+
+attempt("close the preview", function()
+	OVX.preview.close()
+end)
+check(OVX.preview.isOpen() == false, "the preview window did not close")
+
+attempt("refresh the preview", function()
 	if OVX.preview then
 		OVX.preview.refresh()
 	end

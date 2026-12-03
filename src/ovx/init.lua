@@ -20,6 +20,7 @@ return function(ctx)
 		"ui",
 		"tools",
 		"nav",
+		"statusbar",
 		"configmgr",
 		"keybinds",
 		"motion",
@@ -67,6 +68,14 @@ return function(ctx)
 		OVX.toggleSidebar()
 	end)
 
+	OVX.addAction("toggle menu", "show or hide the window", function()
+		OVX.toggleMenu()
+	end)
+
+	OVX.addAction("toggle status bar", "fps, ping, place and user", function()
+		OVX.toggleStatusBar()
+	end)
+
 	OVX.addAction("toggle hud", "fps and session timer", function()
 		OVX.setHudVisible(not OVX.hudVisible)
 	end)
@@ -79,7 +88,19 @@ return function(ctx)
 		OVX.redo()
 	end)
 
-	OVX.addAction("reset 3d camera", "preview tab", function()
+	OVX.addAction("open character preview", "separate window", function()
+		if OVX.preview then
+			OVX.preview.open()
+		end
+	end)
+
+	OVX.addAction("close character preview", "separate window", function()
+		if OVX.preview then
+			OVX.preview.close()
+		end
+	end)
+
+	OVX.addAction("reset 3d camera", "character preview", function()
 		if OVX.preview then
 			OVX.preview.resetCamera()
 		end
@@ -126,6 +147,10 @@ return function(ctx)
 				OVX.openTab(tab)
 				return
 			end
+		end
+		-- the tab that was open last does not exist any more
+		if OVX.tabs[1] then
+			OVX.openTab(OVX.tabs[1])
 		end
 	end)
 

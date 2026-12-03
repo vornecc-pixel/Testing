@@ -216,6 +216,57 @@ library.font = Font.new(getcustomasset(library.directory .. "/fonts/main_encoded
 
 -- functions
 -- misc functions
+
+-- OverTonight: an embedded image is a data uri. The Content API is the
+-- reliable way to show it, the plain data uri is only the fallback for
+-- engines that do not know the API yet.
+local function apply_image(image, data)
+	if not image or type(data) ~= "string" then
+		return false
+	end
+
+	local content = rawget(_G, "Content")
+	local base64 = data:match("base64,(.+)$")
+	if content and base64 and type(content.fromBase64) == "function" then
+		local ok, decoded = pcall(content.fromBase64, base64)
+		if ok and decoded then
+			local ok2 = pcall(function()
+				image.ImageContent = decoded
+			end)
+			if ok2 then
+				-- the data uri is not a valid content id, it is dropped
+				pcall(function()
+					image.Image = ""
+				end)
+				return true
+			end
+		end
+	end
+
+	image.Image = data
+	return false
+end
+
+-- OverTonight: the floating watermark guessed its width from the number of
+-- characters, which made the label overflow the box. The real size of the
+-- text is measured instead, with a rough estimate as the fallback.
+local function measure_text(text, size)
+	local ok, service = pcall(function()
+		return game:GetService("TextService")
+	end)
+
+	if ok and service and service.GetTextSize then
+		local ok2, measured = pcall(function()
+			return service:GetTextSize(text, size, library.font)
+		end)
+		if ok2 and measured and measured.X then
+			return measured.X
+		end
+	end
+
+	return #text * (size * 0.62)
+end
+
 function library.to_screen_point(position)
 	return camera:WorldToViewportPoint(position)
 end
@@ -454,6 +505,15 @@ function library:window(properties)
 
 	local animated_text = library:animation(properties.Watermark or properties.watermark or (cfg.name .. " | private"))
 
+	-- the longest entry of the animation is the full text
+	local watermark_text = ""
+	for _, entry in ipairs(animated_text) do
+		if #entry > #watermark_text then
+			watermark_text = entry
+		end
+	end
+	local watermark_width = math.ceil(measure_text(watermark_text, 12)) + 21
+
 	-- watermark
 	local __holder = library:create("Frame", {
 		Parent = library.gui,
@@ -472,7 +532,7 @@ function library:window(properties)
 		Active = true,
 		Draggable = true,
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
-		Size = UDim2.new(0, ((#animated_text / 2) * 5) + 13, 0, 40),
+		Size = UDim2.new(0, watermark_width, 0, 40),
 		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
 	})
 
@@ -564,6 +624,10 @@ function library:window(properties)
 		}),
 	})
 
+	-- OverTonight: the animated label is replaced by the OVX status bar, but
+	-- the handle is kept so it can be hidden instead of animating behind it.
+	local watermark_label = name
+
 	local UIPadding = library:create("UIPadding", {
 		Parent = tabs,
 		Name = "",
@@ -618,12 +682,15 @@ function library:window(properties)
 	local WINDOW_PATH = inline1
 	library:make_resizable(inline1)
 
+	-- OverTonight: the window keeps a 30px header band. The title used to
+	-- be a one pixel tall label that sat on top of the accent line, the
+	-- line was drawn straight through the text.
 	local inline2 = library:create("Frame", {
 		Parent = inline1,
 		Name = "",
-		Position = UDim2.new(0, 2, 0, 2),
+		Position = UDim2.new(0, 2, 0, 32),
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
-		Size = UDim2.new(1, -4, 1, -4),
+		Size = UDim2.new(1, -4, 1, -34),
 		BorderSizePixel = 0,
 		BackgroundColor3 = Color3.fromRGB(26, 26, 26),
 	})
@@ -693,6 +760,10 @@ function library:window(properties)
 
 	library:apply_theme(accent_line, "accent", "BackgroundColor3")
 
+	-- OverTonight: the title sits inside the header band, below the accent
+	-- line and next to the logo, so nothing overlaps anymore.
+	local title_offset = cfg.logo and 96 or 14
+
 	local name = library:create("TextLabel", {
 		Parent = inline1,
 		Name = "",
@@ -703,31 +774,90 @@ function library:window(properties)
 		TextStrokeTransparency = 0.5,
 		BorderSizePixel = 0,
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 0, 0, -1),
-		Size = UDim2.new(1, 0, 0, 1),
-		ZIndex = 2,
+		Position = UDim2.new(0, title_offset, 0, 4),
+		Size = UDim2.new(1, -(title_offset + 40), 0, 24),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		ZIndex = 5,
 		TextSize = 12,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	})
 
-	-- OverTonight: optional logo rendered on the left of the title bar
+	-- OverTonight: optional logo rendered on the left of the header band
 	if cfg.logo then
 		local logo_label = library:create("ImageLabel", {
 			Parent = inline1,
 			Name = "Logo",
-			Image = cfg.logo,
 			ImageTransparency = 0,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Position = UDim2.new(0, 14, 0, 6),
-			Size = UDim2.new(0, 112, 0, 28),
+			Position = UDim2.new(0, 14, 0, 4),
+			Size = UDim2.new(0, 72, 0, 24),
 			ScaleType = Enum.ScaleType.Fit,
 			ZIndex = 4,
 			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		})
 
+		apply_image(logo_label, cfg.logo)
+
 		cfg["logo_label"] = logo_label
 	end
+
+	-- OverTonight: a close button in the header. The window comes back
+	-- with the keybind, the command palette or the status bar.
+	local close_button = library:create("TextButton", {
+		Parent = inline1,
+		Name = "CloseButton",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Text = "",
+		Position = UDim2.new(1, -28, 0, 6),
+		Size = UDim2.new(0, 20, 0, 20),
+		ZIndex = 7,
+	})
+
+	local close_stroke = library:create("Frame", {
+		Parent = close_button,
+		Name = "",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Rotation = 45,
+		BorderSizePixel = 0,
+		BackgroundColor3 = Color3.fromRGB(150, 150, 150),
+		Size = UDim2.new(0, 12, 0, 2),
+		ZIndex = 7,
+	})
+
+	local close_stroke2 = library:create("Frame", {
+		Parent = close_button,
+		Name = "",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Rotation = -45,
+		BorderSizePixel = 0,
+		BackgroundColor3 = Color3.fromRGB(150, 150, 150),
+		Size = UDim2.new(0, 12, 0, 2),
+		ZIndex = 7,
+	})
+
+	close_button.MouseButton1Click:Connect(function()
+		if cfg.set_menu_visibility then
+			cfg.set_menu_visibility(false)
+		else
+			inline1.Visible = false
+		end
+	end)
+
+	close_button.MouseEnter:Connect(function()
+		close_stroke.BackgroundColor3 = Color3.fromRGB(235, 235, 245)
+		close_stroke2.BackgroundColor3 = Color3.fromRGB(235, 235, 245)
+	end)
+
+	close_button.MouseLeave:Connect(function()
+		close_stroke.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+		close_stroke2.BackgroundColor3 = Color3.fromRGB(150, 150, 150)
+	end)
 
 	local glow = library:create("ImageLabel", {
 		Parent = inline1,
@@ -740,12 +870,22 @@ function library:window(properties)
 		Image = "http://www.roblox.com/asset/?id=18245826428",
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, -20, 0, -20),
-		Size = UDim2.new(1, 40, 0, 42),
+		Size = UDim2.new(1, 40, 0, 22),
 		ZIndex = 2,
 		BorderSizePixel = 0,
 		SliceCenter = Rect.new(Vector2.new(21, 21), Vector2.new(79, 79)),
 	})
 	library:apply_theme(glow, "accent", "ImageColor3")
+
+	-- OverTonight: the parts of the window are published. `library.main_frame`
+	-- holds the player list first, so the frame of the window itself was
+	-- never reachable from the outside.
+	cfg["frame"] = inline1
+	cfg["inner"] = inline2
+	cfg["main"] = main
+	cfg["title"] = name
+	cfg["accent_line"] = accent_line
+	cfg["close_button"] = close_button
 
 	local depth = library:create("Frame", {
 		Parent = inline1,
@@ -1518,6 +1658,9 @@ function library:window(properties)
 		BorderColor3 = Color3.fromRGB(8, 8, 8),
 		Size = UDim2.new(0, 358, 0, 328),
 		BackgroundColor3 = Color3.fromRGB(56, 56, 56),
+		-- OverTonight: the player list used to sit on top of the menu from
+		-- the very first frame, it is hidden until it is asked for.
+		Visible = false,
 	})
 	library:make_resizable(playerlist)
 
@@ -1533,9 +1676,11 @@ function library:window(properties)
 		TextStrokeTransparency = 0.5,
 		BorderSizePixel = 0,
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 0, 0, -1),
-		Size = UDim2.new(1, 0, 0, 1),
-		ZIndex = 2,
+		-- OverTonight: the title used to be drawn through the glow above it.
+		Position = UDim2.new(0, 0, 0, 4),
+		Size = UDim2.new(1, 0, 0, 16),
+		TextYAlignment = Enum.TextYAlignment.Center,
+		ZIndex = 4,
 		TextSize = 12,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	})
@@ -1548,9 +1693,9 @@ function library:window(properties)
 	local main = library:create("Frame", {
 		Parent = playerlist,
 		Name = "",
-		Position = UDim2.new(0, 4, 0, 4),
+		Position = UDim2.new(0, 4, 0, 24),
 		BorderColor3 = Color3.fromRGB(26, 26, 26),
-		Size = UDim2.new(1, -8, 1, -8),
+		Size = UDim2.new(1, -8, 1, -28),
 		BorderSizePixel = 2,
 		BackgroundColor3 = Color3.fromRGB(26, 26, 26),
 	})
@@ -2125,6 +2270,11 @@ function library:window(properties)
 		Draggable = true,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+		-- OverTonight: the floating keybind list used to sit on top of the
+		-- game from the very first frame. The OVX layer draws the bindings
+		-- inside the menu, so the floating list stays hidden until it is
+		-- asked for.
+		Visible = false,
 	})
 
 	local glow = library:create("ImageLabel", {
@@ -2175,9 +2325,12 @@ function library:window(properties)
 		TextStrokeTransparency = 0.5,
 		BorderSizePixel = 0,
 		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 0, 0, -1),
-		Size = UDim2.new(1, 0, 0, 1),
-		ZIndex = 2,
+		-- OverTonight: below the accent line, the text used to be drawn
+		-- through it.
+		Position = UDim2.new(0, 0, 0, 4),
+		Size = UDim2.new(1, 0, 0, 16),
+		TextYAlignment = Enum.TextYAlignment.Center,
+		ZIndex = 4,
 		TextSize = 12,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 	})
@@ -2185,9 +2338,9 @@ function library:window(properties)
 	local inline2 = library:create("Frame", {
 		Parent = inline1,
 		Name = "",
-		Position = UDim2.new(0, 2, 0, 2),
+		Position = UDim2.new(0, 2, 0, 22),
 		BorderColor3 = Color3.fromRGB(0, 0, 0),
-		Size = UDim2.new(1, -4, 1, -4),
+		Size = UDim2.new(1, -4, 1, -24),
 		BorderSizePixel = 0,
 		BackgroundColor3 = Color3.fromRGB(26, 26, 26),
 	})
@@ -2269,6 +2422,11 @@ function library:window(properties)
 	function cfg.toggle_watermark(bool)
 		__holder.Visible = bool
 	end
+
+	-- OverTonight: handles for the OVX status bar, it replaces the floating
+	-- watermark and the animated label inside the title bar.
+	cfg["watermark_holder"] = __holder
+	cfg["watermark_label"] = watermark_label
 
 	function cfg.set_menu_visibility(bool, pl)
 		WINDOW_PATH.Visible = bool
@@ -4723,7 +4881,9 @@ function library:keybind(properties)
 		name = properties.name or nil,
 		key = properties.default or properties.key or nil,
 		mode = properties.mode or "toggle",
-		active = properties.default or false,
+		-- the default of a keybind is the key itself, it is not the state of
+		-- the binding, so the binding starts switched off
+		active = properties.active == true,
 		display = properties.displayName or properties.display or properties.name or nil,
 		hold_instances = {},
 	}
@@ -4774,6 +4934,10 @@ function library:keybind(properties)
 			Padding = UDim.new(0, 3),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		})
+
+		-- OverTonight: the name label of the binding, the OVX keybind editor
+		-- draws its own row and hides this one.
+		cfg["label"] = object
 	end
 
 	local keybind = library:create("TextButton", {

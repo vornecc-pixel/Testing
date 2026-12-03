@@ -92,6 +92,19 @@ return function()
 			logo = properties.logo,
 		}
 
+		-- every window of the real library creates a floating watermark
+		cfg.watermark_holder = library:create("Frame", {
+			Parent = library.gui,
+			Size = UDim2.fromOffset(120, 40),
+			BackgroundTransparency = 1,
+		})
+		cfg.watermark_label = library:create("TextLabel", {
+			Parent = cfg.watermark_holder,
+			Text = cfg.name,
+			Size = UDim2.fromOffset(120, 16),
+			BackgroundTransparency = 1,
+		})
+
 		local frame = library:create("Frame", {
 			Parent = library.gui,
 			Active = true,
@@ -129,6 +142,22 @@ return function()
 			Size = UDim2.new(1, -30, 1, -48),
 			BackgroundColor3 = Color3.fromRGB(22, 22, 22),
 		})
+
+		cfg.title = library:create("TextLabel", {
+			Parent = frame,
+			Text = cfg.name,
+			Size = UDim2.fromOffset(200, 16),
+			BackgroundTransparency = 1,
+		})
+
+		-- the parts of the window are published, the OVX layer uses them
+		cfg.frame = frame
+		cfg.inner = inline
+		cfg.main = main
+
+		function cfg.set_menu_visibility(visible)
+			frame.Visible = visible and true or false
+		end
 
 		return setmetatable(cfg, library)
 	end
