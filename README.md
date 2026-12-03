@@ -42,7 +42,9 @@ preview, accessibility options and a settings store.
 
 ## The visible interface
 
-* **Status bar (the watermark).** Top left, draggable. It carries the
+* **Status bar (the watermark).** Top left, draggable. It is the chip of
+  the library: a two pixel accent line on top, two nested frames and the
+  content that hugs its text — 40 pixels high, nothing more. It carries the
   OverTonight logo, the product name and the live `fps`, `ping`, `place id`
   and `user name`. Every line is measured before it is drawn, so the labels
   can never overlap, and the bar is the way back to the menu when the window

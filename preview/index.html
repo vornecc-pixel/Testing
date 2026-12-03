@@ -133,23 +133,27 @@
   .hp div.on{ background:var(--accent); color:#fff; border-color:#8a8aff;}
 
   /* ---------- chrome outside window ---------- */
+  /* the watermark is the chip of the library: accent line on top, two
+     nested frames, the text hugs its content */
   .wm{
-    position:fixed; left:16px; top:16px; display:flex; align-items:center; gap:10px;
-    background:#121218; border:1px solid #262632; padding:0 12px 0 0; height:46px;
+    position:fixed; left:20px; top:20px; width:342px; height:40px;
+    background:#282828; border-top:2px solid var(--accent);
+    box-sizing:border-box; box-shadow:0 1px 0 rgba(0,0,0,.5);
   }
-  .wm::before{
-    content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
-    background:var(--accent); box-shadow:0 0 8px rgba(100,100,255,.8);
+  .wm .well{ position:absolute; left:2px; right:2px; top:2px; bottom:2px; background:#131313; }
+  .wm .row{
+    position:absolute; left:2px; right:2px; top:2px; bottom:2px; background:#161616;
+    display:flex; align-items:center; gap:8px; padding:0 8px; box-sizing:border-box;
   }
-  .wm .logo{ width:48px; height:16px; object-fit:contain; margin-left:12px; }
-  .wm .lines{ display:flex; flex-direction:column; gap:2px; }
-  .wm .lines .name{ font-size:12px; color:var(--text); letter-spacing:.4px; }
-  .wm .lines .stats{ font-size:10px; color:#696978; }
+  .wm .logo{ width:30px; height:10px; object-fit:contain; }
+  .wm .lines{ display:flex; flex-direction:column; gap:1px; }
+  .wm .lines .name{ font-size:11px; color:var(--text); }
+  .wm .lines .stats{ font-size:9px; color:#696978; }
   .wm .toggle{
-    margin-left:14px; background:#1a1a22; color:var(--text); font-size:9px;
-    letter-spacing:.8px; padding:4px 12px; cursor:pointer; user-select:none;
+    margin-left:auto; background:#26262f; color:var(--text); font-size:9px;
+    letter-spacing:.8px; padding:3px 7px; cursor:pointer; user-select:none;
   }
-  .wm .toggle:hover{ background:#26262f; color:#f5f5ff; }
+  .wm .toggle:hover{ background:#33333f; color:#f5f5ff; }
   .notif{ position:fixed; right:26px; top:26px; display:flex; flex-direction:column; gap:6px; align-items:flex-end;}
   .notif div{ background:#22222b; border:1px solid #33333d; border-left:2px solid var(--accent); padding:7px 12px; font-size:11px; color:#c4c4cf;}
   .kblist{ position:fixed; right:26px; bottom:26px; background:#1b1b22; border:1px solid #2c2c35; padding:8px 12px; min-width:170px;}
@@ -161,12 +165,16 @@
 <body>
 
 <div class="wm">
-  <img class="logo" src="logo.png" alt="OverTonight" />
-  <div class="lines">
-    <div class="name">OverTonight - Private</div>
-    <div class="stats" id="wmstats">60 fps &nbsp;&middot;&nbsp; 24 ms ping &nbsp;&middot;&nbsp; place 1234567 &nbsp;&middot;&nbsp; user Tester</div>
+  <div class="well">
+    <div class="row">
+      <img class="logo" src="logo.png" alt="OverTonight" />
+      <div class="lines">
+        <div class="name">OverTonight - Private</div>
+        <div class="stats" id="wmstats">60 fps &nbsp;&middot;&nbsp; ping 24ms &nbsp;&middot;&nbsp; 1234567 &nbsp;&middot;&nbsp; Tester</div>
+      </div>
+      <div class="toggle">HIDE</div>
+    </div>
   </div>
-  <div class="toggle">HIDE</div>
 </div>
 <div class="notif">
   <div>silent aim enabled</div>
@@ -590,8 +598,8 @@ renderTab('COMBAT');
   setInterval(()=>{
     fps = 58 + Math.floor(Math.random()*5);
     ping = 18 + Math.floor(Math.random()*14);
-    el2.innerHTML = fps + ' fps &nbsp;&middot;&nbsp; ' + ping + ' ms ping'
-      + ' &nbsp;&middot;&nbsp; place 1234567 &nbsp;&middot;&nbsp; user Tester';
+    el2.innerHTML = fps + ' fps &nbsp;&middot;&nbsp; ping ' + ping + 'ms'
+      + ' &nbsp;&middot;&nbsp; 1234567 &nbsp;&middot;&nbsp; Tester';
   }, 900);
 })();
 </script>

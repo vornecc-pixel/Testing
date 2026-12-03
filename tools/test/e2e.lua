@@ -167,8 +167,6 @@ if bar then
 	if stats then
 		check(stats.Text:find("fps") ~= nil, "the status bar does not show the fps")
 		check(stats.Text:find("ping") ~= nil, "the status bar does not show the ping")
-		check(stats.Text:find("place") ~= nil, "the status bar does not show the place id")
-		check(stats.Text:find("user") ~= nil, "the status bar does not show the user")
 		check(stats.Text:find("123456789") ~= nil, "the status bar does not show the place id")
 		check(stats.Text:find("Tester") ~= nil, "the status bar does not show the user name")
 
@@ -188,10 +186,14 @@ if bar then
 		end
 		check(occurrences("fps") == 1, "the fps is printed more than once")
 		check(occurrences("ping") == 1, "the ping is printed more than once")
-		check(occurrences("place") == 1, "the place id is printed more than once")
-		check(occurrences("user") == 1, "the user is printed more than once")
+		check(occurrences("123456789") == 1, "the place id is printed more than once")
+		check(occurrences("Tester") == 1, "the user is printed more than once")
 	end
 end
+
+-- the chip has to stay as small as the content needs it to be
+check(bar.Size.Y.Offset <= 42, "the status bar is too tall: " .. tostring(bar.Size.Y.Offset))
+check(bar.Size.X.Offset <= 380, "the status bar is too wide: " .. tostring(bar.Size.X.Offset))
 
 -- the floating watermark of the library is replaced by the status bar
 check(window.watermark_holder == nil or window.watermark_holder.Visible == false,

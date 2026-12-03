@@ -1,17 +1,21 @@
 --[[
 	OVX status bar — the watermark.
 
-	The stock vaderpaste watermark types the window name into a small box in
-	the corner of the screen. The box is too narrow for the text, the text is
-	cut off and it says nothing about the session.
+	The stock vaderpaste watermark is a small chip in the corner of the
+	screen: a two pixel accent line on top, a couple of nested frames that
+	give it the inset look and the name of the script in the middle. The
+	box is exactly as wide as the text needs it to be.
 
-	This module replaces it with a proper status bar:
+	This module builds the same chip, only it also carries the live numbers
+	of the session:
 
-		[logo] OverTonight - Private        [HIDE]
-		       60 fps  ·  24 ms  ·  place 1234567  ·  user Tester
+		_______________________________
+		| OverTonight - Private    [HIDE] |
+		| 60 fps · ping 24ms · id · name  |
+		‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾
 
 	Everything is measured before it is drawn, so no two labels can ever
-	overlap, the bar is draggable and it keeps the menu reachable with a
+	overlap, the chip is draggable and it keeps the menu reachable with a
 	single click when the window was closed.
 ]]
 
@@ -27,12 +31,20 @@ return function(ctx)
 	local ACCENT = OVX.colors.accent
 	local TITLE = ctx.title or (window and window.name) or "OverTonight"
 
-	-- The bar is laid out from the left: 12px margin, the logo, a gap and
-	-- the two lines of text. On the right there is the menu button.
-	local PADDING_LEFT = 66
-	local PADDING_RIGHT = 74
-	local LABEL_INSET = 140
-	local BAR_HEIGHT = 46
+	-- The chip is built like the one of the library: an accent line on top,
+	-- a shadow under it and two nested frames. The text sits in the inner
+	-- frame, the menu button on the right.
+	local BAR_HEIGHT = 40
+	local FRAME_INSET = 2
+	local ROW_INSET = 4
+	local PAD_LEFT = 8
+	local PAD_RIGHT = 8
+	local LOGO_WIDTH = 30
+	local LOGO_HEIGHT = 10
+	local TOGGLE_WIDTH = 34
+	local TOGGLE_HEIGHT = 16
+	local TITLE_SIZE = 11
+	local STATS_SIZE = 9
 
 	local function font()
 		return library.font or Enum.Font.Gotham
@@ -124,19 +136,24 @@ return function(ctx)
 	local function statText()
 		local p = ping()
 		local parts = {
-			"fps " .. tostring(fps),
-			p and ("ping " .. tostring(p) .. "ms") or "ping --",
-			"place " .. placeId(),
-			"user " .. userName(),
+			tostring(fps) .. " fps",
+			p and ("ping " .. tostring(p) .. "ms") or "ping --ms",
+			placeId(),
+			userName(),
 		}
-		return table.concat(parts, "  ·  ")
+		return table.concat(parts, " · ")
 	end
 
-	-- The width of the bar is measured with the longest text it can show.
-	-- If it was measured with the current numbers the bar would change its
+	-- The width of the chip is measured with the longest text it can show.
+	-- If it was measured with the current numbers the chip would change its
 	-- size every second.
 	local function widthReference()
-		return "fps 120  ·  ping 999ms  ·  place " .. placeId() .. "  ·  user " .. userName()
+		return "120 fps · ping 999ms · " .. placeId() .. " · " .. userName()
+	end
+
+	-- How much room the text needs. The chip is exactly that wide.
+	local function textWidth()
+		return math.max(measure(TITLE, TITLE_SIZE), measure(widthReference(), STATS_SIZE))
 	end
 
 	local function layoutBar()
@@ -144,12 +161,19 @@ return function(ctx)
 			return
 		end
 
-		local width = math.max(measure(TITLE, 12), measure(widthReference(), 10))
-		width = math.ceil(width) + PADDING_LEFT + PADDING_RIGHT
+		local width = math.ceil(textWidth())
+			+ PAD_LEFT
+			+ LOGO_WIDTH
+			+ PAD_LEFT
+			+ PAD_RIGHT
+			+ TOGGLE_WIDTH
+			+ PAD_RIGHT
 
-		bar.Size = UDim2.fromOffset(math.max(220, width), BAR_HEIGHT)
-		titleLabel.Size = UDim2.new(1, -LABEL_INSET, 0, 16)
-		statsLabel.Size = UDim2.new(1, -LABEL_INSET, 0, 14)
+		bar.Size = UDim2.fromOffset(math.max(120, width), BAR_HEIGHT)
+
+		local inset = PAD_LEFT + LOGO_WIDTH + PAD_LEFT + PAD_RIGHT + TOGGLE_WIDTH + PAD_RIGHT
+		titleLabel.Size = UDim2.new(1, -inset, 0, 15)
+		statsLabel.Size = UDim2.new(1, -inset, 0, 12)
 	end
 
 	local function buildBar()
@@ -157,13 +181,15 @@ return function(ctx)
 			return bar
 		end
 
+		-- The chip is built exactly like the watermark of the library: an
+		-- accent line on top, a shadow under it and two nested frames that
+		-- give it the inset look.
 		bar = OVX.make("Frame", {
 			Name = "OVXStatusBar",
-			BackgroundColor3 = Color3.fromRGB(18, 18, 24),
-			BorderColor3 = Color3.fromRGB(38, 38, 50),
-			BorderSizePixel = 1,
+			BackgroundColor3 = Color3.fromRGB(40, 40, 40),
+			BorderSizePixel = 0,
 			Size = UDim2.fromOffset(268, BAR_HEIGHT),
-			Position = UDim2.fromOffset(16, 16),
+			Position = UDim2.fromOffset(20, 20),
 			Active = true,
 			Draggable = true,
 			Visible = false,
@@ -171,21 +197,43 @@ return function(ctx)
 			Parent = library.gui,
 		})
 
-		OVX.make("UIStroke", {
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Color = Color3.fromRGB(38, 38, 50),
-			Thickness = 1,
-			Transparency = 0,
-			ZIndex = 900,
-			Parent = bar,
-		})
-
 		OVX.make("Frame", {
 			Name = "Accent",
 			BackgroundColor3 = ACCENT,
 			BorderSizePixel = 0,
-			Size = UDim2.new(0, 3, 1, 0),
-			Position = UDim2.new(0, 0, 0, 0),
+			Size = UDim2.new(1, 0, 0, 2),
+			Position = UDim2.fromOffset(0, 0),
+			ZIndex = 901,
+			Parent = bar,
+		})
+
+		OVX.make("Frame", {
+			Name = "Depth",
+			BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+			BackgroundTransparency = 0.5,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 1),
+			Position = UDim2.fromOffset(0, 1),
+			ZIndex = 901,
+			Parent = bar,
+		})
+
+		OVX.make("Frame", {
+			Name = "Well",
+			BackgroundColor3 = Color3.fromRGB(19, 19, 19),
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, -FRAME_INSET * 2, 1, -FRAME_INSET * 2),
+			Position = UDim2.fromOffset(FRAME_INSET, FRAME_INSET),
+			ZIndex = 901,
+			Parent = bar,
+		})
+
+		OVX.make("Frame", {
+			Name = "Row",
+			BackgroundColor3 = Color3.fromRGB(22, 22, 22),
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, -ROW_INSET * 2, 1, -ROW_INSET * 2),
+			Position = UDim2.fromOffset(ROW_INSET, ROW_INSET),
 			ZIndex = 902,
 			Parent = bar,
 		})
@@ -196,10 +244,10 @@ return function(ctx)
 			ImageTransparency = 0,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Size = UDim2.fromOffset(48, 16),
-			Position = UDim2.fromOffset(12, 6),
+			Size = UDim2.fromOffset(LOGO_WIDTH, LOGO_HEIGHT),
+			Position = UDim2.fromOffset(PAD_LEFT, 15),
 			ScaleType = Enum.ScaleType.Fit,
-			ZIndex = 902,
+			ZIndex = 903,
 			Parent = bar,
 		})
 		applyImage(logoLabel, ctx.logo)
@@ -211,13 +259,13 @@ return function(ctx)
 			FontFace = font(),
 			Text = TITLE,
 			TextColor3 = OVX.colors.text,
-			TextSize = 12,
+			TextSize = TITLE_SIZE,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Center,
-			Size = UDim2.new(1, -LABEL_INSET, 0, 16),
-			Position = UDim2.fromOffset(PADDING_LEFT, 6),
+			Size = UDim2.new(1, -96, 0, 15),
+			Position = UDim2.fromOffset(PAD_LEFT + LOGO_WIDTH + PAD_LEFT, 6),
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 902,
+			ZIndex = 903,
 			Parent = bar,
 		})
 
@@ -228,27 +276,27 @@ return function(ctx)
 			FontFace = font(),
 			Text = "",
 			TextColor3 = OVX.colors.muted,
-			TextSize = 10,
+			TextSize = STATS_SIZE,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Center,
-			Size = UDim2.new(1, -LABEL_INSET, 0, 14),
-			Position = UDim2.fromOffset(PADDING_LEFT, 24),
+			Size = UDim2.new(1, -96, 0, 12),
+			Position = UDim2.fromOffset(PAD_LEFT + LOGO_WIDTH + PAD_LEFT, 21),
 			TextTruncate = Enum.TextTruncate.AtEnd,
-			ZIndex = 902,
+			ZIndex = 903,
 			Parent = bar,
 		})
 
 		-- the button that brings the menu back
 		toggleButton = OVX.make("TextButton", {
 			Name = "MenuToggle",
-			BackgroundColor3 = Color3.fromRGB(26, 26, 34),
+			BackgroundColor3 = Color3.fromRGB(38, 38, 50),
 			BorderSizePixel = 0,
 			AutoButtonColor = false,
 			FontFace = font(),
 			Text = "",
-			Position = UDim2.new(1, -62, 0, 14),
-			Size = UDim2.fromOffset(50, 18),
-			ZIndex = 903,
+			Position = UDim2.new(1, -(PAD_RIGHT + TOGGLE_WIDTH), 0, 12),
+			Size = UDim2.fromOffset(TOGGLE_WIDTH, TOGGLE_HEIGHT),
+			ZIndex = 904,
 			Parent = bar,
 		})
 
@@ -261,8 +309,8 @@ return function(ctx)
 			TextColor3 = OVX.colors.text,
 			TextSize = 9,
 			Position = UDim2.fromOffset(0, 2),
-			Size = UDim2.fromOffset(50, 14),
-			ZIndex = 904,
+			Size = UDim2.fromOffset(TOGGLE_WIDTH, 14),
+			ZIndex = 905,
 			Parent = toggleButton,
 		})
 

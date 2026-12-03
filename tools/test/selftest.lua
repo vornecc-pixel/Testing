@@ -322,8 +322,6 @@ if bar then
 	if stats then
 		check(stats.Text:find("fps") ~= nil, "the status bar does not show the fps")
 		check(stats.Text:find("ping") ~= nil, "the status bar does not show the ping")
-		check(stats.Text:find("place") ~= nil, "the status bar does not show the place id")
-		check(stats.Text:find("user") ~= nil, "the status bar does not show the user")
 		check(stats.Text:find("123456789") ~= nil, "the status bar does not show the place id")
 		check(stats.Text:find("Tester") ~= nil, "the status bar does not show the user name")
 	end
@@ -344,7 +342,19 @@ if bar then
 			"the status bar labels overlap the menu button")
 	end
 
+	-- the chip is only as big as its content, like the watermark of the
+	-- library it replaces
 	check(bar.Size.X.Offset >= 220, "the status bar is too narrow for its text")
+	check(bar.Size.X.Offset <= 380, "the status bar is too wide: " .. tostring(bar.Size.X.Offset))
+	check(bar.Size.Y.Offset <= 42, "the status bar is too tall: " .. tostring(bar.Size.Y.Offset))
+
+	-- the accent line sits on top of the chip, like the library does it
+	local accent = bar:FindFirstChild("Accent")
+	check(accent ~= nil, "the status bar has no accent line")
+	if accent then
+		check(accent.Size.Y.Offset <= 2, "the accent line of the status bar is too thick")
+		check(accent.Position.Y.Offset == 0, "the accent line is not on top of the chip")
+	end
 end
 
 -- the floating watermark of the library is replaced by the status bar
