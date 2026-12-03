@@ -26,6 +26,9 @@ Pin.Reta and Tomboy Hook).
 | `tools/test/` | mock Roblox engine, mock vaderpaste API and the test bodies |
 | `tools/test.sh` | builds the script and runs every check |
 | `preview/index.html` | interactive mockup of the menu |
+| `preview/gameplay.html` | interactive preview of the gameplay tab, generated from the source |
+| `tools/preview_gameplay.py` | generates the gameplay preview from `src/ovx/gameplay.lua` |
+| `tools/preview_test.js` | checks the generated gameplay preview against a small DOM harness |
 | `docs/lucky-comparison.md` | every control of the uploaded Lucky artifacts compared with OverTonight |
 | `tools/extract_uploaded.py` | pulls the feature inventory out of an uploaded Lucky artifact |
 | `tools/lucky_comparison.py` | builds the Lucky vs OverTonight matrix from those inventories |
@@ -151,6 +154,28 @@ hook is put back and every instance is destroyed when the script is unloaded.
 
 `docs/lucky-gameplay-implementation.md` has the full list, the donor of every
 feature and the reasons behind the merge.
+
+### The gameplay preview
+
+`preview/gameplay.html` shows the tab as it will look in the menu, with every
+row of the real source, the tooltip of every row and the canonical Lucky
+feature it implements. The toggles, sliders, dropdowns and colour pickers
+work, the search box filters the rows and the panel on the right lists all
+**128** canonical features, marking the **79** that are built.
+
+The page is generated, not written by hand, so it cannot drift away from the
+menu:
+
+```bash
+python3 tools/preview_gameplay.py     # writes preview/gameplay.html
+node tools/preview_test.js            # checks the page against a DOM harness
+```
+
+Open it directly in a browser, or serve the folder:
+
+```bash
+python3 -m http.server 8791 --directory preview
+```
 
 ## Lucky comparison
 

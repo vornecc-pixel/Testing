@@ -34,6 +34,7 @@ SHORTLIST = os.path.join(ROOT, "docs", "lucky-feature-shortlist.md")
 COMPARISON = os.path.join(ROOT, "docs", "lucky-comparison.md")
 IMPLEMENTATION = os.path.join(ROOT, "docs", "lucky-gameplay-implementation.md")
 README = os.path.join(ROOT, "README.md")
+PREVIEW = os.path.join(ROOT, "preview", "gameplay.html")
 
 FAILURES = []
 
@@ -130,6 +131,22 @@ def check_numbers(rows, controls, features):
             fail("the shortlist does not mention %r" % needle)
 
 
+def check_preview():
+    """The gameplay preview is generated from the source, not written by hand."""
+    handle, target = tempfile.mkstemp(suffix=".html")
+    os.close(handle)
+    try:
+        subprocess.run(
+            [sys.executable, os.path.join(HERE, "preview_gameplay.py"), "--out", target],
+            cwd=ROOT, check=True, capture_output=True,
+        )
+        fresh = read(target)
+    finally:
+        os.unlink(target)
+    if fresh != read(PREVIEW):
+        fail("preview/gameplay.html is out of date, run tools/preview_gameplay.py")
+
+
 def main():
     rows = check_gameplay_rows()
     controls, features = check_taxonomy()
@@ -155,6 +172,7 @@ def main():
         print("note: the uploaded artifacts are not on disk, the matrix was not regenerated")
 
     check_numbers(rows, controls, features)
+    check_preview()
 
     if FAILURES:
         for message in FAILURES:

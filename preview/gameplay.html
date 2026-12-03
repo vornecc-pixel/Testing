@@ -1,0 +1,4118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OverTonight — gameplay layer preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --accent:#8B5CF6;
+    --text:#AAAAAA;
+    --unselected:#5A5A5A;
+    --row:#080808;
+    --row2:#161616;
+    --border:#383838;
+    --bg0:#0d0e12;
+  }
+  html,body{ height:100%; }
+  body{
+    background:
+      radial-gradient(1200px 700px at 15% 0%, #23242c 0%, transparent 60%),
+      linear-gradient(160deg,#2a2b33 0%,#191a20 45%,#0d0e12 100%);
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    display:flex; align-items:flex-start; justify-content:center;
+    padding:28px 20px 60px;
+    overflow-y:auto;
+  }
+  #stage{ width:100%; max-width:1180px; display:flex; gap:20px; align-items:flex-start; }
+
+  /* ---------- the menu window ---------- */
+  .window{
+    width:520px; height:700px; flex:none;
+    background:#0b0b10;
+    border:1px solid #2a2a34;
+    box-shadow: 0 30px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(139,92,246,.10);
+    display:flex; flex-direction:column;
+  }
+  .titlebar{
+    height:32px; display:flex; align-items:center; justify-content:flex-start;
+    border-bottom:1px solid #1c1c24; position:relative; flex:none;
+  }
+  .titlebar .t{ font-size:12px; letter-spacing:.6px; color:#8d8d9c; margin-left:10px; }
+  .titlebar .logo{ position:absolute; left:14px; top:4px; height:24px; width:72px; object-fit:contain; }
+  .titlebar .close{
+    position:absolute; right:8px; top:6px; width:20px; height:20px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .titlebar .close::before, .titlebar .close::after{
+    content:""; position:absolute; width:12px; height:2px; background:#9696a4;
+  }
+  .titlebar .close::before{ transform:rotate(45deg); }
+  .titlebar .close::after{ transform:rotate(-135deg); }
+  .titlebar .close:hover::before, .titlebar .close:hover::after{ background:#ebebf5; }
+
+  .tabs{ display:flex; height:30px; border-bottom:1px solid #1c1c24; flex:none; }
+  .tab{
+    flex:1; display:flex; align-items:center; justify-content:center;
+    font-size:12px; letter-spacing:.4px; color:var(--unselected); cursor:pointer;
+    position:relative; user-select:none; transition:color .15s;
+  }
+  .tab.active{ color:var(--text); }
+  .tab.active::after{
+    content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px;
+    background:var(--accent); box-shadow:0 0 10px rgba(139,92,246,.75);
+  }
+
+  .toolbar{
+    display:flex; align-items:center; gap:8px; padding:7px 9px;
+    border-bottom:1px solid #17171e; flex:none; background:#08080c;
+  }
+  .toolbar input{
+    flex:1; background:#101017; border:1px solid #26262f; color:var(--text);
+    font-size:11px; padding:4px 8px; outline:none; font-family:inherit;
+  }
+  .toolbar input:focus{ border-color:var(--accent); }
+  .toolbar .count{ font-size:10px; color:#5f5f6e; white-space:nowrap; }
+  .toolbar .toggle{
+    font-size:10px; color:#8d8d9c; border:1px solid #26262f; padding:3px 7px; cursor:pointer;
+    user-select:none; white-space:nowrap;
+  }
+  .toolbar .toggle.on{ color:#c9b6ff; border-color:#4b3a76; background:#1a1526; }
+
+  .columns{ display:flex; gap:7px; padding:8px; flex:1; min-height:0; }
+  .col{ width:calc(50% - 3.5px); display:flex; flex-direction:column; gap:7px; overflow-y:auto; }
+  .col::-webkit-scrollbar{ width:0; }
+
+  .section{ border:1px solid #23232b; background:#08080c; flex:none; }
+  .shead{
+    font-size:10.5px; letter-spacing:.7px; color:#7e7e8c;
+    padding:5px 8px; border-bottom:1px solid #17171e; display:flex; justify-content:space-between; align-items:center;
+  }
+  .shead .badge{ font-size:9px; color:#4d4d5c; }
+  .sbody{ padding:4px 0 6px; }
+
+  .row{ display:flex; align-items:center; justify-content:space-between; height:17px; padding:0 8px; }
+  .row .lbl{ font-size:11.5px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .right{ display:flex; align-items:center; gap:4px; flex:none; }
+  .row.click{ cursor:pointer; }
+  .row.click:hover .lbl{ color:#cfcfd8; }
+  .row.hidden{ display:none; }
+  .tag{
+    display:inline-block;
+    font-size:8.5px; color:#6b5a95; border:1px solid #2f2748; padding:0 3px;
+    margin-left:5px; letter-spacing:.3px; flex:none; cursor:help; vertical-align:middle;
+  }
+  .row .tag.t1{ color:#c9b6ff; border-color:#4b3a76; }
+
+  .chk{ width:10px; height:10px; background:var(--row); border:1px solid var(--border); position:relative; flex:none; }
+  .chk.on::after{
+    content:""; position:absolute; inset:1px; background:var(--accent);
+    box-shadow:0 0 6px rgba(139,92,246,.8);
+  }
+
+  .slider{ padding:3px 8px 4px; }
+  .slider .cap{ display:flex; justify-content:space-between; font-size:11px; margin-bottom:2px; }
+  .slider .cap .v{ color:#8d8d9c; font-size:10.5px; }
+  .slider .bar{ height:7px; background:var(--row2); border:1px solid var(--border); position:relative; cursor:ew-resize; }
+  .slider .fill{ position:absolute; left:2px; top:2px; bottom:2px; background:var(--accent); box-shadow:0 0 8px rgba(139,92,246,.45); }
+  .slider .pm{ display:flex; justify-content:flex-end; gap:3px; margin-top:2px; }
+  .slider .pm span{ font-size:9px; width:9px; height:9px; background:#262626; border:1px solid var(--border); color:#9a9aa8; text-align:center; line-height:7px; cursor:pointer; }
+  .slider .pm span:hover{ background:#33333d; }
+
+  .dd{ padding:3px 8px 4px; }
+  .dd .cap{ font-size:11px; margin-bottom:2px; }
+  .dd .bar{ height:15px; background:var(--row2); border:1px solid var(--border); display:flex; align-items:center; padding:0 6px; font-size:11px; cursor:pointer; gap:6px;}
+  .dd .bar .plus{ margin-left:auto; font-size:9px; color:#8d8d9c; }
+  .dd .opts{ display:none; background:var(--row); border:1px solid var(--border); margin-top:1px; max-height:110px; overflow-y:auto;}
+  .dd.open .opts{ display:block; }
+  .dd .opts div{ font-size:11px; padding:2px 6px; color:#9a9aa8; cursor:pointer; }
+  .dd .opts div:hover{ background:#22222b; color:#d5d5de; }
+  .dd .opts div.sel{ color:var(--accent); }
+
+  .sw{ width:13px; height:10px; border-radius:2px; border:1px solid rgba(255,255,255,.18); flex:none; cursor:pointer; }
+
+  /* ---------- the side panel ---------- */
+  .panel{
+    flex:1; min-width:0; background:#0b0b10; border:1px solid #22222b;
+    padding:16px 18px; max-height:700px; overflow-y:auto;
+  }
+  .panel::-webkit-scrollbar{ width:0; }
+  .panel h1{ font-size:15px; font-weight:600; color:#d9d9e4; letter-spacing:.2px; margin-bottom:3px; }
+  .panel .sub{ font-size:11.5px; color:#6d6d7c; line-height:1.55; margin-bottom:14px; }
+  .stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:16px; }
+  .stat{ background:#101017; border:1px solid #20202a; padding:9px 10px; }
+  .stat b{ display:block; font-size:19px; color:#c9b6ff; font-weight:600; letter-spacing:-.3px; }
+  .stat span{ font-size:9.5px; color:#63636f; letter-spacing:.4px; text-transform:lowercase; }
+
+  .panel h2{ font-size:10.5px; letter-spacing:.8px; text-transform:lowercase; color:#7e7e8c; margin:16px 0 8px; font-weight:500; }
+  .feat{ display:flex; align-items:center; gap:7px; font-size:11px; padding:3px 0; border-bottom:1px solid #14141b; }
+  .feat .dot{ width:5px; height:5px; border-radius:50%; background:var(--accent); flex:none; box-shadow:0 0 6px rgba(139,92,246,.7); }
+  .feat.off .dot{ background:#3a3a46; box-shadow:none; }
+  .feat .nm{ color:#a9a9b6; }
+  .feat.off .nm{ color:#5c5c68; }
+  .feat .dom{ margin-left:auto; font-size:9px; color:#4f4f5c; }
+  .feat .tier{ font-size:8.5px; color:#6b5a95; border:1px solid #2f2748; padding:0 3px; }
+
+  .legend{ font-size:10.5px; color:#5f5f6e; line-height:1.6; margin-top:14px; border-top:1px solid #17171e; padding-top:11px; }
+  .legend b{ color:#8d8d9c; font-weight:500; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="window">
+    <div class="titlebar">
+      <img class="logo" src="logo.png" alt="OverTonight" />
+      <div class="t">OverTonight - Private</div>
+      <div class="close" title="close"></div>
+    </div>
+    <div class="tabs">
+      <div class="tab">combat</div>
+      <div class="tab">visuals</div>
+      <div class="tab active">gameplay</div>
+      <div class="tab">config</div>
+      <div class="tab">misc</div>
+    </div>
+    <div class="toolbar">
+      <input id="search" type="text" placeholder="search the gameplay rows..." />
+      <div class="toggle on" id="showTags">features</div>
+      <div class="count" id="count"></div>
+    </div>
+    <div class="columns">
+      <div class="col" id="colL"></div>
+      <div class="col" id="colR"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h1>The gameplay layer</h1>
+    <div class="sub">
+      Every row below is generated from <code>src/ovx/gameplay.lua</code>, so this page shows the
+      menu that actually ships. The tag on a row is the canonical Lucky feature it implements.
+    </div>
+    <div class="stats" id="stats"></div>
+    <h2>canonical features</h2>
+    <div id="features"></div>
+    <div class="legend">
+      <b>Donors:</b> backtrack.tech v1.7c (gun mods, world), Pin.Reta (targeting, desync),
+      Tomboy Hook (silent aim, ESP). <b>Coverage:</b> the dots mark the features the layer
+      implements; the rest are documented as <b>not implemented</b> in
+      <code>docs/lucky-feature-shortlist.md</code>.
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+ "sections": [
+  {
+   "id": "aim",
+   "name": "aim",
+   "side": "left"
+  },
+  {
+   "id": "gun",
+   "name": "gun mods",
+   "side": "right"
+  },
+  {
+   "id": "desync",
+   "name": "desync",
+   "side": "left"
+  },
+  {
+   "id": "esp",
+   "name": "esp",
+   "side": "right"
+  },
+  {
+   "id": "move",
+   "name": "movement",
+   "side": "left"
+  },
+  {
+   "id": "view",
+   "name": "world & view",
+   "side": "right"
+  },
+  {
+   "id": "hud",
+   "name": "hud",
+   "side": "left"
+  },
+  {
+   "id": "util",
+   "name": "utility",
+   "side": "right"
+  }
+ ],
+ "rows": [
+  {
+   "id": "gp_silent_aim",
+   "feature": [
+    "aim.silent"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "silent aim",
+   "tooltip": "Hooks the bullet creation and sends the shot at the target without moving the camera.",
+   "default": false,
+   "feature_names": [
+    "Silent aim"
+   ]
+  },
+  {
+   "id": "gp_hit_part",
+   "feature": [
+    "aim.silent",
+    "aim.part"
+   ],
+   "group": "aim",
+   "kind": "dropdown",
+   "name": "hit part",
+   "tooltip": "The hitbox the silent aim shoots at.",
+   "default": "Head",
+   "items": [
+    "Head",
+    "FaceHitBox",
+    "HeadTopHitbox",
+    "UpperTorso",
+    "LowerTorso",
+    "HumanoidRootPart",
+    "LeftFoot",
+    "LeftLowerLeg",
+    "LeftUpperLeg",
+    "LeftHand",
+    "LeftLowerArm",
+    "LeftUpperArm",
+    "RightFoot",
+    "RightLowerLeg",
+    "RightUpperLeg",
+    "RightHand",
+    "RightLowerArm",
+    "RightUpperArm"
+   ],
+   "feature_names": [
+    "Silent aim",
+    "Hit part selection"
+   ]
+  },
+  {
+   "id": "gp_random_part",
+   "feature": [
+    "aim.silent",
+    "aim.part",
+    "aim.random_part"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "random hit part",
+   "tooltip": "Picks a random hitbox for every shot, so the pattern cannot be learned.",
+   "default": false,
+   "feature_names": [
+    "Silent aim",
+    "Hit part selection",
+    "Randomize hit part"
+   ]
+  },
+  {
+   "id": "gp_aim_fov",
+   "feature": [
+    "aim.silent",
+    "aim.fov"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "fov check",
+   "tooltip": "Only shoots at targets that are inside the field of view.",
+   "default": false,
+   "feature_names": [
+    "Silent aim",
+    "FOV gating and FOV circle"
+   ]
+  },
+  {
+   "id": "gp_aim_fov_size",
+   "feature": [
+    "aim.silent",
+    "aim.fov"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "fov radius",
+   "tooltip": "The radius of the fov check, in pixels around the crosshair.",
+   "default": 100,
+   "min": 10,
+   "max": 600,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Silent aim",
+    "FOV gating and FOV circle"
+   ]
+  },
+  {
+   "id": "gp_hitchance",
+   "feature": [
+    "aim.silent",
+    "aim.hitchance"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "hit chance",
+   "tooltip": "The chance that a shot is actually taken.",
+   "default": 100,
+   "min": 0,
+   "max": 100,
+   "interval": 5,
+   "suffix": "%",
+   "feature_names": [
+    "Silent aim",
+    "Hit chance"
+   ]
+  },
+  {
+   "id": "gp_wall_check",
+   "feature": [
+    "aim.silent",
+    "aim.wallbang"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "wall check",
+   "tooltip": "Refuses to shoot at a target that is behind a wall.",
+   "default": true,
+   "feature_names": [
+    "Silent aim",
+    "Wallbang / wall check"
+   ]
+  },
+  {
+   "id": "gp_wallbang",
+   "feature": [
+    "aim.silent",
+    "aim.wallbang"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "wallbang",
+   "tooltip": "Shoots through walls instead of refusing the shot.",
+   "default": false,
+   "feature_names": [
+    "Silent aim",
+    "Wallbang / wall check"
+   ]
+  },
+  {
+   "id": "gp_manipulation",
+   "feature": [
+    "aim.silent",
+    "aim.manipulation"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "corner shot",
+   "tooltip": "Moves the shot to the corner of the hitbox, which is harder to predict.",
+   "default": false,
+   "feature_names": [
+    "Silent aim",
+    "Manipulation (corner shot)"
+   ]
+  },
+  {
+   "id": "gp_manipulation_distance",
+   "feature": [
+    "aim.silent",
+    "aim.manipulation"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "corner distance",
+   "tooltip": "How far the shot is moved towards the corner of the hitbox.",
+   "default": 5,
+   "min": 0,
+   "max": 40,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Silent aim",
+    "Manipulation (corner shot)"
+   ]
+  },
+  {
+   "id": "gp_dead_check",
+   "feature": [
+    "aim.silent",
+    "aim.checks"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "dead check",
+   "tooltip": "Refuses to shoot at a target that is already dead.",
+   "default": true,
+   "feature_names": [
+    "Silent aim",
+    "Dead and distance check"
+   ]
+  },
+  {
+   "id": "gp_max_distance",
+   "feature": [
+    "aim.silent",
+    "aim.checks"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "maximum distance",
+   "tooltip": "The longest distance the silent aim engages at. Zero means no limit.",
+   "default": 0,
+   "min": 0,
+   "max": 2000,
+   "interval": 25,
+   "suffix": "",
+   "feature_names": [
+    "Silent aim",
+    "Dead and distance check"
+   ]
+  },
+  {
+   "id": "gp_target_friendlies",
+   "feature": [
+    "aim.targets"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "target friendlies",
+   "tooltip": "Shoots at teammates as well.",
+   "default": false,
+   "feature_names": [
+    "Target filters and sorting"
+   ]
+  },
+  {
+   "id": "gp_prioritize_enemies",
+   "feature": [
+    "aim.targets"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "prioritise enemies",
+   "tooltip": "Prefers the closest enemy over a teammate.",
+   "default": true,
+   "feature_names": [
+    "Target filters and sorting"
+   ]
+  },
+  {
+   "id": "gp_target_sorting",
+   "feature": [
+    "aim.targets"
+   ],
+   "group": "aim",
+   "kind": "dropdown",
+   "name": "target sorting",
+   "tooltip": "How the target list is ordered.",
+   "default": "closest",
+   "items": [
+    "closest",
+    "healthiest",
+    "weakest",
+    "farthest"
+   ],
+   "feature_names": [
+    "Target filters and sorting"
+   ]
+  },
+  {
+   "id": "gp_target_ai",
+   "feature": [
+    "aim.target_special"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "target ai",
+   "tooltip": "Shoots at the bots as well.",
+   "default": false,
+   "feature_names": [
+    "Target AI and helicopter"
+   ]
+  },
+  {
+   "id": "gp_target_heli",
+   "feature": [
+    "aim.target_special"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "target helicopter",
+   "tooltip": "Shoots at the helicopter as well.",
+   "default": false,
+   "feature_names": [
+    "Target AI and helicopter"
+   ]
+  },
+  {
+   "id": "gp_auto_shoot",
+   "feature": [
+    "aim.autoshoot"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "auto shoot",
+   "tooltip": "Fires the shot itself as soon as a target is found.",
+   "default": false,
+   "feature_names": [
+    "Auto shoot / triggerbot"
+   ]
+  },
+  {
+   "id": "gp_auto_shoot_delay",
+   "feature": [
+    "aim.autoshoot"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "auto shoot delay",
+   "tooltip": "How long the auto shoot waits before it fires.",
+   "default": 0,
+   "min": 0,
+   "max": 500,
+   "interval": 10,
+   "suffix": "ms",
+   "feature_names": [
+    "Auto shoot / triggerbot"
+   ]
+  },
+  {
+   "id": "gp_shoot_on_manipulated",
+   "feature": [
+    "aim.autoshoot"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "shoot on corner shot",
+   "tooltip": "Only fires when the shot was moved to the corner of the hitbox.",
+   "default": false,
+   "feature_names": [
+    "Auto shoot / triggerbot"
+   ]
+  },
+  {
+   "id": "gp_packet_prediction",
+   "feature": [
+    "aim.packet"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "packet prediction",
+   "tooltip": "Leads the target by the distance it travels in one packet.",
+   "default": false,
+   "feature_names": [
+    "Packet prediction, hitscan and shoot speed"
+   ]
+  },
+  {
+   "id": "gp_hitscan",
+   "feature": [
+    "aim.packet"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "hitscan",
+   "tooltip": "Turns the shot into a hitscan, so the bullet never travels.",
+   "default": false,
+   "feature_names": [
+    "Packet prediction, hitscan and shoot speed"
+   ]
+  },
+  {
+   "id": "gp_shoot_speed",
+   "feature": [
+    "aim.packet"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "shoot speed",
+   "tooltip": "Scales the time between two shots. Lower is faster.",
+   "default": 1,
+   "min": 0.1,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "x",
+   "feature_names": [
+    "Packet prediction, hitscan and shoot speed"
+   ]
+  },
+  {
+   "id": "gp_instant_hit",
+   "feature": [
+    "aim.force_hit"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "instant hit",
+   "tooltip": "Sends the damage straight away, without waiting for the bullet.",
+   "default": false,
+   "feature_names": [
+    "Instant / force hit"
+   ]
+  },
+  {
+   "id": "gp_target_indicator",
+   "feature": [
+    "aim.indicator"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "target indicator",
+   "tooltip": "Marks the target on the screen.",
+   "default": false,
+   "feature_names": [
+    "Target indicator and target line"
+   ]
+  },
+  {
+   "id": "gp_target_line",
+   "feature": [
+    "aim.indicator"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "target line",
+   "tooltip": "Draws a line from the crosshair to the target.",
+   "default": false,
+   "feature_names": [
+    "Target indicator and target line"
+   ]
+  },
+  {
+   "id": "gp_indicator_color",
+   "feature": [
+    "aim.indicator"
+   ],
+   "group": "aim",
+   "kind": "colorpicker",
+   "name": "indicator colour",
+   "tooltip": "The colour of the marker on the target.",
+   "default": "#FF5050",
+   "alpha": 1,
+   "feature_names": [
+    "Target indicator and target line"
+   ]
+  },
+  {
+   "id": "gp_tracer",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "bullet tracer",
+   "tooltip": "Draws the bullet that leaves the barrel.",
+   "default": false,
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_style",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim",
+   "kind": "dropdown",
+   "name": "tracer style",
+   "tooltip": "A straight beam or a beam that fades into the second colour.",
+   "default": "Tracer 1",
+   "items": [
+    "Tracer 1",
+    "Tracer 2"
+   ],
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_thickness",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "tracer thickness",
+   "tooltip": "How thick the tracer is.",
+   "default": 0.5,
+   "min": 0.1,
+   "max": 3,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_lifetime",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "tracer lifetime",
+   "tooltip": "How long the tracer stays on the screen.",
+   "default": 1,
+   "min": 0.1,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "s",
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_color",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim",
+   "kind": "colorpicker",
+   "name": "tracer colour",
+   "tooltip": "The colour the tracer starts in.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_color2",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim",
+   "kind": "colorpicker",
+   "name": "tracer colour 2",
+   "tooltip": "The colour the tracer fades into.",
+   "default": "#0080FF",
+   "alpha": 1,
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_snapline",
+   "feature": [
+    "aim.snapline"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "snapline",
+   "tooltip": "Draws a line from the mouse to the target.",
+   "default": false,
+   "feature_names": [
+    "Snapline"
+   ]
+  },
+  {
+   "id": "gp_snapline_thickness",
+   "feature": [
+    "aim.snapline"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "snapline thickness",
+   "tooltip": "How thick the snapline is.",
+   "default": 1.5,
+   "min": 0.5,
+   "max": 6,
+   "interval": 0.5,
+   "suffix": "",
+   "feature_names": [
+    "Snapline"
+   ]
+  },
+  {
+   "id": "gp_snapline_color",
+   "feature": [
+    "aim.snapline"
+   ],
+   "group": "aim",
+   "kind": "colorpicker",
+   "name": "snapline colour",
+   "tooltip": "The colour of the snapline at the mouse.",
+   "default": "#8B5CF6",
+   "alpha": 1,
+   "feature_names": [
+    "Snapline"
+   ]
+  },
+  {
+   "id": "gp_snapline_color2",
+   "feature": [
+    "aim.snapline"
+   ],
+   "group": "aim",
+   "kind": "colorpicker",
+   "name": "snapline colour 2",
+   "tooltip": "The colour of the snapline at the target.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Snapline"
+   ]
+  },
+  {
+   "id": "gp_inventory_viewer",
+   "feature": [
+    "aim.inventory_viewer"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "inventory viewer",
+   "tooltip": "Shows what the players around you are carrying.",
+   "default": false,
+   "feature_names": [
+    "Inventory viewer"
+   ]
+  },
+  {
+   "id": "gp_item_finder",
+   "feature": [
+    "aim.item_finder"
+   ],
+   "group": "aim",
+   "kind": "toggle",
+   "name": "item finder",
+   "tooltip": "Marks the items you are looking for in the world.",
+   "default": false,
+   "feature_names": [
+    "Item finder"
+   ]
+  },
+  {
+   "id": "gp_item_finder_glow",
+   "feature": [
+    "aim.item_finder"
+   ],
+   "group": "aim",
+   "kind": "slider",
+   "name": "item finder glow",
+   "tooltip": "The size of the glow around a wanted item.",
+   "default": 12,
+   "min": 0,
+   "max": 40,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Item finder"
+   ]
+  },
+  {
+   "id": "gp_no_recoil",
+   "feature": [
+    "gun.recoil"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "no recoil",
+   "tooltip": "Zeroes the camera recoil springs of the weapon.",
+   "default": false,
+   "feature_names": [
+    "No recoil"
+   ]
+  },
+  {
+   "id": "gp_no_bob",
+   "feature": [
+    "gun.bob"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "no gun bob",
+   "tooltip": "Stops the walk cycle, the sprint cycle and the jump tilt from moving the view.",
+   "default": false,
+   "feature_names": [
+    "No gun bob"
+   ]
+  },
+  {
+   "id": "gp_no_spread",
+   "feature": [
+    "gun.spread"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "no spread",
+   "tooltip": "Removes the spread of the shot.",
+   "default": false,
+   "feature_names": [
+    "No spread"
+   ]
+  },
+  {
+   "id": "gp_instant_aim",
+   "feature": [
+    "gun.instant_aim"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "instant aim",
+   "tooltip": "Sets the aim in and aim out speed of the weapon to zero.",
+   "default": false,
+   "feature_names": [
+    "Instant aim"
+   ]
+  },
+  {
+   "id": "gp_instant_bullet",
+   "feature": [
+    "gun.instant_bullet"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "instant bullet",
+   "tooltip": "Removes the travel time of the bullet itself.",
+   "default": false,
+   "feature_names": [
+    "Instant bullet"
+   ]
+  },
+  {
+   "id": "gp_rapid_fire",
+   "feature": [
+    "gun.rapid_fire"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "rapid fire",
+   "tooltip": "Raises the fire rate of the weapon.",
+   "default": false,
+   "feature_names": [
+    "Rapid fire"
+   ]
+  },
+  {
+   "id": "gp_rapid_fire_rate",
+   "feature": [
+    "gun.rapid_fire"
+   ],
+   "group": "gun",
+   "kind": "slider",
+   "name": "shots per second",
+   "tooltip": "The fire rate the rapid fire sets.",
+   "default": 12,
+   "min": 2,
+   "max": 30,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Rapid fire"
+   ]
+  },
+  {
+   "id": "gp_unlock_firemodes",
+   "feature": [
+    "gun.firemodes"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "unlock fire modes",
+   "tooltip": "Unlocks automatic and semi automatic on every weapon.",
+   "default": false,
+   "feature_names": [
+    "Unlock firemodes"
+   ]
+  },
+  {
+   "id": "gp_remove_obstructions",
+   "feature": [
+    "gun.obstructions"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "remove obstructions",
+   "tooltip": "Stops the weapon from being pushed around by walls.",
+   "default": false,
+   "feature_names": [
+    "Remove obstructions"
+   ]
+  },
+  {
+   "id": "gp_double_tap",
+   "feature": [
+    "gun.double_tap"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "double tap",
+   "tooltip": "Fires the bullet twice, once with the real aim and once with the silent aim.",
+   "default": false,
+   "feature_names": [
+    "Double tap"
+   ]
+  },
+  {
+   "id": "gp_remove_muzzle",
+   "feature": [
+    "gun.muzzle"
+   ],
+   "group": "gun",
+   "kind": "toggle",
+   "name": "remove muzzle flash",
+   "tooltip": "Hides the flash of the barrel.",
+   "default": false,
+   "feature_names": [
+    "Remove muzzle effects"
+   ]
+  },
+  {
+   "id": "gp_anti_aim",
+   "feature": [
+    "desync.anti_aim"
+   ],
+   "group": "desync",
+   "kind": "toggle",
+   "name": "anti aim",
+   "tooltip": "Turns the reported rotation of the character around.",
+   "default": false,
+   "feature_names": [
+    "Anti aim"
+   ]
+  },
+  {
+   "id": "gp_anti_aim_mode",
+   "feature": [
+    "desync.anti_aim"
+   ],
+   "group": "desync",
+   "kind": "dropdown",
+   "name": "anti aim mode",
+   "tooltip": "The way the reported rotation is turned.",
+   "default": "Off",
+   "items": [
+    "Off",
+    "Yaw",
+    "Spin",
+    "Sideways",
+    "Jitter",
+    "Anti-Aim",
+    "Fake"
+   ],
+   "feature_names": [
+    "Anti aim"
+   ]
+  },
+  {
+   "id": "gp_anti_aim_yaw",
+   "feature": [
+    "desync.anti_aim"
+   ],
+   "group": "desync",
+   "kind": "slider",
+   "name": "anti aim yaw",
+   "tooltip": "The yaw that is reported instead of the real one.",
+   "default": 180,
+   "min": -180,
+   "max": 180,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Anti aim"
+   ]
+  },
+  {
+   "id": "gp_anti_aim_pitch",
+   "feature": [
+    "desync.anti_aim"
+   ],
+   "group": "desync",
+   "kind": "slider",
+   "name": "anti aim pitch",
+   "tooltip": "The pitch that is reported instead of the real one.",
+   "default": 0,
+   "min": -89,
+   "max": 89,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Anti aim"
+   ]
+  },
+  {
+   "id": "gp_fake_lag",
+   "feature": [
+    "desync.fake_lag"
+   ],
+   "group": "desync",
+   "kind": "toggle",
+   "name": "fake lag",
+   "tooltip": "Holds the position back so the server sees you somewhere else.",
+   "default": false,
+   "feature_names": [
+    "Fake lag / desync"
+   ]
+  },
+  {
+   "id": "gp_fake_lag_interval",
+   "feature": [
+    "desync.fake_lag"
+   ],
+   "group": "desync",
+   "kind": "slider",
+   "name": "lag interval",
+   "tooltip": "How long the position is held back.",
+   "default": 200,
+   "min": 50,
+   "max": 1000,
+   "interval": 10,
+   "suffix": "ms",
+   "feature_names": [
+    "Fake lag / desync"
+   ]
+  },
+  {
+   "id": "gp_resolve_desync",
+   "feature": [
+    "desync.resolve"
+   ],
+   "group": "desync",
+   "kind": "toggle",
+   "name": "resolve desync",
+   "tooltip": "Moves the other players back to the position the server has verified.",
+   "default": false,
+   "feature_names": [
+    "Resolve desync"
+   ]
+  },
+  {
+   "id": "gp_server_position",
+   "feature": [
+    "desync.server_pos"
+   ],
+   "group": "desync",
+   "kind": "toggle",
+   "name": "server position",
+   "tooltip": "Draws a ghost of the place where the server thinks you are.",
+   "default": false,
+   "feature_names": [
+    "Visualise server position"
+   ]
+  },
+  {
+   "id": "gp_server_position_glow",
+   "feature": [
+    "desync.server_pos"
+   ],
+   "group": "desync",
+   "kind": "slider",
+   "name": "ghost glow",
+   "tooltip": "The glow around the ghost.",
+   "default": 4,
+   "min": 0,
+   "max": 20,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Visualise server position"
+   ]
+  },
+  {
+   "id": "gp_server_position_transparency",
+   "feature": [
+    "desync.server_pos"
+   ],
+   "group": "desync",
+   "kind": "slider",
+   "name": "ghost transparency",
+   "tooltip": "How transparent the ghost is.",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "interval": 0.05,
+   "suffix": "",
+   "feature_names": [
+    "Visualise server position"
+   ]
+  },
+  {
+   "id": "gp_floor_clip",
+   "feature": [
+    "desync.floor_clip"
+   ],
+   "group": "desync",
+   "kind": "toggle",
+   "name": "floor clip",
+   "tooltip": "Lets the character walk through the floor.",
+   "default": false,
+   "feature_names": [
+    "Floor clip"
+   ]
+  },
+  {
+   "id": "gp_underground",
+   "feature": [
+    "desync.underground"
+   ],
+   "group": "desync",
+   "kind": "toggle",
+   "name": "underground resolver",
+   "tooltip": "Drops the character below the map for a moment, so the server loses track of it.",
+   "default": false,
+   "feature_names": [
+    "Underground resolver (depth, timeout, method)"
+   ]
+  },
+  {
+   "id": "gp_underground_depth",
+   "feature": [
+    "desync.underground"
+   ],
+   "group": "desync",
+   "kind": "slider",
+   "name": "resolver depth",
+   "tooltip": "How far below the map the character is dropped.",
+   "default": 30,
+   "min": 5,
+   "max": 200,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Underground resolver (depth, timeout, method)"
+   ]
+  },
+  {
+   "id": "gp_underground_timeout",
+   "feature": [
+    "desync.underground"
+   ],
+   "group": "desync",
+   "kind": "slider",
+   "name": "resolver timeout",
+   "tooltip": "How long the character stays below the map.",
+   "default": 250,
+   "min": 50,
+   "max": 2000,
+   "interval": 25,
+   "suffix": "ms",
+   "feature_names": [
+    "Underground resolver (depth, timeout, method)"
+   ]
+  },
+  {
+   "id": "gp_esp",
+   "feature": [
+    "esp.master"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "player esp",
+   "tooltip": "Draws the players around you on the screen.",
+   "default": false,
+   "feature_names": [
+    "Player ESP master, distance and range"
+   ]
+  },
+  {
+   "id": "gp_esp_distance",
+   "feature": [
+    "esp.master"
+   ],
+   "group": "esp",
+   "kind": "slider",
+   "name": "render distance",
+   "tooltip": "How far away a player is still drawn. The units follow the distance label.",
+   "default": 500,
+   "min": 50,
+   "max": 3000,
+   "interval": 25,
+   "suffix": "",
+   "feature_names": [
+    "Player ESP master, distance and range"
+   ]
+  },
+  {
+   "id": "gp_esp_font",
+   "feature": [
+    "esp.master"
+   ],
+   "group": "esp",
+   "kind": "dropdown",
+   "name": "font",
+   "tooltip": "The font of the labels.",
+   "default": "Gotham",
+   "items": [
+    "Gotham",
+    "GothamBold",
+    "Code",
+    "SourceSans",
+    "Arial"
+   ],
+   "feature_names": [
+    "Player ESP master, distance and range"
+   ]
+  },
+  {
+   "id": "gp_esp_box",
+   "feature": [
+    "esp.box"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "box",
+   "tooltip": "Draws the corners of the player.",
+   "default": true,
+   "feature_names": [
+    "Box ESP"
+   ]
+  },
+  {
+   "id": "gp_esp_box_outline",
+   "feature": [
+    "esp.box"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "box outline",
+   "tooltip": "Draws a second, darker line behind the box.",
+   "default": true,
+   "feature_names": [
+    "Box ESP"
+   ]
+  },
+  {
+   "id": "gp_esp_box_fill",
+   "feature": [
+    "esp.box"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "box fill",
+   "tooltip": "Fills the box with a translucent colour.",
+   "default": false,
+   "feature_names": [
+    "Box ESP"
+   ]
+  },
+  {
+   "id": "gp_esp_box_color",
+   "feature": [
+    "esp.box"
+   ],
+   "group": "esp",
+   "kind": "colorpicker",
+   "name": "box colour",
+   "tooltip": "The colour of the box.",
+   "default": "#8B5CF6",
+   "alpha": 1,
+   "feature_names": [
+    "Box ESP"
+   ]
+  },
+  {
+   "id": "gp_esp_name",
+   "feature": [
+    "esp.name"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "name",
+   "tooltip": "Writes the name of the player above the box.",
+   "default": true,
+   "feature_names": [
+    "Name label"
+   ]
+  },
+  {
+   "id": "gp_esp_name_color",
+   "feature": [
+    "esp.name"
+   ],
+   "group": "esp",
+   "kind": "colorpicker",
+   "name": "name colour",
+   "tooltip": "The colour of the name.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Name label"
+   ]
+  },
+  {
+   "id": "gp_esp_health",
+   "feature": [
+    "esp.health"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "health bar",
+   "tooltip": "Draws the health of the player next to the box.",
+   "default": true,
+   "feature_names": [
+    "Health bar"
+   ]
+  },
+  {
+   "id": "gp_esp_health_thickness",
+   "feature": [
+    "esp.health"
+   ],
+   "group": "esp",
+   "kind": "slider",
+   "name": "bar thickness",
+   "tooltip": "How thick the health bar is.",
+   "default": 3,
+   "min": 1,
+   "max": 10,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Health bar"
+   ]
+  },
+  {
+   "id": "gp_esp_health_color",
+   "feature": [
+    "esp.health"
+   ],
+   "group": "esp",
+   "kind": "colorpicker",
+   "name": "health colour",
+   "tooltip": "The colour of a healthy player. The bar fades to red.",
+   "default": "#4ADE80",
+   "alpha": 1,
+   "feature_names": [
+    "Health bar"
+   ]
+  },
+  {
+   "id": "gp_esp_distance_label",
+   "feature": [
+    "esp.distance"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "distance",
+   "tooltip": "Writes the distance to the player below the box.",
+   "default": true,
+   "feature_names": [
+    "Distance label"
+   ]
+  },
+  {
+   "id": "gp_esp_weapon",
+   "feature": [
+    "esp.weapon"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "weapon",
+   "tooltip": "Writes the weapon of the player below the distance.",
+   "default": false,
+   "feature_names": [
+    "Weapon label and icon"
+   ]
+  },
+  {
+   "id": "gp_esp_kd",
+   "feature": [
+    "esp.kd"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "kill / death ratio",
+   "tooltip": "Writes the kill and death ratio next to the box.",
+   "default": false,
+   "feature_names": [
+    "Kill / death ratio label"
+   ]
+  },
+  {
+   "id": "gp_esp_skeleton",
+   "feature": [
+    "esp.skeleton"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "skeleton",
+   "tooltip": "Draws the bones of the player.",
+   "default": false,
+   "feature_names": [
+    "Skeleton ESP"
+   ]
+  },
+  {
+   "id": "gp_esp_visible_marker",
+   "feature": [
+    "esp.visible"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "visible marker",
+   "tooltip": "Marks the players you can actually see.",
+   "default": false,
+   "feature_names": [
+    "Visible marker"
+   ]
+  },
+  {
+   "id": "gp_esp_invisible_marker",
+   "feature": [
+    "esp.invisible"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "invisible marker",
+   "tooltip": "Marks the players that are hidden behind something.",
+   "default": false,
+   "feature_names": [
+    "Invisible marker"
+   ]
+  },
+  {
+   "id": "gp_esp_objects",
+   "feature": [
+    "esp.objects"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "object esp",
+   "tooltip": "Draws the exits, the vehicles and the dropped items of the map.",
+   "default": false,
+   "feature_names": [
+    "Object ESP (exits, vehicles, dropped items, helicopter)"
+   ]
+  },
+  {
+   "id": "gp_chams",
+   "feature": [
+    "esp.chams"
+   ],
+   "group": "esp",
+   "kind": "toggle",
+   "name": "chams",
+   "tooltip": "Replaces the material of the other players.",
+   "default": false,
+   "feature_names": [
+    "Chams"
+   ]
+  },
+  {
+   "id": "gp_chams_style",
+   "feature": [
+    "esp.chams"
+   ],
+   "group": "esp",
+   "kind": "dropdown",
+   "name": "chams style",
+   "tooltip": "The way the chams are coloured.",
+   "default": "Flat",
+   "items": [
+    "Flat",
+    "Rainbow",
+    "Pulse",
+    "Health",
+    "Outline",
+    "Strobe",
+    "Team",
+    "Visible split"
+   ],
+   "feature_names": [
+    "Chams"
+   ]
+  },
+  {
+   "id": "gp_chams_color",
+   "feature": [
+    "esp.chams"
+   ],
+   "group": "esp",
+   "kind": "colorpicker",
+   "name": "chams colour",
+   "tooltip": "The colour of the flat chams.",
+   "default": "#8B5CF6",
+   "alpha": 1,
+   "feature_names": [
+    "Chams"
+   ]
+  },
+  {
+   "id": "gp_chams_intensity",
+   "feature": [
+    "esp.chams"
+   ],
+   "group": "esp",
+   "kind": "slider",
+   "name": "chams intensity",
+   "tooltip": "How strong the glow of the chams is.",
+   "default": 1,
+   "min": 0,
+   "max": 3,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Chams"
+   ]
+  },
+  {
+   "id": "gp_chams_saturation",
+   "feature": [
+    "esp.chams"
+   ],
+   "group": "esp",
+   "kind": "slider",
+   "name": "chams saturation",
+   "tooltip": "How colourful the chams are.",
+   "default": 1,
+   "min": 0,
+   "max": 2,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Chams"
+   ]
+  },
+  {
+   "id": "gp_fly",
+   "feature": [
+    "move.fly"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "fly hack",
+   "tooltip": "Lets you fly while holding the jump button.",
+   "default": false,
+   "feature_names": [
+    "Fly hack"
+   ]
+  },
+  {
+   "id": "gp_fly_horizontal",
+   "feature": [
+    "move.fly"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "fly speed",
+   "tooltip": "How fast you fly sideways.",
+   "default": 60,
+   "min": 5,
+   "max": 300,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Fly hack"
+   ]
+  },
+  {
+   "id": "gp_fly_vertical",
+   "feature": [
+    "move.fly"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "fly vertical speed",
+   "tooltip": "How fast you fly up and down.",
+   "default": 40,
+   "min": 5,
+   "max": 300,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Fly hack"
+   ]
+  },
+  {
+   "id": "gp_fly_multiplier",
+   "feature": [
+    "move.fly"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "fly multiplier",
+   "tooltip": "Scales both fly speeds.",
+   "default": 1,
+   "min": 0.1,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "x",
+   "feature_names": [
+    "Fly hack"
+   ]
+  },
+  {
+   "id": "gp_speed",
+   "feature": [
+    "move.speed"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "speed hack",
+   "tooltip": "Multiplies the speed of the character.",
+   "default": false,
+   "feature_names": [
+    "Speed hack"
+   ]
+  },
+  {
+   "id": "gp_speed_value",
+   "feature": [
+    "move.speed"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "speed",
+   "tooltip": "The speed of the character.",
+   "default": 32,
+   "min": 16,
+   "max": 200,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Speed hack"
+   ]
+  },
+  {
+   "id": "gp_bunnyhop",
+   "feature": [
+    "move.bunnyhop"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "bunny hop",
+   "tooltip": "Jumps whenever you land.",
+   "default": false,
+   "feature_names": [
+    "Bunny hop"
+   ]
+  },
+  {
+   "id": "gp_no_fall",
+   "feature": [
+    "move.no_fall"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "no fall damage",
+   "tooltip": "Removes the damage of a fall.",
+   "default": false,
+   "feature_names": [
+    "No fall damage"
+   ]
+  },
+  {
+   "id": "gp_third_person",
+   "feature": [
+    "move.third_person"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "third person",
+   "tooltip": "Moves the camera behind the character.",
+   "default": false,
+   "feature_names": [
+    "Third person"
+   ]
+  },
+  {
+   "id": "gp_third_person_distance",
+   "feature": [
+    "move.third_person"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "third person distance",
+   "tooltip": "How far behind the character the camera sits.",
+   "default": 8,
+   "min": 2,
+   "max": 40,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Third person"
+   ]
+  },
+  {
+   "id": "gp_jesus",
+   "feature": [
+    "move.jesus"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "walk on water",
+   "tooltip": "Keeps the character on top of the water.",
+   "default": false,
+   "feature_names": [
+    "Walk on water"
+   ]
+  },
+  {
+   "id": "gp_long_jump",
+   "feature": [
+    "move.long_jump"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "long jump",
+   "tooltip": "Adds a force in the direction you look at.",
+   "default": false,
+   "feature_names": [
+    "Long jump"
+   ]
+  },
+  {
+   "id": "gp_long_jump_forward",
+   "feature": [
+    "move.long_jump"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "forward force",
+   "tooltip": "How hard the long jump pushes you forward.",
+   "default": 60,
+   "min": 0,
+   "max": 300,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Long jump"
+   ]
+  },
+  {
+   "id": "gp_long_jump_upward",
+   "feature": [
+    "move.long_jump"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "upward force",
+   "tooltip": "How hard the long jump pushes you up.",
+   "default": 45,
+   "min": 0,
+   "max": 300,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Long jump"
+   ]
+  },
+  {
+   "id": "gp_long_jump_cooldown",
+   "feature": [
+    "move.long_jump"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "cooldown",
+   "tooltip": "How long you have to wait between two long jumps.",
+   "default": 1000,
+   "min": 100,
+   "max": 5000,
+   "interval": 50,
+   "suffix": "ms",
+   "feature_names": [
+    "Long jump"
+   ]
+  },
+  {
+   "id": "gp_gravity",
+   "feature": [
+    "move.gravity"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "gravity",
+   "tooltip": "Changes the gravity of the workspace.",
+   "default": false,
+   "feature_names": [
+    "Gravity and slope angle"
+   ]
+  },
+  {
+   "id": "gp_gravity_value",
+   "feature": [
+    "move.gravity"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "gravity value",
+   "tooltip": "The gravity the workspace is set to.",
+   "default": 196.2,
+   "min": 0,
+   "max": 500,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Gravity and slope angle"
+   ]
+  },
+  {
+   "id": "gp_pickup_aura",
+   "feature": [
+    "move.pickup_aura"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "pickup aura",
+   "tooltip": "Pulls the items around you towards you.",
+   "default": false,
+   "feature_names": [
+    "Pickup aura"
+   ]
+  },
+  {
+   "id": "gp_pickup_aura_range",
+   "feature": [
+    "move.pickup_aura"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "aura range",
+   "tooltip": "How far the aura reaches.",
+   "default": 12,
+   "min": 2,
+   "max": 60,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Pickup aura"
+   ]
+  },
+  {
+   "id": "gp_fov",
+   "feature": [
+    "view.fov"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "fov override",
+   "tooltip": "Sets the field of view of the camera.",
+   "default": false,
+   "feature_names": [
+    "FOV override"
+   ]
+  },
+  {
+   "id": "gp_fov_value",
+   "feature": [
+    "view.fov"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "fov value",
+   "tooltip": "The field of view of the camera.",
+   "default": 90,
+   "min": 30,
+   "max": 140,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "FOV override"
+   ]
+  },
+  {
+   "id": "gp_crosshair",
+   "feature": [
+    "view.crosshair"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "crosshair",
+   "tooltip": "Draws a crosshair in the middle of the screen.",
+   "default": false,
+   "feature_names": [
+    "Crosshair"
+   ]
+  },
+  {
+   "id": "gp_crosshair_style",
+   "feature": [
+    "view.crosshair"
+   ],
+   "group": "view",
+   "kind": "dropdown",
+   "name": "crosshair style",
+   "tooltip": "The shape of the crosshair.",
+   "default": "Cross",
+   "items": [
+    "Cross",
+    "Dot",
+    "T",
+    "Circle"
+   ],
+   "feature_names": [
+    "Crosshair"
+   ]
+  },
+  {
+   "id": "gp_crosshair_size",
+   "feature": [
+    "view.crosshair"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "crosshair size",
+   "tooltip": "How big the crosshair is.",
+   "default": 8,
+   "min": 2,
+   "max": 40,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Crosshair"
+   ]
+  },
+  {
+   "id": "gp_crosshair_thickness",
+   "feature": [
+    "view.crosshair"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "crosshair thickness",
+   "tooltip": "How thick the crosshair is.",
+   "default": 2,
+   "min": 1,
+   "max": 8,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Crosshair"
+   ]
+  },
+  {
+   "id": "gp_crosshair_color",
+   "feature": [
+    "view.crosshair"
+   ],
+   "group": "view",
+   "kind": "colorpicker",
+   "name": "crosshair colour",
+   "tooltip": "The colour of the crosshair.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Crosshair"
+   ]
+  },
+  {
+   "id": "gp_viewmodel",
+   "feature": [
+    "view.viewmodel"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "viewmodel override",
+   "tooltip": "Changes the material of the weapon in your hands.",
+   "default": false,
+   "feature_names": [
+    "Viewmodel override"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_color",
+   "feature": [
+    "view.viewmodel"
+   ],
+   "group": "view",
+   "kind": "colorpicker",
+   "name": "weapon colour",
+   "tooltip": "The colour of the weapon in your hands.",
+   "default": "#8B5CF6",
+   "alpha": 1,
+   "feature_names": [
+    "Viewmodel override"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_highlight",
+   "feature": [
+    "view.viewmodel"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "highlight weapon",
+   "tooltip": "Draws a glowing outline around the weapon in your hands.",
+   "default": false,
+   "feature_names": [
+    "Viewmodel override"
+   ]
+  },
+  {
+   "id": "gp_self_chams",
+   "feature": [
+    "view.self_chams"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "self chams",
+   "tooltip": "Replaces the material of your own character.",
+   "default": false,
+   "feature_names": [
+    "Self chams"
+   ]
+  },
+  {
+   "id": "gp_self_chams_color",
+   "feature": [
+    "view.self_chams"
+   ],
+   "group": "view",
+   "kind": "colorpicker",
+   "name": "self chams colour",
+   "tooltip": "The colour of your own chams.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Self chams"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_offset",
+   "feature": [
+    "view.viewmodel_offset"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "viewmodel offset",
+   "tooltip": "Moves the weapon in your hands.",
+   "default": false,
+   "feature_names": [
+    "Viewmodel offset"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_x",
+   "feature": [
+    "view.viewmodel_offset"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "offset x",
+   "tooltip": "Moves the weapon sideways.",
+   "default": 0,
+   "min": -5,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Viewmodel offset"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_y",
+   "feature": [
+    "view.viewmodel_offset"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "offset y",
+   "tooltip": "Moves the weapon up and down.",
+   "default": 0,
+   "min": -5,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Viewmodel offset"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_z",
+   "feature": [
+    "view.viewmodel_offset"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "offset z",
+   "tooltip": "Moves the weapon forwards and backwards.",
+   "default": 0,
+   "min": -5,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Viewmodel offset"
+   ]
+  },
+  {
+   "id": "gp_zoom",
+   "feature": [
+    "view.zoom"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "zoom",
+   "tooltip": "Zooms the camera in without changing the field of view.",
+   "default": false,
+   "feature_names": [
+    "Zoom"
+   ]
+  },
+  {
+   "id": "gp_zoom_value",
+   "feature": [
+    "view.zoom"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "zoom value",
+   "tooltip": "How far the camera is zoomed in.",
+   "default": 1.4,
+   "min": 1,
+   "max": 4,
+   "interval": 0.1,
+   "suffix": "x",
+   "feature_names": [
+    "Zoom"
+   ]
+  },
+  {
+   "id": "gp_world_time",
+   "feature": [
+    "world.time"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "time of day",
+   "tooltip": "Locks the time of the day.",
+   "default": false,
+   "feature_names": [
+    "Time of day"
+   ]
+  },
+  {
+   "id": "gp_world_time_value",
+   "feature": [
+    "world.time"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "clock time",
+   "tooltip": "The hour of the day.",
+   "default": 14,
+   "min": 0,
+   "max": 24,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Time of day"
+   ]
+  },
+  {
+   "id": "gp_world_brightness",
+   "feature": [
+    "world.brightness"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "brightness",
+   "tooltip": "Overrides the brightness of the lighting.",
+   "default": false,
+   "feature_names": [
+    "Brightness override"
+   ]
+  },
+  {
+   "id": "gp_world_brightness_value",
+   "feature": [
+    "world.brightness"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "brightness value",
+   "tooltip": "The brightness of the lighting.",
+   "default": 2,
+   "min": 0,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Brightness override"
+   ]
+  },
+  {
+   "id": "gp_world_fog",
+   "feature": [
+    "world.fog"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "fog",
+   "tooltip": "Overrides the fog of the atmosphere.",
+   "default": false,
+   "feature_names": [
+    "Fog override"
+   ]
+  },
+  {
+   "id": "gp_world_fog_density",
+   "feature": [
+    "world.fog"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "fog density",
+   "tooltip": "How thick the fog is.",
+   "default": 0.3,
+   "min": 0,
+   "max": 1,
+   "interval": 0.01,
+   "suffix": "",
+   "feature_names": [
+    "Fog override"
+   ]
+  },
+  {
+   "id": "gp_world_fog_color",
+   "feature": [
+    "world.fog"
+   ],
+   "group": "view",
+   "kind": "colorpicker",
+   "name": "fog colour",
+   "tooltip": "The colour of the fog.",
+   "default": "#B4B4C8",
+   "alpha": 1,
+   "feature_names": [
+    "Fog override"
+   ]
+  },
+  {
+   "id": "gp_world_ambient",
+   "feature": [
+    "world.ambient"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "ambient",
+   "tooltip": "Overrides the ambient light of the lighting.",
+   "default": false,
+   "feature_names": [
+    "Ambient override"
+   ]
+  },
+  {
+   "id": "gp_world_ambient_color",
+   "feature": [
+    "world.ambient"
+   ],
+   "group": "view",
+   "kind": "colorpicker",
+   "name": "ambient colour",
+   "tooltip": "The colour of the ambient light.",
+   "default": "#78788C",
+   "alpha": 1,
+   "feature_names": [
+    "Ambient override"
+   ]
+  },
+  {
+   "id": "gp_world_grass",
+   "feature": [
+    "world.grass"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "remove grass",
+   "tooltip": "Hides the grass of the map.",
+   "default": false,
+   "feature_names": [
+    "Remove grass"
+   ]
+  },
+  {
+   "id": "gp_world_foliage",
+   "feature": [
+    "world.foliage"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "remove foliage",
+   "tooltip": "Hides the leaves and the trees of the map.",
+   "default": false,
+   "feature_names": [
+    "Remove foliage and leaves"
+   ]
+  },
+  {
+   "id": "gp_world_shadows",
+   "feature": [
+    "world.shadows"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "remove shadows",
+   "tooltip": "Removes the shadows of the lighting.",
+   "default": false,
+   "feature_names": [
+    "Remove shadows"
+   ]
+  },
+  {
+   "id": "gp_world_bloom",
+   "feature": [
+    "world.bloom"
+   ],
+   "group": "view",
+   "kind": "toggle",
+   "name": "bloom",
+   "tooltip": "Overrides the bloom effect of the lighting.",
+   "default": false,
+   "feature_names": [
+    "Bloom override"
+   ]
+  },
+  {
+   "id": "gp_world_bloom_intensity",
+   "feature": [
+    "world.bloom"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "bloom intensity",
+   "tooltip": "How strong the bloom is.",
+   "default": 1,
+   "min": 0,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Bloom override"
+   ]
+  },
+  {
+   "id": "gp_world_bloom_size",
+   "feature": [
+    "world.bloom"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "bloom size",
+   "tooltip": "How wide the bloom is.",
+   "default": 24,
+   "min": 0,
+   "max": 100,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Bloom override"
+   ]
+  },
+  {
+   "id": "gp_world_bloom_threshold",
+   "feature": [
+    "world.bloom"
+   ],
+   "group": "view",
+   "kind": "slider",
+   "name": "bloom threshold",
+   "tooltip": "How bright a pixel has to be before it blooms.",
+   "default": 1,
+   "min": 0,
+   "max": 3,
+   "interval": 0.05,
+   "suffix": "",
+   "feature_names": [
+    "Bloom override"
+   ]
+  },
+  {
+   "id": "gp_hitmarker",
+   "feature": [
+    "hud.hitmarker"
+   ],
+   "group": "hud",
+   "kind": "toggle",
+   "name": "hitmarker",
+   "tooltip": "Draws a small cross when a shot hits.",
+   "default": false,
+   "feature_names": [
+    "Hitmarker"
+   ]
+  },
+  {
+   "id": "gp_hitmarker_color",
+   "feature": [
+    "hud.hitmarker"
+   ],
+   "group": "hud",
+   "kind": "colorpicker",
+   "name": "hitmarker colour",
+   "tooltip": "The colour of the hitmarker.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Hitmarker"
+   ]
+  },
+  {
+   "id": "gp_hitmarker_size",
+   "feature": [
+    "hud.hitmarker"
+   ],
+   "group": "hud",
+   "kind": "slider",
+   "name": "hitmarker size",
+   "tooltip": "How big the hitmarker is.",
+   "default": 12,
+   "min": 4,
+   "max": 40,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Hitmarker"
+   ]
+  },
+  {
+   "id": "gp_hit_logs",
+   "feature": [
+    "hud.hit_logs"
+   ],
+   "group": "hud",
+   "kind": "toggle",
+   "name": "hit logs",
+   "tooltip": "Writes every hit in the corner of the screen.",
+   "default": false,
+   "feature_names": [
+    "Hit logs"
+   ]
+  },
+  {
+   "id": "gp_hitsound",
+   "feature": [
+    "hud.hitsound"
+   ],
+   "group": "hud",
+   "kind": "toggle",
+   "name": "hit sound",
+   "tooltip": "Plays a tone when a shot hits.",
+   "default": false,
+   "feature_names": [
+    "Custom hit and gun sounds"
+   ]
+  },
+  {
+   "id": "gp_hitsound_volume",
+   "feature": [
+    "hud.hitsound"
+   ],
+   "group": "hud",
+   "kind": "slider",
+   "name": "hit sound volume",
+   "tooltip": "How loud the hit sound is.",
+   "default": 0.4,
+   "min": 0,
+   "max": 1,
+   "interval": 0.05,
+   "suffix": "",
+   "feature_names": [
+    "Custom hit and gun sounds"
+   ]
+  },
+  {
+   "id": "gp_notifiers",
+   "feature": [
+    "hud.notifiers"
+   ],
+   "group": "hud",
+   "kind": "toggle",
+   "name": "notifiers",
+   "tooltip": "Tells you when somebody joins, leaves or reports you.",
+   "default": false,
+   "feature_names": [
+    "Report, join, leave, flare and supply notifications"
+   ]
+  },
+  {
+   "id": "gp_freecam",
+   "feature": [
+    "util.freecam"
+   ],
+   "group": "util",
+   "kind": "toggle",
+   "name": "freecam",
+   "tooltip": "Detaches the camera from the character.",
+   "default": false,
+   "feature_names": [
+    "Freecam"
+   ]
+  },
+  {
+   "id": "gp_freecam_speed",
+   "feature": [
+    "util.freecam"
+   ],
+   "group": "util",
+   "kind": "slider",
+   "name": "freecam speed",
+   "tooltip": "How fast the free camera moves.",
+   "default": 1,
+   "min": 0.1,
+   "max": 10,
+   "interval": 0.1,
+   "suffix": "x",
+   "feature_names": [
+    "Freecam"
+   ]
+  },
+  {
+   "id": "gp_tp_kill",
+   "feature": [
+    "util.tp_kill"
+   ],
+   "group": "util",
+   "kind": "toggle",
+   "name": "tp kill",
+   "tooltip": "Teleports you to the closest enemy and fires.",
+   "default": false,
+   "feature_names": [
+    "TP kill"
+   ]
+  },
+  {
+   "id": "gp_tp_kill_charge",
+   "feature": [
+    "util.tp_kill"
+   ],
+   "group": "util",
+   "kind": "slider",
+   "name": "tp kill charge",
+   "tooltip": "How long the teleport is charged before it fires.",
+   "default": 0.25,
+   "min": 0,
+   "max": 2,
+   "interval": 0.05,
+   "suffix": "s",
+   "feature_names": [
+    "TP kill"
+   ]
+  },
+  {
+   "id": "gp_tp_kill_auto_look",
+   "feature": [
+    "util.tp_kill"
+   ],
+   "group": "util",
+   "kind": "toggle",
+   "name": "tp kill auto look",
+   "tooltip": "Turns the character towards the target while it teleports.",
+   "default": true,
+   "feature_names": [
+    "TP kill"
+   ]
+  },
+  {
+   "id": "gp_position_spoofer",
+   "feature": [
+    "util.position_spoofer"
+   ],
+   "group": "util",
+   "kind": "toggle",
+   "name": "position spoofer",
+   "tooltip": "Reports a position that is different from the real one.",
+   "default": false,
+   "feature_names": [
+    "Position spoofer"
+   ]
+  },
+  {
+   "id": "gp_position_x",
+   "feature": [
+    "util.position_spoofer"
+   ],
+   "group": "util",
+   "kind": "slider",
+   "name": "offset x",
+   "tooltip": "The offset of the reported position on the x axis.",
+   "default": 0,
+   "min": -50,
+   "max": 50,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Position spoofer"
+   ]
+  },
+  {
+   "id": "gp_position_y",
+   "feature": [
+    "util.position_spoofer"
+   ],
+   "group": "util",
+   "kind": "slider",
+   "name": "offset y",
+   "tooltip": "The offset of the reported position on the y axis.",
+   "default": 0,
+   "min": -50,
+   "max": 50,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Position spoofer"
+   ]
+  },
+  {
+   "id": "gp_position_z",
+   "feature": [
+    "util.position_spoofer"
+   ],
+   "group": "util",
+   "kind": "slider",
+   "name": "offset z",
+   "tooltip": "The offset of the reported position on the z axis.",
+   "default": 0,
+   "min": -50,
+   "max": 50,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Position spoofer"
+   ]
+  },
+  {
+   "id": "gp_rotation_spoofer",
+   "feature": [
+    "util.rotation_spoofer"
+   ],
+   "group": "util",
+   "kind": "toggle",
+   "name": "rotation spoofer",
+   "tooltip": "Reports a rotation that is different from the real one.",
+   "default": false,
+   "feature_names": [
+    "Rotation spoofer"
+   ]
+  },
+  {
+   "id": "gp_rotation_roll",
+   "feature": [
+    "util.rotation_spoofer"
+   ],
+   "group": "util",
+   "kind": "slider",
+   "name": "roll",
+   "tooltip": "The roll that is reported instead of the real one.",
+   "default": 0,
+   "min": -180,
+   "max": 180,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Rotation spoofer"
+   ]
+  },
+  {
+   "id": "gp_rotation_pitch",
+   "feature": [
+    "util.rotation_spoofer"
+   ],
+   "group": "util",
+   "kind": "slider",
+   "name": "pitch",
+   "tooltip": "The pitch that is reported instead of the real one.",
+   "default": 0,
+   "min": -89,
+   "max": 89,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Rotation spoofer"
+   ]
+  },
+  {
+   "id": "gp_rotation_yaw",
+   "feature": [
+    "util.rotation_spoofer"
+   ],
+   "group": "util",
+   "kind": "slider",
+   "name": "yaw",
+   "tooltip": "The yaw that is reported instead of the real one.",
+   "default": 0,
+   "min": -180,
+   "max": 180,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Rotation spoofer"
+   ]
+  },
+  {
+   "id": "gp_rotation_spin",
+   "feature": [
+    "util.rotation_spoofer"
+   ],
+   "group": "util",
+   "kind": "toggle",
+   "name": "spin rotation",
+   "tooltip": "Turns the reported rotation around, like the anti aim does.",
+   "default": false,
+   "feature_names": [
+    "Rotation spoofer"
+   ]
+  },
+  {
+   "id": "gp_rotation_spin_speed",
+   "feature": [
+    "util.rotation_spoofer"
+   ],
+   "group": "util",
+   "kind": "slider",
+   "name": "spin speed",
+   "tooltip": "How fast the reported rotation turns.",
+   "default": 180,
+   "min": 10,
+   "max": 720,
+   "interval": 10,
+   "suffix": "",
+   "feature_names": [
+    "Rotation spoofer"
+   ]
+  },
+  {
+   "id": "gp_force_render",
+   "feature": [
+    "util.force_render"
+   ],
+   "group": "util",
+   "kind": "toggle",
+   "name": "force render",
+   "tooltip": "Draws the players that the game stopped rendering.",
+   "default": false,
+   "feature_names": [
+    "Force render all players"
+   ]
+  },
+  {
+   "id": "gp_sort_inventory",
+   "feature": [
+    "item.sort"
+   ],
+   "group": "util",
+   "kind": "toggle",
+   "name": "sort inventory",
+   "tooltip": "Sorts the items in your inventory.",
+   "default": false,
+   "feature_names": [
+    "Sort inventory and vault"
+   ]
+  }
+ ],
+ "features": {
+  "aim.silent": {
+   "name": "Silent aim",
+   "domain": "Aim",
+   "tier": 1,
+   "best": "Tomboy Hook",
+   "why": "Tomboy hooks the bullet creation itself, so the shot lands where the target already is; the other two only steer the camera and then fight the server."
+  },
+  "aim.part": {
+   "name": "Hit part selection",
+   "domain": "Aim",
+   "tier": 1,
+   "best": "Tomboy Hook",
+   "why": "Tomboy lists 19 real hitboxes (Head, FaceHitBox, HeadTopHitbox, UpperTorso, LowerTorso, every limb), Pin.Reta offers one dropdown, backtrack a plain hitbox list."
+  },
+  "aim.random_part": {
+   "name": "Randomize hit part",
+   "domain": "Aim",
+   "tier": 3,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both offer it; it only makes sense next to the hit part dropdown."
+  },
+  "aim.force_hit": {
+   "name": "Instant / force hit",
+   "domain": "Aim",
+   "tier": 1,
+   "best": "Tomboy Hook",
+   "why": "Tomboy sends the hit through the same bullet path as a real shot; backtrack forces the damage event instead, which is louder."
+  },
+  "aim.wallbang": {
+   "name": "Wallbang / wall check",
+   "domain": "Aim",
+   "tier": 1,
+   "best": "Tomboy Hook",
+   "why": "Tomboy has both a wallbang and a separate through-wall hitscan switch, backtrack only has a wall check, Pin.Reta only a wallbang."
+  },
+  "aim.manipulation": {
+   "name": "Manipulation (corner shot)",
+   "domain": "Aim",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both place the shot on the corner of the hitbox with a distance slider; backtrack does not have it at all."
+  },
+  "aim.lift": {
+   "name": "Lift enemy hitboxes",
+   "domain": "Aim",
+   "tier": 3,
+   "best": "Pin.Reta",
+   "why": "Only Pin.Reta raises the target hitboxes, with a height slider and its own bind."
+  },
+  "aim.fov": {
+   "name": "FOV gating and FOV circle",
+   "domain": "Aim",
+   "tier": 2,
+   "best": "Tomboy Hook",
+   "why": "Tomboy draws the circle with an outline, a glow intensity and its own colour; backtrack adds a spin and a two colour gradient, Pin.Reta the plain circle."
+  },
+  "aim.hitchance": {
+   "name": "Hit chance",
+   "domain": "Aim",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack lets you set the chance that a shot is actually taken."
+  },
+  "aim.checks": {
+   "name": "Dead and distance check",
+   "domain": "Aim",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack refuses dead targets and caps the engagement distance."
+  },
+  "aim.targets": {
+   "name": "Target filters and sorting",
+   "domain": "Aim",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can target friendlies, prioritise enemies, sort targets and be limited to players, each with its own bind."
+  },
+  "aim.target_special": {
+   "name": "Target AI and helicopter",
+   "domain": "Aim",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "All three can aim at NPCs; only backtrack also binds the helicopter separately."
+  },
+  "aim.assist": {
+   "name": "Aim assist",
+   "domain": "Aim",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack has a real aim assist with a method dropdown and a smoothing slider."
+  },
+  "aim.autoshoot": {
+   "name": "Auto shoot / triggerbot",
+   "domain": "Aim",
+   "tier": 1,
+   "best": "Tomboy Hook",
+   "why": "Tomboy fires the shot itself and can be told to shoot only manipulated targets; backtrack drives a mouse-like auto shoot with delay and scan rate; Pin.Reta only has a triggerbot."
+  },
+  "aim.packet": {
+   "name": "Packet prediction, hitscan and shoot speed",
+   "domain": "Aim",
+   "tier": 1,
+   "best": "Tomboy Hook",
+   "why": "Only Tomboy predicts the target position on the packet level, can turn a shot into a hitscan and scales the shoot speed, which is the difference between a hit and a miss on a moving target."
+  },
+  "aim.instant_equip": {
+   "name": "Instant equip",
+   "domain": "Aim",
+   "tier": 3,
+   "best": "all three",
+   "why": "All three fast forward the equip animation; it is a small quality of life feature."
+  },
+  "aim.indicator": {
+   "name": "Target indicator and target line",
+   "domain": "Aim",
+   "tier": 1,
+   "best": "Pin.Reta",
+   "why": "Pin.Reta draws a movable info panel with its own transparency and a target line; backtrack animates the indicator, Tomboy only marks the target on the crosshair."
+  },
+  "aim.crosshair_status": {
+   "name": "Crosshair target status",
+   "domain": "Aim",
+   "tier": 3,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both write the target state onto the crosshair; Pin.Reta also lets the panel be sized and offset."
+  },
+  "aim.tracer": {
+   "name": "Bullet tracer",
+   "domain": "Aim",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "backtrack draws a real curve with texture, speed, randomisation, close and far distance, segment count, width, lifetime and two colours; the other two are straight lines with a style and a lifetime."
+  },
+  "aim.snapline": {
+   "name": "Snapline",
+   "domain": "Aim",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack draws a line from the mouse to the target, with an outline, a thickness and a gradient that fades from the mouse to the target."
+  },
+  "aim.inventory_viewer": {
+   "name": "Inventory viewer",
+   "domain": "Aim",
+   "tier": 1,
+   "best": "Pin.Reta",
+   "why": "Pin.Reta shows the full inventory, the item value, the corpse inventory, lets it be dragged, scales the icons and can colour every part; backtrack renders it inside the aim column, Tomboy only shows the icons."
+  },
+  "aim.item_finder": {
+   "name": "Item finder",
+   "domain": "Aim",
+   "tier": 2,
+   "best": "Pin.Reta",
+   "why": "Pin.Reta highlights the wanted item with a glow and a movable finder box; Tomboy has the same idea with fewer knobs."
+  },
+  "gun.recoil": {
+   "name": "No recoil",
+   "domain": "Gun mods",
+   "tier": 1,
+   "best": "all three",
+   "why": "Present everywhere and identical in effect."
+  },
+  "gun.spread": {
+   "name": "No spread",
+   "domain": "Gun mods",
+   "tier": 1,
+   "best": "all three",
+   "why": "Present everywhere and identical in effect."
+  },
+  "gun.bob": {
+   "name": "No gun bob",
+   "domain": "Gun mods",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere; backtrack also removes the sway."
+  },
+  "gun.instant_aim": {
+   "name": "Instant aim",
+   "domain": "Gun mods",
+   "tier": 1,
+   "best": "all three",
+   "why": "Present everywhere."
+  },
+  "gun.instant_bullet": {
+   "name": "Instant bullet",
+   "domain": "Gun mods",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "Only backtrack removes the travel time of the bullet itself."
+  },
+  "gun.instant_lean": {
+   "name": "Instant lean",
+   "domain": "Gun mods",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack skips the lean animation."
+  },
+  "gun.muzzle": {
+   "name": "Remove muzzle effects",
+   "domain": "Gun mods",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack strips the muzzle effect from the weapon; the other two remove the screen flash only."
+  },
+  "gun.obstructions": {
+   "name": "Remove obstructions",
+   "domain": "Gun mods",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack hides the geometry that covers the weapon."
+  },
+  "gun.sprint_anim": {
+   "name": "Remove sprinting animation",
+   "domain": "Gun mods",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack drops the sprint animation while the weapon is up."
+  },
+  "gun.firemodes": {
+   "name": "Unlock firemodes",
+   "domain": "Gun mods",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere."
+  },
+  "gun.rapid_fire": {
+   "name": "Rapid fire",
+   "domain": "Gun mods",
+   "tier": 1,
+   "best": "all three",
+   "why": "Present everywhere with a delay or fire rate slider."
+  },
+  "gun.rapid_knife": {
+   "name": "Rapid knife",
+   "domain": "Gun mods",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack speeds the knife swing, with a swing rate slider."
+  },
+  "gun.double_tap": {
+   "name": "Double tap",
+   "domain": "Gun mods",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can fire two rounds with one trigger pull."
+  },
+  "gun.instant_mosin": {
+   "name": "Instant Mosin (R7)",
+   "domain": "Gun mods",
+   "tier": 3,
+   "best": "Tomboy Hook",
+   "why": "Only Tomboy removes the bolt delay of the R7 Mosin."
+  },
+  "desync.anti_aim": {
+   "name": "Anti aim",
+   "domain": "Desync",
+   "tier": 1,
+   "best": "all three",
+   "why": "All three ship a mode dropdown with yaw and pitch control; the modes are the same set."
+  },
+  "desync.fake_lag": {
+   "name": "Fake lag / desync",
+   "domain": "Desync",
+   "tier": 1,
+   "best": "all three",
+   "why": "All three hide the real position by stalling the packets, with an interval."
+  },
+  "desync.resolve": {
+   "name": "Resolve desync",
+   "domain": "Desync",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both undo the desync for the local player; backtrack replaces it with dedicated resolvers."
+  },
+  "desync.server_pos": {
+   "name": "Visualise server position",
+   "domain": "Desync",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "backtrack renders a ghost of where the server thinks you are, with glow, material, colour, a third person only mode, tweening and animation; the other two only fade a box in and out."
+  },
+  "desync.custom_offset": {
+   "name": "Custom position offset",
+   "domain": "Desync",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both push the reported position away from the real one by a radius."
+  },
+  "desync.floor_clip": {
+   "name": "Floor clip",
+   "domain": "Desync",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both push the reported position through the floor by a depth."
+  },
+  "desync.ug_resolver": {
+   "name": "Underground resolver",
+   "domain": "Desync",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both resolve the target under the map with a depth; backtrack adds a timeout and a method instead."
+  },
+  "desync.server_resolver": {
+   "name": "Server desync resolver",
+   "domain": "Desync",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack resolves the desync the server itself applied."
+  },
+  "desync.stream_sync": {
+   "name": "Stream sync / stream async",
+   "domain": "Desync",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can pull every player position in one go instead of waiting for the stream."
+  },
+  "desync.sit": {
+   "name": "Sit on resolve",
+   "domain": "Desync",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can sit down while a resolver is running."
+  },
+  "desync.underground": {
+   "name": "Underground resolver (depth, timeout, method)",
+   "domain": "Desync",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "Only backtrack lets the resolver time out and pick between a classic and a CFrame method."
+  },
+  "desync.sky_peek": {
+   "name": "Sky peek",
+   "domain": "Desync",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can peek from a height above the map, with a timeout and a method."
+  },
+  "desync.tp_peek": {
+   "name": "TP peek",
+   "domain": "Desync",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack teleports to a peek position with a timeout and a method."
+  },
+  "esp.master": {
+   "name": "Player ESP master, distance and range",
+   "domain": "ESP",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "backtrack has a render distance, a bounding type, a dynamic padding, a static size, a measurement unit, a font case, an update rate and a test button; the others only have a switch and an infinite range toggle."
+  },
+  "esp.box": {
+   "name": "Box ESP",
+   "domain": "ESP",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "backtrack draws a gradient filled box with an outline and a glow, the other two have a plain box with an optional fill."
+  },
+  "esp.name": {
+   "name": "Name label",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "Pin.Reta",
+   "why": "Pin.Reta separates the real name and the display name and gives both their own transparency and outline; the other two have a single name."
+  },
+  "esp.health": {
+   "name": "Health bar",
+   "domain": "ESP",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "backtrack has a three colour gradient, a background, a separate health flag with a position and a damaged only mode, gradient layers, thickness and an animation; the others have a bar with a thickness and a glow."
+  },
+  "esp.distance": {
+   "name": "Distance label",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere; backtrack and Tomboy also let the font be picked."
+  },
+  "esp.weapon": {
+   "name": "Weapon label and icon",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "backtrack draws the weapon icon with an image colour, a size and a sampling mode; the other two only write the weapon name."
+  },
+  "esp.skeleton": {
+   "name": "Skeleton ESP",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere with a transparency or a colour."
+  },
+  "esp.kd": {
+   "name": "Kill / death ratio label",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack shows the KD ratio next to the player."
+  },
+  "esp.invisible": {
+   "name": "Invisible marker",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack marks a player that is invisible."
+  },
+  "esp.desyncing": {
+   "name": "Desyncing marker",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack marks a player that is desyncing, with a threshold."
+  },
+  "esp.visible": {
+   "name": "Visible marker",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack marks a player whose root part is visible."
+  },
+  "esp.chams": {
+   "name": "Chams",
+   "domain": "ESP",
+   "tier": 1,
+   "best": "Tomboy Hook",
+   "why": "Tomboy has eight chams styles (rainbow, pulse, visible split, health colour, outline pulse, strobe, team colour) plus intensity and saturation; backtrack has glow and highlight types, Pin.Reta a material and a visible check."
+  },
+  "esp.corpse": {
+   "name": "Corpse ESP",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere with name, distance and an outline."
+  },
+  "esp.high_kd": {
+   "name": "High KD marker",
+   "domain": "ESP",
+   "tier": 3,
+   "best": "Pin.Reta",
+   "why": "Only Pin.Reta highlights a player whose kill death ratio is above five."
+  },
+  "esp.objects": {
+   "name": "Object ESP (exits, vehicles, dropped items, helicopter)",
+   "domain": "ESP",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack draws exits, vehicles, dropped items and the MI24V helicopter, each with an icon, a distance, a font and an outline colour."
+  },
+  "esp.others": {
+   "name": "Other ESP preview",
+   "domain": "ESP",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can preview a second ESP pass on the bots."
+  },
+  "world.time": {
+   "name": "Time of day",
+   "domain": "World",
+   "tier": 2,
+   "best": "all three",
+   "why": "All three move the clock; backtrack calls it an override and also has a brightness override."
+  },
+  "world.ambient": {
+   "name": "Ambient override",
+   "domain": "World",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "backtrack can override the ambient and the outdoor ambient separately with two colours; the other two only switch the ambient on."
+  },
+  "world.fog": {
+   "name": "Fog override",
+   "domain": "World",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "backtrack overrides the fog with a density, an offset and its own colour and decay; the other two only remove the fog."
+  },
+  "world.grass": {
+   "name": "Remove grass",
+   "domain": "World",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere."
+  },
+  "world.foliage": {
+   "name": "Remove foliage and leaves",
+   "domain": "World",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "backtrack removes foliage and trees separately; Pin.Reta and Tomboy only remove the leaves."
+  },
+  "world.clouds": {
+   "name": "Remove clouds",
+   "domain": "World",
+   "tier": 3,
+   "best": "Tomboy Hook",
+   "why": "Only Tomboy clears the clouds."
+  },
+  "world.shadows": {
+   "name": "Remove shadows",
+   "domain": "World",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both switch the shadows off; backtrack does not have that switch."
+  },
+  "world.skybox": {
+   "name": "Custom skybox",
+   "domain": "World",
+   "tier": 3,
+   "best": "Tomboy Hook",
+   "why": "Only Tomboy can swap the skybox."
+  },
+  "world.potato": {
+   "name": "Extreme potato mode",
+   "domain": "World",
+   "tier": 3,
+   "best": "Tomboy Hook",
+   "why": "Only Tomboy can strip the scene down to the bare minimum."
+  },
+  "world.brightness": {
+   "name": "Brightness override",
+   "domain": "World",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack overrides the brightness of the scene."
+  },
+  "world.glare": {
+   "name": "Glare override",
+   "domain": "World",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack overrides the glare effect."
+  },
+  "world.haze": {
+   "name": "Haze override",
+   "domain": "World",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack overrides the haze."
+  },
+  "world.bloom": {
+   "name": "Bloom override",
+   "domain": "World",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack overrides the bloom and can retune its intensity, size and threshold."
+  },
+  "world.terrain": {
+   "name": "Terrain colours",
+   "domain": "World",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can recolour the terrain itself, grass, ground, leafy grass, rock and sand each with its own switch and colour; the other two can only hide the grass."
+  },
+  "world.objects": {
+   "name": "Show extractions and cars",
+   "domain": "World",
+   "tier": 3,
+   "best": "Tomboy Hook",
+   "why": "Only Tomboy marks the extraction points and the cars on the map."
+  },
+  "move.fly": {
+   "name": "Fly hack",
+   "domain": "Movement",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "backtrack separates horizontal speed, vertical speed and a speed multiplier and has its own bind; the others only have a speed and a vertical speed."
+  },
+  "move.speed": {
+   "name": "Speed hack",
+   "domain": "Movement",
+   "tier": 1,
+   "best": "all three",
+   "why": "Present everywhere with a speed slider and a bind."
+  },
+  "move.bunnyhop": {
+   "name": "Bunny hop",
+   "domain": "Movement",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere; Pin.Reta also exposes the jump power."
+  },
+  "move.third_person": {
+   "name": "Third person",
+   "domain": "Movement",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere with a distance slider."
+  },
+  "move.no_fall": {
+   "name": "No fall damage",
+   "domain": "Movement",
+   "tier": 1,
+   "best": "all three",
+   "why": "Present everywhere."
+  },
+  "move.jesus": {
+   "name": "Walk on water",
+   "domain": "Movement",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere as Jesus or run on water."
+  },
+  "move.long_jump": {
+   "name": "Long jump",
+   "domain": "Movement",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack adds a forward force, an upward force and a cooldown."
+  },
+  "move.jumphack": {
+   "name": "Jump hack",
+   "domain": "Movement",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can set the jump height on its own."
+  },
+  "move.gravity": {
+   "name": "Gravity and slope angle",
+   "domain": "Movement",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can change the gravity and the maximum slope the character can walk up."
+  },
+  "move.no_drown": {
+   "name": "No drowning",
+   "domain": "Movement",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack keeps the character alive under water."
+  },
+  "move.no_water_physics": {
+   "name": "No water physics",
+   "domain": "Movement",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack drops the water physics entirely."
+  },
+  "move.multi_use": {
+   "name": "Multi use",
+   "domain": "Movement",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can use an item several times in a row."
+  },
+  "move.pickup_aura": {
+   "name": "Pickup aura",
+   "domain": "Movement",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack pulls the items in with a scan interval and a range."
+  },
+  "move.mines": {
+   "name": "Remove mines",
+   "domain": "Movement",
+   "tier": 3,
+   "best": "Tomboy Hook",
+   "why": "Only Tomboy removes the landmines from the map."
+  },
+  "view.fov": {
+   "name": "FOV override",
+   "domain": "View",
+   "tier": 1,
+   "best": "all three",
+   "why": "Present everywhere with a size slider."
+  },
+  "view.zoom": {
+   "name": "Zoom",
+   "domain": "View",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both zoom the camera with a size slider and a bind; backtrack does not have it."
+  },
+  "view.aspect": {
+   "name": "Aspect ratio",
+   "domain": "View",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can stretch the picture vertically or horizontally."
+  },
+  "view.screen_removals": {
+   "name": "Screen effect removal",
+   "domain": "View",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "backtrack can strip the flashbang and the parallax by name; the other two only remove the screen effects as a whole."
+  },
+  "view.whiz": {
+   "name": "Whiz volume override",
+   "domain": "View",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can silence the whiz effect."
+  },
+  "view.viewmodel_offset": {
+   "name": "Viewmodel offset",
+   "domain": "View",
+   "tier": 2,
+   "best": "all three",
+   "why": "Present everywhere with an X, Y and Z offset."
+  },
+  "view.viewmodel": {
+   "name": "Viewmodel override",
+   "domain": "View",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "backtrack can strip the clothing, apply a highlight with its own fill and outline, replace the weapon and the arms with a material, and tint both; the other two only tint the arms and the gun."
+  },
+  "view.self_chams": {
+   "name": "Self chams",
+   "domain": "View",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can make the local player invisible and chams the own model."
+  },
+  "view.crosshair": {
+   "name": "Crosshair",
+   "domain": "View",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "backtrack has position, rotation, a spin with a speed, a resize, an animated length and gap, a two colour gradient and an outline; Pin.Reta has the most styles (dot, rainbow, text, logo, sussy), Tomboy the plain one."
+  },
+  "view.look_indicator": {
+   "name": "Look indicator",
+   "domain": "View",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack shows where the camera is pointing with a threshold and its own colours."
+  },
+  "view.visualize_pitch": {
+   "name": "Visualise pitch",
+   "domain": "View",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack draws the pitch angle of the camera."
+  },
+  "view.hit_effect": {
+   "name": "Hit and kill effect",
+   "domain": "View",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both throw a burst of stars on a hit with an amount slider."
+  },
+  "hud.hit_logs": {
+   "name": "Hit logs",
+   "domain": "HUD",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both write a scrolling log of the hits with a font, a size and a position."
+  },
+  "hud.hitmarker": {
+   "name": "Hitmarker",
+   "domain": "HUD",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "backtrack can pick the hitmarker image, outline it and time its life."
+  },
+  "hud.bullet_impacts": {
+   "name": "Bullet impact effect",
+   "domain": "HUD",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack draws an impact effect with a material and a lifetime."
+  },
+  "hud.hit_vfx": {
+   "name": "Hit VFX",
+   "domain": "HUD",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack spawns particles on a hit with a rate, a lifetime and a colour."
+  },
+  "hud.hitsound": {
+   "name": "Custom hit and gun sounds",
+   "domain": "HUD",
+   "tier": 2,
+   "best": "Tomboy Hook",
+   "why": "Tomboy can replace the head, body, kill and shoot sounds and has a test button for each; Pin.Reta has the same sounds without the test buttons; backtrack has the sounds but no test buttons either."
+  },
+  "hud.notifiers": {
+   "name": "Report, join, leave, flare and supply notifications",
+   "domain": "HUD",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack listens to the game events and tells you about reports, joins, leaves, flare calls and supply drops, with sound, flashing and a duration."
+  },
+  "hud.session_data": {
+   "name": "Session data and client data spoofing",
+   "domain": "HUD",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can show a separate session panel and hide or fake the client info the game reads."
+  },
+  "item.skins": {
+   "name": "Unlock all skins",
+   "domain": "Items",
+   "tier": 3,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both unlock every skin on the client."
+  },
+  "item.sort": {
+   "name": "Sort inventory and vault",
+   "domain": "Items",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can sort the inventory and the vault by category and value."
+  },
+  "item.traders": {
+   "name": "Traders",
+   "domain": "Items",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can teleport to a trader and unlock the locked ones."
+  },
+  "util.tp_kill": {
+   "name": "TP kill",
+   "domain": "Utility",
+   "tier": 1,
+   "best": "Pin.Reta",
+   "why": "Pin.Reta has the neon glow, the charge bar, the auto look and the auto triggerbot together with a bind; Tomboy has the same set without the glow size."
+  },
+  "util.freecam": {
+   "name": "Freecam",
+   "domain": "Utility",
+   "tier": 1,
+   "best": "Pin.Reta",
+   "why": "Pin.Reta adds the distance readout and the vis check against the real character, backtrack only has a speed."
+  },
+  "util.detector": {
+   "name": "Mod and cheater detector",
+   "domain": "Utility",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both flag the moderators and then the players that look like cheaters; backtrack does not have it."
+  },
+  "util.force_render": {
+   "name": "Force render all players",
+   "domain": "Utility",
+   "tier": 2,
+   "best": "Pin.Reta and Tomboy Hook",
+   "why": "Both force the game to render every player, Pin.Reta up to three thousand at once."
+  },
+  "util.position_spoofer": {
+   "name": "Position spoofer",
+   "domain": "Utility",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "Only backtrack reports a position that differs from the real one on every axis."
+  },
+  "util.rotation_spoofer": {
+   "name": "Rotation spoofer",
+   "domain": "Utility",
+   "tier": 1,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can spin the reported rotation on roll, pitch and yaw, each with a speed and a bind."
+  },
+  "util.animation": {
+   "name": "Play animation",
+   "domain": "Utility",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can play any animation by id, at a time position and a speed."
+  },
+  "util.pitch": {
+   "name": "Custom pitch",
+   "domain": "Utility",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can send a pitch that differs from the real one."
+  },
+  "util.trash_talk": {
+   "name": "Trash talk",
+   "domain": "Utility",
+   "tier": 2,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can say a line in the chat, with a type dropdown."
+  },
+  "util.reset_character": {
+   "name": "Reset character",
+   "domain": "Utility",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can restart the character without leaving."
+  },
+  "util.landmines": {
+   "name": "Explode landmines",
+   "domain": "Utility",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can detonate every landmine on the map, with a detonation mode."
+  },
+  "util.spawn_uaz": {
+   "name": "Spawn UAZ",
+   "domain": "Utility",
+   "tier": 3,
+   "best": "backtrack.tech",
+   "why": "Only backtrack can spawn a UAZ helicopter with a chosen spawn type."
+  }
+ },
+ "implemented": [
+  "aim.autoshoot",
+  "aim.checks",
+  "aim.force_hit",
+  "aim.fov",
+  "aim.hitchance",
+  "aim.indicator",
+  "aim.inventory_viewer",
+  "aim.item_finder",
+  "aim.manipulation",
+  "aim.packet",
+  "aim.part",
+  "aim.random_part",
+  "aim.silent",
+  "aim.snapline",
+  "aim.target_special",
+  "aim.targets",
+  "aim.tracer",
+  "aim.wallbang",
+  "desync.anti_aim",
+  "desync.fake_lag",
+  "desync.floor_clip",
+  "desync.resolve",
+  "desync.server_pos",
+  "desync.underground",
+  "esp.box",
+  "esp.chams",
+  "esp.distance",
+  "esp.health",
+  "esp.invisible",
+  "esp.kd",
+  "esp.master",
+  "esp.name",
+  "esp.objects",
+  "esp.skeleton",
+  "esp.visible",
+  "esp.weapon",
+  "gun.bob",
+  "gun.double_tap",
+  "gun.firemodes",
+  "gun.instant_aim",
+  "gun.instant_bullet",
+  "gun.muzzle",
+  "gun.obstructions",
+  "gun.rapid_fire",
+  "gun.recoil",
+  "gun.spread",
+  "hud.hit_logs",
+  "hud.hitmarker",
+  "hud.hitsound",
+  "hud.notifiers",
+  "item.sort",
+  "move.bunnyhop",
+  "move.fly",
+  "move.gravity",
+  "move.jesus",
+  "move.long_jump",
+  "move.no_fall",
+  "move.pickup_aura",
+  "move.speed",
+  "move.third_person",
+  "util.force_render",
+  "util.freecam",
+  "util.position_spoofer",
+  "util.rotation_spoofer",
+  "util.tp_kill",
+  "view.crosshair",
+  "view.fov",
+  "view.self_chams",
+  "view.viewmodel",
+  "view.viewmodel_offset",
+  "view.zoom",
+  "world.ambient",
+  "world.bloom",
+  "world.brightness",
+  "world.fog",
+  "world.foliage",
+  "world.grass",
+  "world.shadows",
+  "world.time"
+ ],
+ "totals": {
+  "rows": 166,
+  "features": 128,
+  "implemented": 79,
+  "kinds": {
+   "toggle": 88,
+   "dropdown": 7,
+   "slider": 56,
+   "colorpicker": 15
+  }
+ }
+};
+
+/* ---------------------------------------------------------- helpers */
+function el(tag, cls, text){
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+
+function hexToRgb(hex){
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/* ---------------------------------------------------------- the rows */
+function renderToggle(row){
+  const wrap = el('div','row click');
+  const lbl = el('div','lbl', row.name);
+  wrap.appendChild(lbl);
+  const right = el('div','right');
+  const chk = el('div','chk' + (row.default ? ' on' : ''));
+  chk.addEventListener('click', e => { e.stopPropagation(); chk.classList.toggle('on'); });
+  right.appendChild(chk);
+  wrap.appendChild(right);
+  wrap.addEventListener('click', () => chk.classList.toggle('on'));
+  return wrap;
+}
+
+function renderSlider(row){
+  const wrap = el('div','slider');
+  const cap = el('div','cap');
+  cap.appendChild(el('span',null,row.name));
+  const min = row.min === null ? 0 : row.min;
+  const max = row.max === null ? 100 : row.max;
+  const step = row.interval || 1;
+  let value = row.default === null ? min : row.default;
+  const v = el('span','v', value + (row.suffix || ''));
+  cap.appendChild(v);
+  wrap.appendChild(cap);
+
+  const bar = el('div','bar');
+  const fill = el('div','fill');
+  bar.appendChild(fill);
+  wrap.appendChild(bar);
+
+  const pm = el('div','pm');
+  const minus = el('span',null,'−');
+  const plus = el('span',null,'+');
+  pm.appendChild(minus); pm.appendChild(plus);
+  wrap.appendChild(pm);
+
+  function paint(){
+    const pct = max === min ? 0 : (value - min) / (max - min);
+    fill.style.width = (pct * 100) + '%';
+    v.textContent = value + (row.suffix || '');
+  }
+  function bump(dir){
+    value = Math.min(max, Math.max(min, value + dir * step));
+    paint();
+  }
+  minus.addEventListener('click', () => bump(-1));
+  plus.addEventListener('click', () => bump(1));
+  bar.addEventListener('click', e => {
+    const r = bar.getBoundingClientRect();
+    const pct = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    value = Math.round((min + pct * (max - min)) / step) * step;
+    paint();
+  });
+  paint();
+  return wrap;
+}
+
+function renderDropdown(row){
+  const wrap = el('div','dd');
+  wrap.appendChild(el('div','cap',row.name));
+  const bar = el('div','bar');
+  const label = el('span',null,row.default || (row.items[0] || '—'));
+  bar.appendChild(label);
+  bar.appendChild(el('span','plus','▾'));
+  wrap.appendChild(bar);
+  const opts = el('div','opts');
+  row.items.forEach(item => {
+    const opt = el('div', item === row.default ? 'sel' : null, item);
+    opt.addEventListener('click', e => {
+      e.stopPropagation();
+      label.textContent = item;
+      opts.querySelectorAll('div').forEach(o => o.classList.remove('sel'));
+      opt.classList.add('sel');
+      wrap.classList.remove('open');
+    });
+    opts.appendChild(opt);
+  });
+  wrap.appendChild(opts);
+  bar.addEventListener('click', e => { e.stopPropagation(); wrap.classList.toggle('open'); });
+  document.addEventListener('click', () => wrap.classList.remove('open'));
+  return wrap;
+}
+
+function renderColour(row){
+  const wrap = el('div','row click');
+  wrap.appendChild(el('div','lbl',row.name));
+  const right = el('div','right');
+  const sw = el('div','sw');
+  sw.style.background = row.default || '#FFFFFF';
+  sw.addEventListener('click', e => {
+    e.stopPropagation();
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = sw.style.background;
+    input.addEventListener('input', () => { sw.style.background = input.value; });
+    input.click();
+  });
+  right.appendChild(sw);
+  wrap.appendChild(right);
+  return wrap;
+}
+
+/* ---------------------------------------------------------- the tab */
+function renderItem(row){
+  let node;
+  if (row.kind === 'toggle') node = renderToggle(row);
+  else if (row.kind === 'slider') node = renderSlider(row);
+  else if (row.kind === 'dropdown') node = renderDropdown(row);
+  else node = renderColour(row);
+
+  // the canonical feature tag
+  if (row.feature_names.length){
+    const tag = el('div','tag' + (row.feature[0].indexOf('aim.') === 0 ? ' t1' : ''),
+                   row.feature_names.join(' + '));
+    tag.title = row.feature.join(', ') + '\n\n' + row.tooltip;
+    const cap = node.querySelector('.cap');
+    const lbl = node.querySelector('.lbl');
+    if (cap){
+      const name = cap.querySelector('span');
+      cap.insertBefore(tag, name ? name.nextSibling : cap.firstChild);
+    } else if (lbl){
+      lbl.parentNode.insertBefore(tag, lbl.nextSibling);
+    }
+  } else if (node.querySelector('.lbl')){
+    node.querySelector('.lbl').title = row.tooltip;
+  }
+  node.classList.add('grow');
+  node.dataset.search = (row.name + ' ' + row.feature_names.join(' ') + ' ' + row.id).toLowerCase();
+  return node;
+}
+
+function renderSection(section, rows){
+  const s = el('div','section');
+  const head = el('div','shead');
+  head.appendChild(el('span',null,section.name));
+  head.appendChild(el('span','badge', rows.length + ' items'));
+  s.appendChild(head);
+  const body = el('div','sbody');
+  rows.forEach(row => body.appendChild(renderItem(row)));
+  s.appendChild(body);
+  return s;
+}
+
+function render(){
+  document.getElementById('colL').innerHTML = '';
+  document.getElementById('colR').innerHTML = '';
+  DATA.sections.forEach(section => {
+    const rows = DATA.rows.filter(row => row.group === section.id);
+    if (!rows.length) return;
+    const node = renderSection(section, rows);
+    document.getElementById(section.side === 'right' ? 'colR' : 'colL').appendChild(node);
+  });
+}
+
+function renderStats(){
+  const t = DATA.totals;
+  const box = document.getElementById('stats');
+  [
+    [t.rows, 'gameplay rows'],
+    [t.kinds.toggle || 0, 'toggles'],
+    [t.kinds.slider || 0, 'sliders'],
+    [t.implemented + '/' + t.features, 'features built']
+  ].forEach(pair => {
+    const card = el('div','stat');
+    card.appendChild(el('b',null,String(pair[0])));
+    card.appendChild(el('span',null,pair[1]));
+    box.appendChild(card);
+  });
+}
+
+function renderFeatures(){
+  const box = document.getElementById('features');
+  const built = new Set(DATA.implemented);
+  const list = Object.keys(DATA.features).map(id => Object.assign({id:id}, DATA.features[id]));
+  list.sort((a,b) => (a.tier - b.tier) || a.domain.localeCompare(b.domain) || a.name.localeCompare(b.name));
+  list.forEach(feature => {
+    const row = el('div','feat' + (built.has(feature.id) ? '' : ' off'));
+    row.appendChild(el('div','dot'));
+    row.appendChild(el('div','nm',feature.name));
+    if (feature.tier === 1) row.appendChild(el('div','tier','T1'));
+    row.appendChild(el('div','dom',feature.domain));
+    row.title = feature.id + '\n\n' + feature.why + '\n\nBest of the three: ' + feature.best;
+    box.appendChild(row);
+  });
+}
+
+function filter(){
+  const needle = document.getElementById('search').value.trim().toLowerCase();
+  let shown = 0;
+  document.querySelectorAll('.grow').forEach(node => {
+    const hit = !needle || (node.dataset.search || '').indexOf(needle) !== -1;
+    node.classList.toggle('hidden', !hit);
+    if (hit) shown++;
+  });
+  document.getElementById('count').textContent = shown + ' / ' + DATA.totals.rows;
+}
+
+document.getElementById('search').addEventListener('input', filter);
+const tagToggle = document.getElementById('showTags');
+tagToggle.addEventListener('click', () => {
+  const on = tagToggle.classList.toggle('on');
+  document.querySelectorAll('.tag').forEach(tag => { tag.style.display = on ? '' : 'none'; });
+});
+
+render();
+renderStats();
+renderFeatures();
+filter();
+</script>
+</body>
+</html>

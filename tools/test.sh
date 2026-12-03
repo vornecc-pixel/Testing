@@ -37,4 +37,8 @@ node tools/e2e.js
 step "documentation sync"
 python3 tools/docsync.py
 
+step "gameplay preview"
+python3 tools/preview_gameplay.py
+node tools/preview_test.js
+
 printf '\n\033[32mAll checks passed\033[0m\n'
