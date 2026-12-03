@@ -147,6 +147,25 @@ The rows carry the canonical feature they implement:
 OverTonight column of the shortlist, so the document and the menu always
 agree.
 
+### The menu
+
+166 rows in two columns are one long list, so the tab is organised with
+compact **quick tabs**. `src/ovx/gameplay_menu.lua` builds a strip of small
+buttons on top of the columns: one per group, plus an `all` button that shows
+every group again. Only the group that is open stays visible, the others are
+hidden, and the group that was open last is remembered with the profile.
+
+The buttons carry the small square of the reference menus — filled while their
+group is open — and every group header gets the same accent mark and the
+shortcut of its group in brackets. The number keys `1` to `8` switch between
+the groups while the gameplay tab is open, `0` opens every group, and the
+combinations with `ctrl` or `shift` are left to the menu itself. A row that is
+found through the search overlay opens its group first, so it is never hidden
+behind the quick tabs.
+
+The strip only moves the groups around. Every row keeps its flag, its tooltip
+and its behaviour, and the library keeps the ownership of the controls.
+
 ### The adapter
 
 Everything that talks to the game goes through the adapter in the same file.
@@ -217,9 +236,14 @@ The gameplay layer is covered by the headless tests:
   the world and checks that the target is found and that the esp draws
   something, and then switches **every** row on and drives every slider to
   its extreme and runs the layer for a few frames. A feature that raises an
-  error fails the test.
+  error fails the test. The quick tabs are checked as well: the groups are
+  opened one at a time, the number keys switch between them, `ctrl` does
+  not, and a focused row opens its own group.
 * `tools/test/e2e.lua` boots the finished script and checks that the
   gameplay tab comes up with the menu and that the layer survives a frame.
+* `tools/preview_test.js` checks the generated preview of the tab: every row
+  is on the page, the quick tabs carry one button per group, the tab opens
+  with the first group and a button opens its group.
 * `tools/docsync.py` checks that the source, the taxonomy and the generated
   documents still agree: every gameplay row is read by the behaviour code,
   every row is annotated with a canonical feature that exists, the taxonomy
@@ -233,9 +257,11 @@ properties, attributes, raycast parameters and sounds.
 ```
 $ ./tools/test.sh
 ...
-✓ 141 checks passed
+✓ 159 checks passed
 ...
-✓ 86 checks passed
+✓ 94 checks passed
+...
+✓ 25 preview checks passed
 ...
 documentation is in sync (166 gameplay rows, 128 features, 819 controls)
 ```

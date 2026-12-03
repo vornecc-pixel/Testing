@@ -180,7 +180,7 @@ container.id = "stage";
 // the same nodes the page expects, with the markup the page ships
 [
   ["colL", "col"], ["colR", "col"], ["stats", "stats"], ["features", "features"],
-  ["search", ""], ["count", "count"], ["showTags", "toggle on"],
+  ["search", ""], ["count", "count"], ["showTags", "toggle on"], ["quicktabs", "quicktabs"],
 ].forEach((pair) => {
   const node = new Element("div");
   node.id = pair[0];
@@ -239,11 +239,53 @@ if (!failed) {
   // the sections have to land in the column their side asks for
   const wrongSide = data.sections.filter((section) => {
     const node = (section.side === "right" ? right : left).querySelectorAll(".section");
-    const heads = node.map((s) => s.querySelector(".shead").children[0].textContent);
+    const heads = node.map((s) => s.querySelector(".shead").querySelector(".name").textContent);
     return heads.indexOf(section.name) === -1;
   });
   check(wrongSide.length === 0,
     "sections on the wrong side: " + wrongSide.map((s) => s.id).join(", "));
+
+  // the quick tabs: one compact button per group and the all button
+  const quicktabs = document.getElementById("quicktabs");
+  const tabs = quicktabs.querySelectorAll(".qtab");
+  check(tabs.length === data.groups.length + 1,
+    "the quick tab strip carries " + tabs.length + " buttons, expected "
+      + (data.groups.length + 1));
+  const tabGroups = tabs.map((t) => t.dataset.group);
+  check(tabGroups.indexOf("all") !== -1, "the quick tabs have no all button");
+  check(data.groups.every((g) => tabGroups.indexOf(g.id) !== -1),
+    "a group is missing from the quick tabs: "
+      + data.groups.filter((g) => tabGroups.indexOf(g.id) === -1).map((g) => g.id).join(", "));
+
+  // the group headers carry the mark and the shortcut of the group
+  const heads = left.querySelectorAll(".section").concat(right.querySelectorAll(".section"));
+  const missingMark = heads.filter((s) => !s.querySelector(".shead").querySelector(".mark"));
+  check(missingMark.length === 0, "a group header is missing its mark");
+  const keys = heads.map((s) => s.querySelector(".shead").querySelector(".key"));
+  check(keys.every((k) => k !== null), "a group header is missing its shortcut");
+
+  // a quick tab opens its group and hides the others
+  const sectionsOf = (id) => heads.filter((s) => s.dataset.group === id);
+  const shownSections = () => heads.filter((s) => !s.classList.contains("hidden"));
+  const first = tabs.filter((t) => t.dataset.group === data.groups[0].id)[0];
+  check(first.classList.contains("active"),
+    "the tab does not open with the first group, like the menu does");
+  check(shownSections().length === 1,
+    "the tab opens " + shownSections().length + " groups, expected 1");
+
+  first.click();
+  check(shownSections().length === 1,
+    "a quick tab shows " + shownSections().length + " groups, expected 1");
+  check(sectionsOf(data.groups[0].id)[0].classList.contains("hidden") === false,
+    "the group of the quick tab is hidden");
+  check(first.classList.contains("active"), "the quick tab is not marked as active");
+
+  // the all button opens every group again
+  const all = tabs.filter((t) => t.dataset.group === "all")[0];
+  all.click();
+  check(shownSections().length === data.sections.length,
+    "the all button shows " + shownSections().length + " groups, expected "
+      + data.sections.length);
 
   // the search box filters
   const search = document.getElementById("search");
@@ -286,6 +328,16 @@ if (!failed) {
   check(values.indexOf(String(data.rows.length)) !== -1, "the row count is on the panel");
   check(values.indexOf(data.implemented.length + "/" + data.totals.features) !== -1,
     "the coverage is on the panel");
+
+  // the compact rows put the small square in front of the label
+  const rows = left.querySelectorAll(".row").concat(right.querySelectorAll(".row"));
+  const behind = rows.filter((row) => {
+    const chk = row.querySelector(".chk");
+    const lbl = row.querySelector(".lbl");
+    if (!chk || !lbl) return false;
+    return row.children.indexOf(chk) > row.children.indexOf(lbl);
+  });
+  check(behind.length === 0, behind.length + " rows put the checkbox behind the label");
 }
 
 if (failed) {

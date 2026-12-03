@@ -128,6 +128,41 @@ attempt("run the gameplay layer", function()
 	end
 end)
 
+------------------------------------------------------------- quick tabs
+-- The gameplay tab is organised with compact quick tabs, one per group.
+local menu = OVX.gameplayMenu
+check(menu ~= nil, "the quick tabs were not built")
+if menu then
+	check(#menu.order == 8, "the quick tabs hold " .. tostring(#menu.order) .. " groups")
+	check(menu.active() ~= nil, "no group is open")
+
+	local function visibleGroups()
+		local count = 0
+		for _, id in ipairs(menu.order) do
+			local body = menu.groups[id].section.body
+			local outer = body and body.Parent and body.Parent.Parent
+			if outer and outer.Visible then
+				count = count + 1
+			end
+		end
+		return count
+	end
+
+	check(visibleGroups() == 1, "one group has to be open, " .. tostring(visibleGroups()) .. " are")
+
+	attempt("open the hud group", function()
+		menu.select("hud")
+	end)
+	check(menu.active() == "hud", "the hud group did not open")
+	check(visibleGroups() == 1, "only one group may be visible at a time")
+
+	attempt("open every group", function()
+		menu.select("all")
+	end)
+	check(menu.active() == "all", "the all button did not open")
+	check(visibleGroups() == 8, "every group has to be visible, " .. tostring(visibleGroups()) .. " are")
+end
+
 ------------------------------------------------------------- interaction
 attempt("toggle the sidebar", function()
 	OVX.setSidebar(true)

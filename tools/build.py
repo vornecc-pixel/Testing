@@ -33,6 +33,7 @@ MODULE_ORDER = [
     "core",
     "ui",
     "gameplay_features",
+    "gameplay_menu",
     "gameplay",
     "tools",
     "nav",

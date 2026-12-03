@@ -433,6 +433,7 @@ local Enum = {
 	AutomaticSize = makeEnum({ "None", "X", "Y", "XY" }),
 	ScaleType = makeEnum({ "Stretch", "Tile", "Fit", "Crop", "Slice" }),
 	TextXAlignment = makeEnum({ "Left", "Center", "Right" }),
+	TextTruncate = makeEnum({ "None", "AtEnd", "AtStart" }),
 	TextYAlignment = makeEnum({ "Top", "Center", "Bottom" }),
 	TextTruncate = makeEnum({ "None", "AtEnd", "AtStart" }),
 	TextXAlignmentMode = makeEnum({ "Left", "Right" }),
@@ -645,6 +646,12 @@ function Instance.new(className)
 		self._props.FontFace = Enum.Font.Gotham
 		self._props.TextSize = 12
 		self._props.TextColor3 = color3(1, 1, 1)
+	end
+
+	if className == "ScrollingFrame" then
+		-- a scroller is asked for its canvas when a row is focused
+		self._props.CanvasPosition = vec2(0, 0)
+		self._props.CanvasSize = vec2(0, 0)
 	end
 
 	if className == "Part" or className == "MeshPart" then

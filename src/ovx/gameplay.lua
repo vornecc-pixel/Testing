@@ -75,15 +75,17 @@ return function(ctx)
 		SourceSans = Enum.Font.SourceSans,
 		Arial = Enum.Font.Arial,
 	}
+	-- The eight groups of the tab. `short` is the label of the quick tab
+	-- that opens the group, `name` is the title of the group itself.
 	local WORLD_SECTIONS = {
-		{ id = "aim", name = "aim", side = "left" },
-		{ id = "gun", name = "gun mods", side = "right" },
-		{ id = "desync", name = "desync", side = "left" },
-		{ id = "esp", name = "esp", side = "right" },
-		{ id = "move", name = "movement", side = "left" },
-		{ id = "view", name = "world & view", side = "right" },
-		{ id = "hud", name = "hud", side = "left" },
-		{ id = "util", name = "utility", side = "right" },
+		{ id = "aim", name = "aim", short = "aim", side = "left" },
+		{ id = "gun", name = "gun mods", short = "gun", side = "right" },
+		{ id = "desync", name = "desync", short = "desync", side = "left" },
+		{ id = "esp", name = "esp", short = "esp", side = "right" },
+		{ id = "move", name = "movement", short = "move", side = "left" },
+		{ id = "view", name = "world & view", short = "view", side = "right" },
+		{ id = "hud", name = "hud", short = "hud", side = "left" },
+		{ id = "util", name = "utility", short = "util", side = "right" },
 	}
 
 	-------------------------------------------------------------- settings
@@ -1775,10 +1777,30 @@ return function(ctx)
 			sections[entry.id] = tab:section({ name = entry.name, side = entry.side })
 		end
 
+		-- the groups the quick tabs switch between
+		local groupList = {}
+		local groupById = {}
+		for _, entry in ipairs(WORLD_SECTIONS) do
+			local group = {
+				id = entry.id,
+				name = entry.name,
+				short = entry.short or entry.id,
+				section = sections[entry.id],
+				flags = {},
+			}
+			groupList[#groupList + 1] = group
+			groupById[entry.id] = group
+		end
+
 		for _, setting in ipairs(SETTINGS) do
 			local section = sections[setting.group]
 			if not section then
 				continue
+			end
+
+			local group = groupById[setting.group]
+			if group then
+				group.flags[#group.flags + 1] = setting.id
 			end
 
 			local properties = {
@@ -1817,6 +1839,14 @@ return function(ctx)
 					applySetting(setting, color)
 				end
 				section:colorpicker(properties)
+			end
+		end
+
+		-- the quick tabs turn the eight groups into compact pages
+		if type(OVX.mountGameplayMenu) == "function" then
+			local ok, err = pcall(OVX.mountGameplayMenu, tab, groupList)
+			if not ok then
+				warn("[OVX] the gameplay quick tabs failed: " .. tostring(err))
 			end
 		end
 

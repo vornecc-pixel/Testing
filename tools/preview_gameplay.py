@@ -51,9 +51,17 @@ def read_sections(source):
     if not block:
         return sections
     for match in re.finditer(
-        r'\{\s*id = "([^"]+)", name = "([^"]+)", side = "([^"]+)"', block.group(1)
+        r'\{\s*id = "([^"]+)", name = "([^"]+)",(?: short = "([^"]+)",)? side = "([^"]+)"',
+        block.group(1),
     ):
-        sections.append({"id": match.group(1), "name": match.group(2), "side": match.group(3)})
+        sections.append(
+            {
+                "id": match.group(1),
+                "name": match.group(2),
+                "short": match.group(3) or match.group(1),
+                "side": match.group(4),
+            }
+        )
     return sections
 
 
@@ -154,8 +162,17 @@ def build():
     for row in rows:
         counts[row["kind"]] = counts.get(row["kind"], 0) + 1
 
+    # the quick tabs: one button per group, the number is the shortcut
+    groups = []
+    for index, section in enumerate(sections):
+        group = dict(section)
+        group["key"] = index + 1
+        group["rows"] = len([row for row in rows if row["group"] == section["id"]])
+        groups.append(group)
+
     return {
         "sections": sections,
+        "groups": groups,
         "rows": rows,
         "features": features,
         "implemented": sorted(implemented),

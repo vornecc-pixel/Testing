@@ -85,17 +85,42 @@
   .col{ width:calc(50% - 3.5px); display:flex; flex-direction:column; gap:7px; overflow-y:auto; }
   .col::-webkit-scrollbar{ width:0; }
 
+  /* ---------- the quick tabs ---------- */
+  .quicktabs{
+    display:grid; grid-template-columns:repeat(5, 1fr); gap:3px;
+    padding:6px 9px 5px; flex:none;
+    border-bottom:1px solid #17171e; background:#08080c;
+  }
+  .qtab{
+    display:flex; align-items:center; gap:6px; min-width:0;
+    font-size:10px; color:#5f5f6e; background:#101017; border:1px solid #1e1e28;
+    padding:3px 6px; cursor:pointer; user-select:none; white-space:nowrap;
+    overflow:hidden;
+  }
+  .qtab span:last-child{ overflow:hidden; text-overflow:ellipsis; }
+  .qtab .dot{ width:7px; height:7px; background:transparent; border:1px solid #3a3a48; flex:none; }
+  .qtab:hover{ color:#9a9aa8; }
+  .qtab.active{ color:#cfcfd8; background:#1a1526; border-color:#4b3a76; }
+  .qtab.active .dot{
+    background:var(--accent); border-color:var(--accent);
+    box-shadow:0 0 6px rgba(139,92,246,.8);
+  }
+
   .section{ border:1px solid #23232b; background:#08080c; flex:none; }
+  .section.hidden{ display:none; }
   .shead{
     font-size:10.5px; letter-spacing:.7px; color:#7e7e8c;
-    padding:5px 8px; border-bottom:1px solid #17171e; display:flex; justify-content:space-between; align-items:center;
+    padding:5px 8px; border-bottom:1px solid #17171e; display:flex; justify-content:flex-start; align-items:center; gap:7px;
   }
+  .shead .mark{ width:7px; height:7px; background:var(--accent); transform:rotate(45deg); flex:none; }
+  .shead .name{ flex:1; }
+  .shead .key{ font-size:9px; color:#4d4d5c; letter-spacing:1px; }
   .shead .badge{ font-size:9px; color:#4d4d5c; }
   .sbody{ padding:4px 0 6px; }
 
-  .row{ display:flex; align-items:center; justify-content:space-between; height:17px; padding:0 8px; }
+  .row{ display:flex; align-items:center; gap:7px; height:17px; padding:0 8px; }
   .row .lbl{ font-size:11.5px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .row .right{ display:flex; align-items:center; gap:4px; flex:none; }
+  .row .right{ display:flex; align-items:center; gap:4px; flex:none; margin-left:auto; }
   .row.click{ cursor:pointer; }
   .row.click:hover .lbl{ color:#cfcfd8; }
   .row.hidden{ display:none; }
@@ -180,6 +205,7 @@
       <div class="toggle on" id="showTags">features</div>
       <div class="count" id="count"></div>
     </div>
+    <div class="quicktabs" id="quicktabs"></div>
     <div class="columns">
       <div class="col" id="colL"></div>
       <div class="col" id="colR"></div>
@@ -191,6 +217,10 @@
     <div class="sub">
       Every row below is generated from <code>src/ovx/gameplay.lua</code>, so this page shows the
       menu that actually ships. The tag on a row is the canonical Lucky feature it implements.
+      The strip above the columns are the <b>quick tabs</b>: one compact button per group, with
+      <b>all</b> to open every group again. The tab opens with the first group, just like the
+      menu does; the number behind a group header is the key that switches to it while the
+      gameplay tab is open.
     </div>
     <div class="stats" id="stats"></div>
     <h2>canonical features</h2>
@@ -223,13 +253,12 @@ function hexToRgb(hex){
 /* ---------------------------------------------------------- the rows */
 function renderToggle(row){
   const wrap = el('div','row click');
-  const lbl = el('div','lbl', row.name);
-  wrap.appendChild(lbl);
-  const right = el('div','right');
+  // the compact reference puts the small square in front of the label
   const chk = el('div','chk' + (row.default ? ' on' : ''));
   chk.addEventListener('click', e => { e.stopPropagation(); chk.classList.toggle('on'); });
-  right.appendChild(chk);
-  wrap.appendChild(right);
+  wrap.appendChild(chk);
+  const lbl = el('div','lbl', row.name);
+  wrap.appendChild(lbl);
   wrap.addEventListener('click', () => chk.classList.toggle('on'));
   return wrap;
 }
@@ -352,10 +381,13 @@ function renderItem(row){
   return node;
 }
 
-function renderSection(section, rows){
+function renderSection(section, rows, key){
   const s = el('div','section');
+  s.dataset.group = section.id;
   const head = el('div','shead');
-  head.appendChild(el('span',null,section.name));
+  head.appendChild(el('span','mark'));
+  head.appendChild(el('span','name',section.name));
+  if (key) head.appendChild(el('span','key','[' + key + ']'));
   head.appendChild(el('span','badge', rows.length + ' items'));
   s.appendChild(head);
   const body = el('div','sbody');
@@ -364,13 +396,43 @@ function renderSection(section, rows){
   return s;
 }
 
+/* ------------------------------------------------------- the quick tabs */
+// the tab opens with the first group, the way it does in the menu
+const STATE = { group: DATA.groups.length ? DATA.groups[0].id : 'all' };
+
+function renderQuickTabs(){
+  const box = document.getElementById('quicktabs');
+  box.innerHTML = '';
+
+  function tab(group, label, title){
+    const node = el('div','qtab');
+    node.dataset.group = group;
+    node.appendChild(el('span','dot'));
+    node.appendChild(el('span',null,label));
+    if (title) node.title = title;
+    node.addEventListener('click', () => {
+      STATE.group = group;
+      applyFilters();
+    });
+    box.appendChild(node);
+    return node;
+  }
+
+  DATA.groups.forEach(group => {
+    tab(group.id, group.short,
+        group.name + ' — ' + group.rows + ' rows, shortcut [' + group.key + ']');
+  });
+  tab('all', 'all', 'show every group');
+}
+
 function render(){
   document.getElementById('colL').innerHTML = '';
   document.getElementById('colR').innerHTML = '';
   DATA.sections.forEach(section => {
     const rows = DATA.rows.filter(row => row.group === section.id);
     if (!rows.length) return;
-    const node = renderSection(section, rows);
+    const group = DATA.groups.filter(g => g.id === section.id)[0];
+    const node = renderSection(section, rows, group ? group.key : null);
     document.getElementById(section.side === 'right' ? 'colR' : 'colL').appendChild(node);
   });
 }
@@ -407,18 +469,36 @@ function renderFeatures(){
   });
 }
 
-function filter(){
+function applyFilters(){
   const needle = document.getElementById('search').value.trim().toLowerCase();
+  const group = STATE.group;
   let shown = 0;
-  document.querySelectorAll('.grow').forEach(node => {
-    const hit = !needle || (node.dataset.search || '').indexOf(needle) !== -1;
-    node.classList.toggle('hidden', !hit);
-    if (hit) shown++;
+
+  document.querySelectorAll('.section').forEach(section => {
+    const inGroup = group === 'all' || section.dataset.group === group;
+    let rows = 0;
+    section.querySelectorAll('.grow').forEach(node => {
+      const hit = !needle || (node.dataset.search || '').indexOf(needle) !== -1;
+      const show = inGroup && hit;
+      node.classList.toggle('hidden', !show);
+      if (show) rows++;
+    });
+    section.classList.toggle('hidden', rows === 0);
+    shown += rows;
   });
+
+  document.querySelectorAll('.qtab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.group === group);
+  });
+
   document.getElementById('count').textContent = shown + ' / ' + DATA.totals.rows;
 }
 
-document.getElementById('search').addEventListener('input', filter);
+document.getElementById('search').addEventListener('input', () => {
+  // a search reaches every group, so the quick tabs step out of the way
+  if (document.getElementById('search').value.trim() !== '') STATE.group = 'all';
+  applyFilters();
+});
 const tagToggle = document.getElementById('showTags');
 tagToggle.addEventListener('click', () => {
   const on = tagToggle.classList.toggle('on');
@@ -426,9 +506,10 @@ tagToggle.addEventListener('click', () => {
 });
 
 render();
+renderQuickTabs();
 renderStats();
 renderFeatures();
-filter();
+applyFilters();
 </script>
 </body>
 </html>

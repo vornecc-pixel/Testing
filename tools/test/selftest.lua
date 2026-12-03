@@ -885,6 +885,104 @@ check(
 	"the gameplay rows are not part of the profile"
 )
 
+------------------------------------------------------------- quick tabs
+-- The gameplay tab is organised with compact quick tabs: one button per
+-- group and an "all" button that shows every group again.
+local menu = OVX.gameplayMenu
+check(menu ~= nil, "the quick tabs were not built")
+
+if menu then
+	local function groupVisible(id)
+		local group = menu.groups[id]
+		local body = group and group.section.body
+		local outer = body and body.Parent and body.Parent.Parent
+		return outer ~= nil and outer.Visible == true
+	end
+
+	local function visibleGroups()
+		local count = 0
+		for _, id in ipairs(menu.order) do
+			if groupVisible(id) then
+				count = count + 1
+			end
+		end
+		return count
+	end
+
+	check(#menu.order == 8, "the quick tabs hold " .. #menu.order .. " groups, expected 8")
+	check(menu.active() == "aim", "the first group is not open, found " .. tostring(menu.active()))
+	check(visibleGroups() == 1, "one group has to be open, " .. visibleGroups() .. " are")
+
+	attempt("open the esp group", function()
+		menu.select("esp")
+	end)
+	check(menu.active() == "esp", "the esp group did not open")
+	check(groupVisible("esp"), "the esp group is not visible")
+	check(not groupVisible("aim"), "the aim group is still visible")
+	check(visibleGroups() == 1, "only one group may be visible at a time")
+	check(OVX.settings.gameplay_group == "esp", "the group was not remembered")
+
+	attempt("open every group again", function()
+		menu.select("all")
+	end)
+	check(menu.active() == "all", "the all button did not open")
+	check(visibleGroups() == 8, "every group has to be visible, " .. visibleGroups() .. " are")
+
+	-- the number keys switch between the groups
+	attempt("open the gameplay tab", function()
+		OVX.openTab(gameplayTab)
+	end)
+	attempt("press 3", function()
+		pressKey(Enum.KeyCode.Three, false, false)
+	end)
+	check(
+		menu.active() == "desync",
+		"the third quick tab did not open, found " .. tostring(menu.active())
+	)
+
+	attempt("press 0", function()
+		pressKey(Enum.KeyCode.Zero, false, false)
+	end)
+	check(menu.active() == "all", "the zero key did not open every group")
+
+	-- a search result opens the group it belongs to
+	attempt("focus a gameplay row", function()
+		OVX.focus(gameplayEntries["gp_chams"])
+	end)
+	check(menu.active() == "esp", "focusing a row did not open its group")
+
+	-- the combinations with ctrl belong to the menu, not to the quick tabs
+	menu.select("all")
+	attempt("press ctrl+2", function()
+		pressKey(Enum.KeyCode.Two, true, false)
+	end)
+	check(menu.active() == "all", "ctrl+2 changed the quick tab")
+
+	-- the strip carries one button per group and the all button
+	local buttons = 0
+	for _, child in ipairs(menu.strip:GetChildren()) do
+		if child:IsA("TextButton") then
+			buttons = buttons + 1
+		end
+	end
+	check(buttons == 9, "the strip carries " .. buttons .. " buttons, expected 9")
+
+	-- every group header carries its mark and its shortcut
+	local missingMark = 0
+	local missingBadge = 0
+	for _, id in ipairs(menu.order) do
+		local group = menu.groups[id]
+		if not group.mark or not group.mark.Parent then
+			missingMark = missingMark + 1
+		end
+		if not group.badge or not group.badge.Parent then
+			missingBadge = missingBadge + 1
+		end
+	end
+	check(missingMark == 0, missingMark .. " group headers are missing their mark")
+	check(missingBadge == 0, missingBadge .. " group headers are missing their shortcut")
+end
+
 --------------------------------------------------------------- profiles
 check(OVX.profiles() ~= nil, "the profile list is not a table")
 

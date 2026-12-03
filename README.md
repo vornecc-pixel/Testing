@@ -52,6 +52,7 @@ Pin.Reta and Tomboy Hook).
 | `preview3d.lua` | 3D character preview in its own window: viewport, turntable, camera |
 | `gameplay.lua` | the gameplay layer: settings, engine adapter, menu, hooks and the draw pool |
 | `gameplay_features.lua` | what every gameplay feature actually does |
+| `gameplay_menu.lua` | the compact quick tabs that organise the gameplay groups |
 | `init.lua` | boots the modules in order and wires them together |
 
 ## The visible interface
@@ -155,13 +156,44 @@ hook is put back and every instance is destroyed when the script is unloaded.
 `docs/lucky-gameplay-implementation.md` has the full list, the donor of every
 feature and the reasons behind the merge.
 
+### The quick tabs
+
+166 rows in two columns read as one long list, so the tab opens with a strip of
+**compact quick tabs** on top — one button per group plus an `all` button that
+shows every group again. The buttons carry the small square of the reference
+menus: it is filled while its group is open. Every group header gets the same
+accent mark and the shortcut of its group in brackets, the way the reference
+shows a key slot.
+
+| key | group |
+|---|---|
+| `1` | aim |
+| `2` | gun mods |
+| `3` | desync |
+| `4` | esp |
+| `5` | movement |
+| `6` | world & view |
+| `7` | hud |
+| `8` | utility |
+| `0` | every group |
+
+The number keys only work while the `gameplay` tab is open and never with
+`ctrl` or `shift`, so they do not collide with the shortcuts of the menu. A row
+that is found through the search overlay opens its group first, and the group
+that was open last is remembered with the profile.
+
+The strip is built in `src/ovx/gameplay_menu.lua`. It only moves the groups
+around: every row keeps its flag, its tooltip and its behaviour, and the
+library keeps ownership of the controls.
+
 ### The gameplay preview
 
 `preview/gameplay.html` shows the tab as it will look in the menu, with every
 row of the real source, the tooltip of every row and the canonical Lucky
 feature it implements. The toggles, sliders, dropdowns and colour pickers
-work, the search box filters the rows and the panel on the right lists all
-**128** canonical features, marking the **79** that are built.
+work, the quick tabs above the columns open a single group, the search box
+filters the rows and the panel on the right lists all **128** canonical
+features, marking the **79** that are built.
 
 The page is generated, not written by hand, so it cannot drift away from the
 menu:
