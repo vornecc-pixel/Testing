@@ -775,12 +775,144 @@ local function jsonEncode(value)
 	return "null"
 end
 
+-- A small but real JSON parser, so the settings store and the profile
+-- manager can be round-tripped through the mock.
 local function jsonDecode(text)
-	local result = {}
-	for pair in text:gmatch('"([^"]*)":') do
-		result[pair] = true
+	local pos = 1
+
+	local function skip()
+		while pos <= #text do
+			local c = text:sub(pos, pos)
+			if c == " " or c == "\t" or c == "\n" or c == "\r" then
+				pos = pos + 1
+			else
+				break
+			end
+		end
 	end
-	return result
+
+	local parseValue
+
+	local function parseString()
+		pos = pos + 1
+		local out = {}
+		while pos <= #text do
+			local c = text:sub(pos, pos)
+			if c == '"' then
+				pos = pos + 1
+				return table.concat(out)
+			elseif c == "\\" then
+				local nxt = text:sub(pos + 1, pos + 1)
+				if nxt == "n" then
+					out[#out + 1] = "\n"
+				elseif nxt == "t" then
+					out[#out + 1] = "\t"
+				else
+					out[#out + 1] = nxt
+				end
+				pos = pos + 2
+			else
+				out[#out + 1] = c
+				pos = pos + 1
+			end
+		end
+		return table.concat(out)
+	end
+
+	local function parseArray()
+		local out = {}
+		pos = pos + 1
+		skip()
+		if text:sub(pos, pos) == "]" then
+			pos = pos + 1
+			return out
+		end
+		while pos <= #text do
+			out[#out + 1] = parseValue()
+			skip()
+			local c = text:sub(pos, pos)
+			if c == "," then
+				pos = pos + 1
+				skip()
+			elseif c == "]" then
+				pos = pos + 1
+				return out
+			else
+				return out
+			end
+		end
+		return out
+	end
+
+	local function parseObject()
+		local out = {}
+		pos = pos + 1
+		skip()
+		if text:sub(pos, pos) == "}" then
+			pos = pos + 1
+			return out
+		end
+		while pos <= #text do
+			skip()
+			local key = parseString()
+			skip()
+			if text:sub(pos, pos) == ":" then
+				pos = pos + 1
+				skip()
+			end
+			out[key] = parseValue()
+			skip()
+			local c = text:sub(pos, pos)
+			if c == "," then
+				pos = pos + 1
+				skip()
+			elseif c == "}" then
+				pos = pos + 1
+				return out
+			else
+				return out
+			end
+		end
+		return out
+	end
+
+	parseValue = function()
+		skip()
+		local c = text:sub(pos, pos)
+		if c == '"' then
+			return parseString()
+		elseif c == "{" then
+			return parseObject()
+		elseif c == "[" then
+			return parseArray()
+		elseif text:sub(pos, pos + 3) == "true" then
+			pos = pos + 4
+			return true
+		elseif text:sub(pos, pos + 4) == "false" then
+			pos = pos + 5
+			return false
+		elseif text:sub(pos, pos + 3) == "null" then
+			pos = pos + 4
+			return nil
+		end
+		local number = text:match("^-?%d+%.?%d*[eE]?[-+]?%d*", pos)
+		if number and number ~= "" then
+			pos = pos + #number
+			return tonumber(number)
+		end
+		pos = pos + 1
+		return nil
+	end
+
+	if type(text) ~= "string" then
+		return {}
+	end
+
+	local ok, value = pcall(parseValue)
+	if not ok then
+		return {}
+	end
+	return value
 end
 
 HttpService.JSONEncode = function(_, value)

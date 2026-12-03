@@ -598,6 +598,31 @@ check(OVX.configState.current == nil, "the deleted profile is still selected")
 local profileHolder = profiles.holder:FindFirstChild("OVXProfileHolder")
 check(profileHolder ~= nil, "the profile list was not mounted")
 
+------------------------------------------------------------ persistence
+attempt("change a setting", function()
+	OVX.settings.ui_scale = 1.25
+	OVX.save()
+end)
+check(mock.files["inactivity/ovx.json"] ~= nil, "the settings were not written")
+
+attempt("reload the settings", function()
+	OVX.settings.ui_scale = 1
+	OVX.load()
+end)
+check(OVX.settings.ui_scale == 1.25, "the settings were not restored")
+
+attempt("store a favourite", function()
+	OVX.data.favourites = {}
+	OVX.toggleFavourite("ovx_compact")
+	OVX.save()
+end)
+attempt("reload the favourites", function()
+	OVX.data.favourites = {}
+	OVX.load()
+end)
+check(#OVX.data.favourites == 1, "the favourites were not restored")
+check(OVX.data.favourites[1] == "ovx_compact", "the wrong favourite was restored")
+
 --------------------------------------------------------------- teardown
 attempt("destroy the preview", function()
 	OVX.preview.destroy()
