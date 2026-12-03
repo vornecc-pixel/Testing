@@ -35,20 +35,29 @@ local LIB_URLS = {
 }
 
 local function httpGet(url)
-	if not request then
-		return nil
+	-- executors expose different names for the same thing
+	local candidates = { request, http_request, syn and syn.request }
+	for _, fn in ipairs(candidates) do
+		if type(fn) == "function" then
+			local ok, res = pcall(fn, {
+				Url = url,
+				Method = "GET",
+			})
+			if ok and type(res) == "table" then
+				if not res.StatusCode or res.StatusCode == 200 then
+					return res.Body
+				end
+			end
+		end
 	end
-	local ok, res = pcall(request, {
-		Url = url,
-		Method = "GET",
-	})
-	if not ok or type(res) ~= "table" then
-		return nil
+	-- last resort: Roblox's own HTTP (works on most executors)
+	local ok, body = pcall(function()
+		return game:HttpGet(url)
+	end)
+	if ok and type(body) == "string" and #body > 0 then
+		return body
 	end
-	if res.StatusCode and res.StatusCode ~= 200 then
-		return nil
-	end
-	return res.Body
+	return nil
 end
 
 local library
@@ -188,7 +197,7 @@ do
 	})
 
 	local configs = config:section({ name = "configuration system", side = "right" })
-	local configList = configs:dropdown({
+	library.config_holder = configs:dropdown({
 		name = "configs",
 		flag = "cfg_list",
 		items = {},
