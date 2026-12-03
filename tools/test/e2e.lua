@@ -254,6 +254,31 @@ if #mock.warnings > 0 then
 	end
 end
 
+------------------------------------------------------------- the loader
+-- The snippet the user pastes into the executor has to work as well: it
+-- downloads the script over http and runs it.
+attempt("run the loader", function()
+	-- the loader downloads the script, the script downloads the library
+	mock.httpResponses["https://raw.githubusercontent.com/vornecc-pixel/Testing/arena/d1ab5f7d-testing/overtonight.lua"] =
+		GENERATED_SOURCE
+	mock.httpResponses["https://raw.githubusercontent.com/vornecc-pixel/Testing/arena/d1ab5f7d-testing/library.lua"] =
+		LIBRARY_SOURCE
+	mock.httpResponses["https://raw.githubusercontent.com/i77lhm/vaderpaste/refs/heads/main/library.lua"] =
+		LIBRARY_SOURCE
+	mock.httpFallback = nil
+
+	local chunk = assert(load(LOADER_SOURCE, "loader"))
+	local loaded = chunk()
+	check(type(loaded) == "table", "the loader did not return the script")
+	check(loaded ~= nil and loaded.ovx ~= nil, "the loader did not start the OVX layer")
+	check(loaded ~= nil and loaded.window ~= nil, "the loader did not create a window")
+
+	-- the library must be reachable as well, the script downloads it too
+	mock.httpFallback = function()
+		return LIBRARY_SOURCE
+	end
+end)
+
 ------------------------------------------------------------------- report
 print("")
 if failures == 0 then

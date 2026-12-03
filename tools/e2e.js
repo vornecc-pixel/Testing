@@ -74,6 +74,7 @@ const source = [
   `local makeMockLibrary = (function()\n${read(path.join(TEST_DIR, "mock_library.lua"))}\nend)()`,
   `local GENERATED_SOURCE = [====[\n${generated}\n]====]`,
   `local LIBRARY_SOURCE = [====[\n${library}\n]====]`,
+  `local LOADER_SOURCE = [====[\n${read(path.join(ROOT, "tools", "loader.lua"))}\n]====]`,
   read(path.join(TEST_DIR, "e2e.lua")),
 ].join("\n\n");
 
