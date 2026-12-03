@@ -18,6 +18,7 @@ return function(ctx)
 	local MODULES = {
 		"core",
 		"ui",
+		"gameplay",
 		"tools",
 		"nav",
 		"statusbar",

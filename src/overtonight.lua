@@ -200,6 +200,7 @@ end
 
 ------------------------------------------------------------------- the menu
 local combat = window:tab({ name = "combat" })
+local gameplay = window:tab({ name = "gameplay" })
 local visuals = window:tab({ name = "visuals" })
 local misc = window:tab({ name = "misc" })
 local config = window:tab({ name = "config" })
@@ -554,6 +555,14 @@ do
 	})
 
 	OVX.mountKeybindEditor(binds)
+end
+
+-------------------------------------------------------------- gameplay tab
+-- The merged gameplay layer: the best of backtrack.tech v1.7c, Pin.Reta
+-- and Tomboy Hook. Every row is built by the gameplay module, so the
+-- settings live in one place and are saved with the rest of the profile.
+do
+	OVX.mountGameplay(gameplay)
 end
 
 --------------------------------------------------------------- visuals tab

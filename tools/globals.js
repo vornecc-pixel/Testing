@@ -32,6 +32,7 @@ const KNOWN = new Set([
   "appendfile", "makefolder", "isfile", "isfolder", "listfiles", "delfile",
   "request", "http_request", "syn", "gethui", "getconnections", "identifyexecutor",
   "isexecutorclosure", "hookfunction", "newproxy", "rawequal", "rawget",
+  "getgc", "mouse1click", "mouse1press", "mouse1release", "getexecutors",
   "rawlen", "rawset", "setmetatable", "getmetatable", "collectgarbage",
   "warn", "tick", "time", "spawn", "delay", "wait", "elapsedTime",
   "settings", "plugin", "pluginManager", "mouse", "Lighting",

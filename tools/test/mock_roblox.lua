@@ -28,26 +28,84 @@ local function negateNumbers(value)
 	return copy
 end
 
+-- the metatable below builds new vectors, so the constructor is announced
+-- before the table is written
+local vec2
+
 local VEC2_META = {
 	__unm = function(value)
 		return negateNumbers(value)
 	end,
+	__add = function(a, b)
+		if type(b) ~= "table" then
+			error("attempt to add a number to a vector")
+		end
+		return vec2(a.x + b.x, a.y + b.y)
+	end,
+	__sub = function(a, b)
+		if type(b) ~= "table" then
+			error("attempt to subtract a number from a vector")
+		end
+		return vec2(a.x - b.x, a.y - b.y)
+	end,
+	__mul = function(a, b)
+		if type(b) == "number" then
+			return vec2(a.x * b, a.y * b)
+		end
+		return vec2(a.x, a.y)
+	end,
 }
+
+-- the metatable below builds new vectors, so the constructor is announced
+-- before the table is written
+local vec3
 
 local VEC3_META = {
 	__unm = function(value)
 		return negateNumbers(value)
 	end,
+	__add = function(a, b)
+		if type(b) ~= "table" then
+			error("attempt to add a number to a vector")
+		end
+		return vec3(a.x + b.x, a.y + b.y, a.z + b.z)
+	end,
+	__sub = function(a, b)
+		if type(b) ~= "table" then
+			error("attempt to subtract a number from a vector")
+		end
+		return vec3(a.x - b.x, a.y - b.y, a.z - b.z)
+	end,
+	__div = function(a, b)
+		if type(b) ~= "number" then
+			error("attempt to divide a vector by a non number")
+		end
+		return vec3(a.x / b, a.y / b, a.z / b)
+	end,
 	-- `Vector3 * CFrame` rotates the vector; the identity is close enough
-	__mul = function(value)
+	__mul = function(a, b)
+		if type(b) == "number" then
+			return vec3(a.x * b, a.y * b, a.z * b)
+		end
 		return {
-			x = value.x,
-			y = value.y,
-			z = value.z,
-			X = value.x,
-			Y = value.y,
-			Z = value.z,
+			x = a.x,
+			y = a.y,
+			z = a.z,
+			X = a.x,
+			Y = a.y,
+			Z = a.z,
 		}
+	end,
+	-- `Unit` is a property in Roblox, it is computed on demand here
+	__index = function(value, key)
+		if key == "Unit" then
+			local length = math.sqrt(value.x * value.x + value.y * value.y + value.z * value.z)
+			if length == 0 then
+				return vec3(0, 0, 0)
+			end
+			return vec3(value.x / length, value.y / length, value.z / length)
+		end
+		return nil
 	end,
 }
 
@@ -65,16 +123,19 @@ local CFrame_META = {
 	end,
 }
 
-local function vec2(x, y)
+vec2 = function(x, y)
+	local px = x or 0
+	local py = y or 0
 	return setmetatable({
-		x = x or 0,
-		y = y or 0,
-		X = x or 0,
-		Y = y or 0,
+		x = px,
+		y = py,
+		X = px,
+		Y = py,
+		Magnitude = math.sqrt(px * px + py * py),
 	}, VEC2_META)
 end
 
-local function vec3(px, py, pz)
+vec3 = function(px, py, pz)
 	local x = px or 0
 	local y = py or 0
 	local z = pz or 0
@@ -107,6 +168,13 @@ local function color3(r, g, b)
 			)
 		end,
 		-- Roblox exposes the conversion as a method
+		Lerp = function(self, target, alpha)
+			return color3(
+				self.r + (target.r - self.r) * alpha,
+				self.g + (target.g - self.g) * alpha,
+				self.b + (target.b - self.b) * alpha
+			)
+		end,
 		ToHSV = function(self)
 			local max = math.max(self.r, self.g, self.b)
 			local min = math.min(self.r, self.g, self.b)
@@ -139,18 +207,41 @@ local function udim2(xs, xo, ys, yo)
 	}
 end
 
+local function direction(from, to)
+	local dx = to.x - from.x
+	local dy = to.y - from.y
+	local dz = to.z - from.z
+	local length = math.sqrt(dx * dx + dy * dy + dz * dz)
+	if length == 0 then
+		return vec3(0, 0, -1)
+	end
+	return vec3(dx / length, dy / length, dz / length)
+end
+
 cframe = function(x, y, z)
-	-- `CFrame.new(Vector3)` is valid in Roblox
+	local lookAt = nil
+	-- `CFrame.new(Vector3)` and `CFrame.new(Vector3, Vector3)` are both
+	-- valid in Roblox
 	if type(x) == "table" then
 		local vector = x
+		if type(y) == "table" then
+			lookAt = vec3(y.x, y.y, y.z)
+		end
 		x, y, z = vector.x, vector.y, vector.z
 	end
-	return setmetatable({
+	local frame = setmetatable({
 		Position = vec3(x, y, z),
 		x = x or 0,
 		y = y or 0,
 		z = z or 0,
+		LookVector = vec3(0, 0, -1),
+		RightVector = vec3(1, 0, 0),
+		UpVector = vec3(0, 1, 0),
 	}, CFrame_META)
+	if lookAt then
+		frame.LookVector = direction(vec3(x, y, z), lookAt)
+	end
+	return frame
 end
 
 local function callable(fn, extra)
@@ -249,9 +340,24 @@ function cframe.identity()
 	return cframe(0, 0, 0)
 end
 
-function cframe.lookAt()
-	return cframe(0, 0, 0)
+function cframe.lookAt(from, to)
+	local origin = from and from.Position or vec3(0, 0, 0)
+	local target = to and (to.Position or to) or vec3(0, 0, -1)
+	local frame = cframe(origin.x, origin.y, origin.z)
+	frame.LookVector = direction(origin, target)
+	return frame
 end
+
+local function makeRaycastParams()
+	return {
+		FilterType = Enum.RaycastFilterType.Exclude,
+		FilterDescendantsInstances = {},
+	}
+end
+
+local RaycastParams = callable(makeRaycastParams, {
+	new = makeRaycastParams,
+})
 
 local Rect = callable(function(x, y, w, h)
 	return { X = x, Y = y, Width = w, Height = h }
@@ -262,6 +368,7 @@ function Rect.new(x, y, w, h)
 end
 
 mock.Rect = Rect
+mock.RaycastParams = RaycastParams
 
 -------------------------------------------------------------------- enums
 local function enumItem(value)
@@ -337,11 +444,17 @@ local Enum = {
 	HumanoidDisplayDistanceType = makeEnum({ "Viewer", "Subject", "None" }),
 	HumanoidHealthDisplayType = makeEnum({ "AlwaysOff", "DisplayWhenDamaged", "AlwaysOn" }),
 	HumanoidCollisionType = makeEnum({ "Box", "Sphere", "Capsule" }),
+	HumanoidStateType = makeEnum({
+		"Running", "Jumping", "Landed", "FallingDown", "Freefall", "Seated",
+		"PlatformStanding", "GettingUp", "Swimming", "Dead", "Physics",
+	}),
 	BodyPartScaleType = makeEnum({ "Proportion", "Absolute" }),
 	PlayerRigType = makeEnum({ "R6", "R15" }),
 	ThrottledInput = makeEnum({ "Disabled" }),
 	MouseBehavior = makeEnum({ "Default", "LockCurrentPosition", "LockCenter" }),
 	Index = makeEnum({ "X", "Y", "Z" }),
+	RaycastFilterType = makeEnum({ "Blacklist", "Whitelist", "Exclude", "Include" }),
+	CollisionType = makeEnum({ "OuterBox", "InnerBox" }),
 }
 
 -------------------------------------------------------------------- classes
@@ -534,6 +647,34 @@ function Instance.new(className)
 		self._props.TextColor3 = color3(1, 1, 1)
 	end
 
+	if className == "Part" or className == "MeshPart" then
+		self._props.Position = vec3(0, 0, 0)
+		self._props.CFrame = cframe(0, 0, 0)
+		self._props.Size = vec3(2, 2, 1)
+		self._props.Color = color3(1, 1, 1)
+		self._props.Material = Enum.Material.Plastic
+		self._props.Transparency = 0
+		self._props.CanCollide = true
+		self._props.Anchored = false
+		self._props.AssemblyLinearVelocity = vec3(0, 0, 0)
+	end
+
+	if className == "Sound" then
+		self._props.Volume = 1
+		self._props.SoundId = ""
+		self._props.Playing = false
+	end
+
+	if className == "Humanoid" then
+		self._props.Health = 100
+		self._props.MaxHealth = 100
+		self._props.WalkSpeed = 16
+		self._props.JumpPower = 50
+		self._props.FloorMaterial = Enum.Material.Plastic
+		self._props.State = Enum.HumanoidStateType.Running
+		self._props.StateChanged = newSignal()
+	end
+
 	return self
 end
 
@@ -567,6 +708,24 @@ function Instance:WaitForChild(name)
 	return self:FindFirstChild(name)
 end
 
+function Instance:GetAttribute(name)
+	local attributes = rawget(self, "_attributes")
+	if not attributes then
+		return nil
+	end
+	return attributes[name]
+end
+
+function Instance:SetAttribute(name, value)
+	local attributes = rawget(self, "_attributes")
+	if not attributes then
+		attributes = {}
+		rawset(self, "_attributes", attributes)
+	end
+	attributes[name] = value
+	return true
+end
+
 function Instance:IsA(className)
 	local current = self.ClassName
 	while current do
@@ -580,6 +739,27 @@ end
 
 function Instance:Connect(callback)
 	return newSignal():Connect(callback)
+end
+
+-- the sound of a hit
+function Instance:Play()
+	self._props.Playing = true
+end
+
+function Instance:Stop()
+	self._props.Playing = false
+end
+
+-- the humanoid needs a state machine, the gameplay layer reads it
+function Instance:GetState()
+	return self._props.State
+end
+
+function Instance:ChangeState(state)
+	self._props.State = state
+	if self._props.StateChanged then
+		self._props.StateChanged:Fire(state)
+	end
 end
 
 function Instance:GetPropertyChangedSignal(property)
@@ -975,6 +1155,34 @@ Workspace.CurrentCamera.ViewportSize = vec2(1920, 1080)
 Workspace.CurrentCamera.CFrame = cframe(0, 0, 10)
 Workspace.CurrentCamera.FieldOfView = 70
 
+-- A simple pin hole projection, enough for the overlay of the gameplay
+-- layer. The mock camera looks down the negative z axis.
+function Workspace.CurrentCamera:WorldToViewportPoint(position)
+	local origin = self.CFrame.Position
+	local deltaX = position.x - origin.x
+	local deltaY = position.y - origin.y
+	local deltaZ = position.z - origin.z
+	local depth = -deltaZ
+	if depth <= 0.1 then
+		return { X = 0, Y = 0, Z = depth, OnScreen = false }
+	end
+	local viewport = self.ViewportSize
+	local fov = self.FieldOfView or 70
+	local scale = viewport.Y / (2 * math.tan(math.rad(fov / 2)))
+	return {
+		X = viewport.X / 2 + (deltaX * scale) / depth,
+		Y = viewport.Y / 2 - (deltaY * scale) / depth,
+		Z = depth,
+		OnScreen = true,
+	}
+end
+
+-- The raycast answers whatever the test prepared, by default nothing is
+-- in the way.
+function Workspace:Raycast(origin, direction, params)
+	return mock.raycastResult
+end
+
 local services = {
 	Players = Players,
 	TextService = TextService,
@@ -1071,6 +1279,7 @@ local globals = {
 	UDim2 = udim2,
 	CFrame = cframe,
 	Rect = mock.Rect,
+	RaycastParams = mock.RaycastParams,
 	TweenInfo = TweenInfo,
 	ColorSequence = callable(function(keypoints)
 		return { Keypoints = keypoints }

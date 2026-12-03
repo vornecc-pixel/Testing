@@ -44,6 +44,8 @@ function read(file) {
 const MODULE_ORDER = [
   "core",
   "ui",
+  "gameplay_features",
+  "gameplay",
   "tools",
   "nav",
   "statusbar",

@@ -85,7 +85,7 @@ local library = result.library
 local window = result.window
 
 check(type(OVX) == "table" and OVX.settings ~= nil, "the OVX settings are missing")
-check(#OVX.tabs == 4, "expected 4 tabs, got " .. tostring(#OVX.tabs))
+check(#OVX.tabs == 5, "expected 5 tabs, got " .. tostring(#OVX.tabs))
 check(#OVX.elements > 0, "no elements were registered")
 check(window.frame ~= nil, "the window frame is missing")
 
@@ -93,12 +93,40 @@ local tabNames = {}
 for _, tab in ipairs(OVX.tabs) do
 	tabNames[tab.name] = true
 end
-for _, name in ipairs({ "combat", "visuals", "misc", "config" }) do
+for _, name in ipairs({ "combat", "gameplay", "visuals", "misc", "config" }) do
 	check(tabNames[name] == true, "the " .. name .. " tab is missing")
 end
 check(tabNames["preview"] == nil, "the preview is still a tab of the main menu")
 
 step("tabs: " .. tostring(#OVX.tabs) .. ", elements: " .. tostring(#OVX.elements))
+
+--------------------------------------------------------------- gameplay
+-- The gameplay layer is the biggest part of the script, so it has to come
+-- up with the menu and it has to survive a frame.
+check(OVX.gameplay ~= nil, "the gameplay layer did not start")
+check(OVX.gameplay and type(OVX.gameplay.settings) == "table", "the gameplay settings are missing")
+
+local gameplayRows = 0
+for _, entry in ipairs(OVX.elements) do
+	if entry.flag and entry.flag:sub(1, 3) == "gp_" then
+		gameplayRows = gameplayRows + 1
+	end
+end
+check(gameplayRows >= 90, "only " .. tostring(gameplayRows) .. " gameplay rows were registered")
+
+attempt("open the gameplay tab", function()
+	for _, tab in ipairs(OVX.tabs) do
+		if tab.name == "gameplay" then
+			OVX.openTab(tab)
+		end
+	end
+end)
+
+attempt("run the gameplay layer", function()
+	for _ = 1, 3 do
+		mock.services.RunService.RenderStepped:Fire()
+	end
+end)
 
 ------------------------------------------------------------- interaction
 attempt("toggle the sidebar", function()

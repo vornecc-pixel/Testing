@@ -32,6 +32,8 @@ CHUNK = 120
 MODULE_ORDER = [
     "core",
     "ui",
+    "gameplay_features",
+    "gameplay",
     "tools",
     "nav",
     "statusbar",

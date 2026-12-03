@@ -687,6 +687,204 @@ if keybindEntry then
 	check(keybindEntry.current.key ~= "Unbind", "the keybind uses an invalid key")
 end
 
+------------------------------------------------------------- gameplay
+-- The gameplay tab is mounted from the module, so the test drives it the
+-- same way the user would.
+local gameplayTab = window:tab({ name = "gameplay" })
+attempt("mount the gameplay tab", function()
+	OVX.mountGameplay(gameplayTab)
+end)
+
+check(OVX.gameplay ~= nil, "the gameplay layer did not start")
+check(type(OVX.gameplay.settings) == "table", "the gameplay settings are missing")
+
+local gameplayEntries = {}
+for _, entry in ipairs(OVX.elements) do
+	if entry.flag and entry.flag:sub(1, 3) == "gp_" then
+		gameplayEntries[entry.flag] = entry
+	end
+end
+
+check(next(gameplayEntries) ~= nil, "no gameplay row was registered")
+check(gameplayEntries["gp_silent_aim"] ~= nil, "the silent aim row is missing")
+check(gameplayEntries["gp_hit_part"] ~= nil, "the hit part row is missing")
+check(gameplayEntries["gp_no_recoil"] ~= nil, "the no recoil row is missing")
+check(gameplayEntries["gp_esp"] ~= nil, "the player esp row is missing")
+check(gameplayEntries["gp_freecam"] ~= nil, "the freecam row is missing")
+
+local gameplayCount = 0
+for _ in pairs(gameplayEntries) do
+	gameplayCount = gameplayCount + 1
+end
+check(gameplayCount >= 90, "only " .. gameplayCount .. " gameplay rows were registered")
+
+-- the defaults of the menu have to reach the state of the layer
+check(OVX.gameplay.settings.gp_silent_aim == false, "the silent aim is on by default")
+check(OVX.gameplay.settings.gp_hit_part == "Head", "the hit part is wrong")
+check(OVX.gameplay.settings.gp_hitchance == 100, "the hit chance is wrong")
+
+attempt("switch the silent aim on", function()
+	gameplayEntries["gp_silent_aim"].restore(true)
+end)
+check(OVX.gameplay.settings.gp_silent_aim == true, "the silent aim was not switched on")
+check(flags["gp_silent_aim"] == true, "the silent aim was not written to the flags")
+
+attempt("pick another hit part", function()
+	gameplayEntries["gp_hit_part"].restore("UpperTorso")
+end)
+check(OVX.gameplay.settings.gp_hit_part == "UpperTorso", "the hit part was not stored")
+
+attempt("change the hit chance", function()
+	gameplayEntries["gp_hitchance"].restore(50)
+end)
+check(OVX.gameplay.settings.gp_hitchance == 50, "the hit chance was not stored")
+
+attempt("switch the esp on", function()
+	gameplayEntries["gp_esp"].restore(true)
+end)
+attempt("switch the chams on", function()
+	gameplayEntries["gp_chams"].restore(true)
+end)
+attempt("switch the fly hack on", function()
+	gameplayEntries["gp_fly"].restore(true)
+end)
+attempt("switch the freecam on", function()
+	gameplayEntries["gp_freecam"].restore(true)
+end)
+attempt("switch the freecam off again", function()
+	gameplayEntries["gp_freecam"].restore(false)
+end)
+
+attempt("run the gameplay layer", function()
+	for _ = 1, 3 do
+		mock.services.RunService.RenderStepped:Fire()
+	end
+end)
+
+local overlay = nil
+for _, instance in ipairs(mock.liveInstances()) do
+	if instance.Name == "OVXGameplay" then
+		overlay = instance
+	end
+end
+check(overlay ~= nil, "the gameplay overlay was not created")
+
+-- A second player is put into the world so the esp and the target list
+-- have something to work with.
+local enemy = Instance.new("Player")
+enemy.Name = "Enemy"
+enemy.DisplayName = "Enemy"
+local enemyCharacter = Instance.new("Model")
+enemyCharacter.Name = "Character"
+local enemyRoot = Instance.new("Part")
+enemyRoot.Name = "HumanoidRootPart"
+enemyRoot.Position = Vector3.new(0, 0, 0)
+enemyRoot.Parent = enemyCharacter
+local enemyHead = Instance.new("Part")
+enemyHead.Name = "Head"
+enemyHead.Position = Vector3.new(0, 3, 0)
+enemyHead.Parent = enemyCharacter
+local enemyHumanoid = Instance.new("Humanoid")
+enemyHumanoid.Parent = enemyCharacter
+enemyCharacter.Parent = enemy
+enemy.Character = enemyCharacter
+table.insert(mock.services.Players._players, enemy)
+
+attempt("run the gameplay layer with a target", function()
+	for _ = 1, 3 do
+		mock.services.RunService.RenderStepped:Fire()
+	end
+end)
+
+check(
+	OVX.gameplay.adapter.target ~= nil,
+	"the silent aim did not find the player in front of the camera"
+)
+check(
+	OVX.gameplay.lastError == nil,
+	"the gameplay layer raised an error: " .. tostring(OVX.gameplay.lastError)
+)
+
+if overlay then
+	local drawn = 0
+	for _, child in ipairs(overlay:GetChildren()) do
+		if child.Visible == true then
+			drawn = drawn + 1
+		end
+	end
+	check(drawn > 0, "the esp did not draw anything")
+end
+
+-- the target has to disappear when the feature is switched off
+attempt("switch the silent aim off", function()
+	gameplayEntries["gp_silent_aim"].restore(false)
+end)
+attempt("run the gameplay layer again", function()
+	mock.services.RunService.RenderStepped:Fire()
+end)
+check(OVX.gameplay.adapter.target == nil, "the target survived the silent aim")
+
+-- Every single row is switched on and driven to its extreme, so a broken
+-- feature cannot hide behind a default that happens to work.
+attempt("switch every gameplay row on", function()
+	for _, entry in ipairs(OVX.elements) do
+		if entry.flag and entry.flag:sub(1, 3) == "gp_" then
+			if entry.kind == "toggle" then
+				entry.restore(true)
+			elseif entry.kind == "slider" then
+				entry.restore(entry.cfg and entry.cfg.max or 0)
+			elseif entry.kind == "dropdown" then
+				local items = entry.cfg and entry.cfg.items or {}
+				if type(items) == "table" and items[#items] then
+					entry.restore(items[#items])
+				end
+			end
+		end
+	end
+end)
+
+attempt("run every feature", function()
+	for _ = 1, 5 do
+		mock.services.RunService.RenderStepped:Fire()
+	end
+end)
+
+check(
+	OVX.gameplay.lastError == nil,
+	"a gameplay feature raised an error: " .. tostring(OVX.gameplay.lastError)
+)
+
+-- and everything is switched off again
+attempt("switch every gameplay row off", function()
+	for _, entry in ipairs(OVX.elements) do
+		if entry.flag and entry.flag:sub(1, 3) == "gp_" and entry.kind == "toggle" then
+			entry.restore(false)
+		end
+	end
+end)
+
+attempt("run the layer with everything off", function()
+	for _ = 1, 3 do
+		mock.services.RunService.RenderStepped:Fire()
+	end
+end)
+
+check(
+	OVX.gameplay.lastError == nil,
+	"a gameplay feature raised an error while it was switched off: "
+		.. tostring(OVX.gameplay.lastError)
+)
+
+-- the gameplay rows have to be part of the profile as well
+attempt("save a profile with the gameplay rows", function()
+	OVX.saveProfile("gameplay")
+end)
+check(mock.files["inactivity/configs/gameplay.cfg"] ~= nil, "the profile was not written")
+check(
+	mock.files["inactivity/configs/gameplay.cfg"]:find("gp_silent_aim") ~= nil,
+	"the gameplay rows are not part of the profile"
+)
+
 --------------------------------------------------------------- profiles
 check(OVX.profiles() ~= nil, "the profile list is not a table")
 
