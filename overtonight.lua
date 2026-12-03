@@ -3959,13 +3959,19 @@ return function(ctx)
 		return table.concat(parts, "  ·  ")
 	end
 
+	-- The width of the bar is measured with the longest text it can show.
+	-- If it was measured with the current numbers the bar would change its
+	-- size every second.
+	local function widthReference()
+		return "fps 120  ·  ping 999ms  ·  place " .. placeId() .. "  ·  user " .. userName()
+	end
+
 	local function layoutBar()
 		if not bar then
 			return
 		end
 
-		local stats = statsLabel.Text or ""
-		local width = math.max(measure(TITLE, 12), measure(stats, 10))
+		local width = math.max(measure(TITLE, 12), measure(widthReference(), 10))
 		width = math.ceil(width) + PADDING_LEFT + PADDING_RIGHT
 
 		bar.Size = UDim2.fromOffset(math.max(220, width), BAR_HEIGHT)
