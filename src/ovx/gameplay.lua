@@ -111,17 +111,27 @@ return function(ctx)
 		SourceSans = Enum.Font.SourceSans,
 		Arial = Enum.Font.Arial,
 	}
-	-- The eight groups of the tab. `short` is the label of the quick tab
-	-- that opens the group, `name` is the title of the group itself.
+	-- The sections across the four gameplay tabs (Combat, ESP, World Visuals,
+	-- Misc/Exploits). Every tab gets balanced left and right columns so both
+	-- sides of the window stay populated at all times.
 	local WORLD_SECTIONS = {
-		{ id = "aim", name = "aim", short = "aim", side = "left" },
-		{ id = "gun", name = "gun mods", short = "gun", side = "right" },
-		{ id = "desync", name = "desync", short = "desync", side = "left" },
-		{ id = "esp", name = "esp", short = "esp", side = "right" },
-		{ id = "move", name = "movement", short = "move", side = "left" },
-		{ id = "view", name = "world & view", short = "view", side = "right" },
-		{ id = "hud", name = "hud", short = "hud", side = "left" },
-		{ id = "util", name = "utility", short = "util", side = "right" },
+		{ id = "aim", tab = "combat", name = "silent aim & assist", short = "aim", side = "left" },
+		{ id = "aim_visuals", tab = "combat", name = "aim visuals & target", short = "target", side = "left" },
+		{ id = "gun", tab = "combat", name = "gun & melee mods", short = "gun", side = "right" },
+		{ id = "desync", tab = "combat", name = "anti-aim & resolvers", short = "desync", side = "right" },
+		{ id = "esp", tab = "esp", name = "player esp", short = "players", side = "left" },
+		{ id = "esp_threat", tab = "esp", name = "look & threat alerts", short = "alerts", side = "left" },
+		{ id = "esp_chams", tab = "esp", name = "chams & models", short = "chams", side = "right" },
+		{ id = "esp_world", tab = "esp", name = "corpse, loot & world esp", short = "world esp", side = "right" },
+		{ id = "view_camera", tab = "world", name = "camera & viewmodel", short = "camera", side = "left" },
+		{ id = "view_fx", tab = "world", name = "crosshair & hit visuals", short = "hit fx", side = "left" },
+		{ id = "world_lighting", tab = "world", name = "lighting, sky & atmosphere", short = "lighting", side = "right" },
+		{ id = "world_terrain", tab = "world", name = "terrain & map visuals", short = "terrain", side = "right" },
+		{ id = "hud", tab = "world", name = "hud, audio & screen removals", short = "hud", side = "right" },
+		{ id = "move", tab = "misc", name = "movement", short = "move", side = "left" },
+		{ id = "spoof", tab = "misc", name = "character, spoofers & anims", short = "spoof", side = "left" },
+		{ id = "exploits", tab = "misc", name = "exploits & world actions", short = "exploits", side = "right" },
+		{ id = "util", tab = "misc", name = "detectors & chat", short = "util", side = "right" },
 	}
 
 	-------------------------------------------------------------- settings
@@ -129,7 +139,7 @@ return function(ctx)
 	-- the values are kept in G, so the profile system saves them together
 	-- with the rest of the interface.
 	local SETTINGS = {
-		-- aim ------------------------------------------------------------
+		-- combat: silent aim & assist -------------------------------
 		{
 			id = "gp_silent_aim", feature = "aim.silent", group = "aim", kind = "toggle",
 			name = "silent aim", default = false,
@@ -251,86 +261,6 @@ return function(ctx)
 			tooltip = "Sends the damage straight away, without waiting for the bullet.",
 		},
 		{
-			id = "gp_target_indicator", feature = "aim.indicator", group = "aim", kind = "toggle",
-			name = "target indicator", default = false,
-			tooltip = "Marks the target on the screen.",
-		},
-		{
-			id = "gp_target_line", feature = "aim.indicator", group = "aim", kind = "toggle",
-			name = "target line", default = false,
-			tooltip = "Draws a line from the crosshair to the target.",
-		},
-		{
-			id = "gp_indicator_color", feature = "aim.indicator", group = "aim", kind = "colorpicker",
-			name = "indicator colour", default = Color3.fromRGB(255, 80, 80), alpha = 1,
-			tooltip = "The colour of the marker on the target.",
-		},
-		{
-			id = "gp_tracer", feature = "aim.tracer", group = "aim", kind = "toggle",
-			name = "bullet tracer", default = false,
-			tooltip = "Draws the bullet that leaves the barrel.",
-		},
-		{
-			id = "gp_tracer_style", feature = "aim.tracer", group = "aim", kind = "dropdown",
-			name = "tracer style", default = "Tracer 1", items = { "Tracer 1", "Tracer 2" },
-			tooltip = "A straight beam or a beam that fades into the second colour.",
-		},
-		{
-			id = "gp_tracer_thickness", feature = "aim.tracer", group = "aim", kind = "slider",
-			name = "tracer thickness", default = 0.5, min = 0.1, max = 3, interval = 0.1,
-			tooltip = "How thick the tracer is.",
-		},
-		{
-			id = "gp_tracer_lifetime", feature = "aim.tracer", group = "aim", kind = "slider",
-			name = "tracer lifetime", default = 1, min = 0.1, max = 5, interval = 0.1, suffix = "s",
-			tooltip = "How long the tracer stays on the screen.",
-		},
-		{
-			id = "gp_tracer_color", feature = "aim.tracer", group = "aim", kind = "colorpicker",
-			name = "tracer colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
-			tooltip = "The colour the tracer starts in.",
-		},
-		{
-			id = "gp_tracer_color2", feature = "aim.tracer", group = "aim", kind = "colorpicker",
-			name = "tracer colour 2", default = Color3.fromRGB(0, 128, 255), alpha = 1,
-			tooltip = "The colour the tracer fades into.",
-		},
-		{
-			id = "gp_snapline", feature = "aim.snapline", group = "aim", kind = "toggle",
-			name = "snapline", default = false,
-			tooltip = "Draws a line from the mouse to the target.",
-		},
-		{
-			id = "gp_snapline_thickness", feature = "aim.snapline", group = "aim", kind = "slider",
-			name = "snapline thickness", default = 1.5, min = 0.5, max = 6, interval = 0.5,
-			tooltip = "How thick the snapline is.",
-		},
-		{
-			id = "gp_snapline_color", feature = "aim.snapline", group = "aim", kind = "colorpicker",
-			name = "snapline colour", default = Color3.fromRGB(139, 92, 246), alpha = 1,
-			tooltip = "The colour of the snapline at the mouse.",
-		},
-		{
-			id = "gp_snapline_color2", feature = "aim.snapline", group = "aim", kind = "colorpicker",
-			name = "snapline colour 2", default = Color3.fromRGB(255, 255, 255), alpha = 1,
-			tooltip = "The colour of the snapline at the target.",
-		},
-		{
-			id = "gp_inventory_viewer", feature = "aim.inventory_viewer", group = "aim", kind = "toggle",
-			name = "inventory viewer", default = false,
-			tooltip = "Shows what the players around you are carrying.",
-		},
-		{
-			id = "gp_item_finder", feature = "aim.item_finder", group = "aim", kind = "toggle",
-			name = "item finder", default = false,
-			tooltip = "Marks the items you are looking for in the world.",
-		},
-		{
-			id = "gp_item_finder_glow", feature = "aim.item_finder", group = "aim", kind = "slider",
-			name = "item finder glow", default = 12, min = 0, max = 40, interval = 1,
-			tooltip = "The size of the glow around a wanted item.",
-		},
-		{
 			id = "gp_lift_hitbox", feature = "aim.lift", group = "aim", kind = "toggle",
 			name = "lift enemy hitboxes", default = false,
 			tooltip = "Raises the hitbox the shot goes to, so it lands above the shoulder.",
@@ -385,8 +315,78 @@ return function(ctx)
 			name = "status bar offset", default = 32, min = -100, max = 200, interval = 1,
 			tooltip = "How far below the kill bar the status bar sits, in pixels.",
 		},
-
-		-- gun mods -------------------------------------------------------
+		-- combat: aim visuals & target ------------------------------
+		{
+			id = "gp_target_indicator", feature = "aim.indicator", group = "aim_visuals", kind = "toggle",
+			name = "target indicator", default = false,
+			tooltip = "Marks the target on the screen.",
+		},
+		{
+			id = "gp_target_line", feature = "aim.indicator", group = "aim_visuals", kind = "toggle",
+			name = "target line", default = false,
+			tooltip = "Draws a line from the crosshair to the target.",
+		},
+		{
+			id = "gp_indicator_color", feature = "aim.indicator", group = "aim_visuals", kind = "colorpicker",
+			name = "indicator colour", default = Color3.fromRGB(255, 80, 80), alpha = 1,
+			tooltip = "The colour of the marker on the target.",
+		},
+		{
+			id = "gp_tracer", feature = "aim.tracer", group = "aim_visuals", kind = "toggle",
+			name = "bullet tracer", default = false,
+			tooltip = "Draws the bullet that leaves the barrel.",
+		},
+		{
+			id = "gp_tracer_style", feature = "aim.tracer", group = "aim_visuals", kind = "dropdown",
+			name = "tracer style", default = "Tracer 1", items = { "Tracer 1", "Tracer 2" },
+			tooltip = "A straight beam or a beam that fades into the second colour.",
+		},
+		{
+			id = "gp_tracer_thickness", feature = "aim.tracer", group = "aim_visuals", kind = "slider",
+			name = "tracer thickness", default = 0.5, min = 0.1, max = 3, interval = 0.1,
+			tooltip = "How thick the tracer is.",
+		},
+		{
+			id = "gp_tracer_lifetime", feature = "aim.tracer", group = "aim_visuals", kind = "slider",
+			name = "tracer lifetime", default = 1, min = 0.1, max = 5, interval = 0.1, suffix = "s",
+			tooltip = "How long the tracer stays on the screen.",
+		},
+		{
+			id = "gp_tracer_color", feature = "aim.tracer", group = "aim_visuals", kind = "colorpicker",
+			name = "tracer colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour the tracer starts in.",
+		},
+		{
+			id = "gp_tracer_color2", feature = "aim.tracer", group = "aim_visuals", kind = "colorpicker",
+			name = "tracer colour 2", default = Color3.fromRGB(0, 128, 255), alpha = 1,
+			tooltip = "The colour the tracer fades into.",
+		},
+		{
+			id = "gp_snapline", feature = "aim.snapline", group = "aim_visuals", kind = "toggle",
+			name = "snapline", default = false,
+			tooltip = "Draws a line from the mouse to the target.",
+		},
+		{
+			id = "gp_snapline_thickness", feature = "aim.snapline", group = "aim_visuals", kind = "slider",
+			name = "snapline thickness", default = 1.5, min = 0.5, max = 6, interval = 0.5,
+			tooltip = "How thick the snapline is.",
+		},
+		{
+			id = "gp_snapline_color", feature = "aim.snapline", group = "aim_visuals", kind = "colorpicker",
+			name = "snapline colour", default = Color3.fromRGB(139, 92, 246), alpha = 1,
+			tooltip = "The colour of the snapline at the mouse.",
+		},
+		{
+			id = "gp_snapline_color2", feature = "aim.snapline", group = "aim_visuals", kind = "colorpicker",
+			name = "snapline colour 2", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour of the snapline at the target.",
+		},
+		{
+			id = "gp_inventory_viewer", feature = "aim.inventory_viewer", group = "aim_visuals", kind = "toggle",
+			name = "inventory viewer", default = false,
+			tooltip = "Shows what the players around you are carrying.",
+		},
+		-- combat: gun & melee mods ----------------------------------
 		{
 			id = "gp_no_recoil", feature = "gun.recoil", group = "gun", kind = "toggle",
 			name = "no recoil", default = false,
@@ -467,8 +467,7 @@ return function(ctx)
 			name = "instant mosin (r7)", default = false,
 			tooltip = "Removes the recoil of every rifle of the game.",
 		},
-
-		-- desync ---------------------------------------------------------
+		-- combat: anti-aim & resolvers ------------------------------
 		{
 			id = "gp_anti_aim", feature = "desync.anti_aim", group = "desync", kind = "toggle",
 			name = "anti aim", default = false,
@@ -518,11 +517,6 @@ return function(ctx)
 			id = "gp_server_position_transparency", feature = "desync.server_pos", group = "desync", kind = "slider",
 			name = "ghost transparency", default = 0.5, min = 0, max = 1, interval = 0.05,
 			tooltip = "How transparent the ghost is.",
-		},
-		{
-			id = "gp_floor_clip", feature = "desync.floor_clip", group = "desync", kind = "toggle",
-			name = "floor clip", default = false,
-			tooltip = "Lets the character walk through the floor.",
 		},
 		{
 			id = "gp_underground", feature = "desync.underground", group = "desync", kind = "toggle",
@@ -609,8 +603,7 @@ return function(ctx)
 			name = "tp peek timeout", default = 5, min = 1, max = 60, interval = 1, suffix = "s",
 			tooltip = "How long the character stays on the target.",
 		},
-
-		-- esp ------------------------------------------------------------
+		-- esp: player esp -------------------------------------------
 		{
 			id = "gp_esp", feature = "esp.master", group = "esp", kind = "toggle",
 			name = "player esp", default = false,
@@ -702,96 +695,6 @@ return function(ctx)
 			tooltip = "Marks the players that are hidden behind something.",
 		},
 		{
-			id = "gp_esp_objects", feature = "esp.objects", group = "esp", kind = "toggle",
-			name = "object esp", default = false,
-			tooltip = "Draws the exits, the vehicles and the dropped items of the map.",
-		},
-		{
-			id = "gp_chams", feature = "esp.chams", group = "esp", kind = "toggle",
-			name = "chams", default = false,
-			tooltip = "Replaces the material of the other players.",
-		},
-		{
-			id = "gp_chams_style", feature = "esp.chams", group = "esp", kind = "dropdown",
-			name = "chams style", default = "Flat", items = CHAMS_STYLES,
-			tooltip = "The way the chams are coloured.",
-		},
-		{
-			id = "gp_chams_color", feature = "esp.chams", group = "esp", kind = "colorpicker",
-			name = "chams colour", default = Color3.fromRGB(139, 92, 246), alpha = 1,
-			tooltip = "The colour of the flat chams.",
-		},
-		{
-			id = "gp_chams_intensity", feature = "esp.chams", group = "esp", kind = "slider",
-			name = "chams intensity", default = 1, min = 0, max = 3, interval = 0.1,
-			tooltip = "How strong the glow of the chams is.",
-		},
-		{
-			id = "gp_chams_saturation", feature = "esp.chams", group = "esp", kind = "slider",
-			name = "chams saturation", default = 1, min = 0, max = 2, interval = 0.1,
-			tooltip = "How colourful the chams are.",
-		},
-		{
-			id = "gp_desyncing", feature = "esp.desyncing", group = "esp", kind = "toggle",
-			name = "desyncing marker", default = false,
-			tooltip = "Marks the players that are further away from the server than they look.",
-		},
-		{
-			id = "gp_desyncing_threshold", feature = "esp.desyncing", group = "esp", kind = "slider",
-			name = "desyncing threshold", default = 3, min = 2, max = 6, interval = 0.1, suffix = "st",
-			tooltip = "How far the player has to be off the server position before it is marked.",
-		},
-		{
-			id = "gp_desyncing_color", feature = "esp.desyncing", group = "esp", kind = "colorpicker",
-			name = "desyncing colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
-			tooltip = "The colour of the desyncing label.",
-		},
-		{
-			id = "gp_desyncing_outline_color", feature = "esp.desyncing", group = "esp", kind = "colorpicker",
-			name = "desyncing outline", default = Color3.fromRGB(0, 0, 0), alpha = 1,
-			tooltip = "The colour of the outline around the desyncing label.",
-		},
-		{
-			id = "gp_corpse", feature = "esp.corpse", group = "esp", kind = "toggle",
-			name = "corpse esp", default = false,
-			tooltip = "Marks the bodies that are lying on the map.",
-		},
-		{
-			id = "gp_corpse_name", feature = "esp.corpse", group = "esp", kind = "toggle",
-			name = "corpse name", default = true,
-			tooltip = "Shows the name of the player the body belongs to.",
-		},
-		{
-			id = "gp_corpse_distance", feature = "esp.corpse", group = "esp", kind = "toggle",
-			name = "corpse distance", default = true,
-			tooltip = "Shows how far the body is away.",
-		},
-		{
-			id = "gp_corpse_outline", feature = "esp.corpse", group = "esp", kind = "toggle",
-			name = "corpse outline", default = false,
-			tooltip = "Draws an outline around the name of the body.",
-		},
-		{
-			id = "gp_corpse_color", feature = "esp.corpse", group = "esp", kind = "colorpicker",
-			name = "corpse colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
-			tooltip = "The colour of the label of the body.",
-		},
-		{
-			id = "gp_corpse_outline_color", feature = "esp.corpse", group = "esp", kind = "colorpicker",
-			name = "corpse outline colour", default = Color3.fromRGB(0, 0, 0), alpha = 1,
-			tooltip = "The colour of the outline around the label of the body.",
-		},
-		{
-			id = "gp_corpse_local", feature = "esp.corpse", group = "esp", kind = "toggle",
-			name = "local corpse", default = false,
-			tooltip = "Marks your own body in a different colour.",
-		},
-		{
-			id = "gp_corpse_local_color", feature = "esp.corpse", group = "esp", kind = "colorpicker",
-			name = "local corpse colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
-			tooltip = "The colour of the label of your own body.",
-		},
-		{
 			id = "gp_high_kd", feature = "esp.high_kd", group = "esp", kind = "toggle",
 			name = "high kd marker", default = false,
 			tooltip = "Marks the players with a kill and death ratio above five.",
@@ -806,536 +709,518 @@ return function(ctx)
 			name = "other esp distance", default = 1300, min = 1, max = 1300, interval = 10,
 			tooltip = "How far the other player esp reaches, in studs.",
 		},
-
-		-- movement -------------------------------------------------------
+		-- esp: look & threat alerts ---------------------------------
 		{
-			id = "gp_fly", feature = "move.fly", group = "move", kind = "toggle",
-			name = "fly hack", default = false,
-			tooltip = "Lets you fly while holding the jump button.",
-		},
-		{
-			id = "gp_fly_horizontal", feature = "move.fly", group = "move", kind = "slider",
-			name = "fly speed", default = 60, min = 5, max = 300, interval = 5,
-			tooltip = "How fast you fly sideways.",
-		},
-		{
-			id = "gp_fly_vertical", feature = "move.fly", group = "move", kind = "slider",
-			name = "fly vertical speed", default = 40, min = 5, max = 300, interval = 5,
-			tooltip = "How fast you fly up and down.",
-		},
-		{
-			id = "gp_fly_multiplier", feature = "move.fly", group = "move", kind = "slider",
-			name = "fly multiplier", default = 1, min = 0.1, max = 5, interval = 0.1, suffix = "x",
-			tooltip = "Scales both fly speeds.",
-		},
-		{
-			id = "gp_speed", feature = "move.speed", group = "move", kind = "toggle",
-			name = "speed hack", default = false,
-			tooltip = "Multiplies the speed of the character.",
-		},
-		{
-			id = "gp_speed_value", feature = "move.speed", group = "move", kind = "slider",
-			name = "speed", default = 32, min = 16, max = 200, interval = 1,
-			tooltip = "The speed of the character.",
-		},
-		{
-			id = "gp_bunnyhop", feature = "move.bunnyhop", group = "move", kind = "toggle",
-			name = "bunny hop", default = false,
-			tooltip = "Jumps whenever you land.",
-		},
-		{
-			id = "gp_no_fall", feature = "move.no_fall", group = "move", kind = "toggle",
-			name = "no fall damage", default = false,
-			tooltip = "Removes the damage of a fall.",
-		},
-		{
-			id = "gp_third_person", feature = "move.third_person", group = "move", kind = "toggle",
-			name = "third person", default = false,
-			tooltip = "Moves the camera behind the character.",
-		},
-		{
-			id = "gp_third_person_distance", feature = "move.third_person", group = "move", kind = "slider",
-			name = "third person distance", default = 8, min = 2, max = 40, interval = 1,
-			tooltip = "How far behind the character the camera sits.",
-		},
-		{
-			id = "gp_jesus", feature = "move.jesus", group = "move", kind = "toggle",
-			name = "walk on water", default = false,
-			tooltip = "Keeps the character on top of the water.",
-		},
-		{
-			id = "gp_long_jump", feature = "move.long_jump", group = "move", kind = "toggle",
-			name = "long jump", default = false,
-			tooltip = "Adds a force in the direction you look at.",
-		},
-		{
-			id = "gp_long_jump_forward", feature = "move.long_jump", group = "move", kind = "slider",
-			name = "forward force", default = 60, min = 0, max = 300, interval = 5,
-			tooltip = "How hard the long jump pushes you forward.",
-		},
-		{
-			id = "gp_long_jump_upward", feature = "move.long_jump", group = "move", kind = "slider",
-			name = "upward force", default = 45, min = 0, max = 300, interval = 5,
-			tooltip = "How hard the long jump pushes you up.",
-		},
-		{
-			id = "gp_long_jump_cooldown", feature = "move.long_jump", group = "move", kind = "slider",
-			name = "cooldown", default = 1000, min = 100, max = 5000, interval = 50, suffix = "ms",
-			tooltip = "How long you have to wait between two long jumps.",
-		},
-		{
-			id = "gp_gravity", feature = "move.gravity", group = "move", kind = "toggle",
-			name = "gravity", default = false,
-			tooltip = "Changes the gravity of the workspace.",
-		},
-		{
-			id = "gp_gravity_value", feature = "move.gravity", group = "move", kind = "slider",
-			name = "gravity value", default = 196.2, min = 0, max = 500, interval = 1,
-			tooltip = "The gravity the workspace is set to.",
-		},
-		{
-			id = "gp_pickup_aura", feature = "move.pickup_aura", group = "move", kind = "toggle",
-			name = "pickup aura", default = false,
-			tooltip = "Pulls the items around you towards you.",
-		},
-		{
-			id = "gp_pickup_aura_range", feature = "move.pickup_aura", group = "move", kind = "slider",
-			name = "aura range", default = 12, min = 2, max = 60, interval = 1,
-			tooltip = "How far the aura reaches.",
-		},
-		{
-			id = "gp_jump_hack", feature = "move.jumphack", group = "move", kind = "toggle",
-			name = "jump hack", default = false,
-			tooltip = "Raises the jump height of the character.",
-		},
-		{
-			id = "gp_jump_height", feature = "move.jumphack", group = "move", kind = "slider",
-			name = "jump height", default = 3, min = 0.1, max = 20, interval = 0.1,
-			tooltip = "How high the character jumps.",
-		},
-		{
-			id = "gp_no_drown", feature = "move.no_drown", group = "move", kind = "toggle",
-			name = "no drowning", default = false,
-			tooltip = "Stops the game from drowning the character.",
-		},
-		{
-			id = "gp_no_water_physics", feature = "move.no_water_physics", group = "move", kind = "toggle",
-			name = "no water physics", default = false,
-			tooltip = "Stops the character from swimming in the water.",
-		},
-		{
-			id = "gp_multi_use", feature = "move.multi_use", group = "move", kind = "toggle",
-			name = "multi use", default = false,
-			tooltip = "Uses the item in your hand more than once.",
-		},
-		{
-			id = "gp_multi_use_times", feature = "move.multi_use", group = "move", kind = "slider",
-			name = "use times", default = 2, min = 1, max = 10, interval = 1,
-			tooltip = "How many times the item is used.",
-		},
-		{
-			id = "gp_remove_mines", feature = "move.mines", group = "move", kind = "toggle",
-			name = "remove mines", default = false,
-			tooltip = "Removes the landmines that are lying on the map.",
-		},
-
-		-- world and view -------------------------------------------------
-		{
-			id = "gp_fov", feature = "view.fov", group = "view", kind = "toggle",
-			name = "fov override", default = false,
-			tooltip = "Sets the field of view of the camera.",
-		},
-		{
-			id = "gp_fov_value", feature = "view.fov", group = "view", kind = "slider",
-			name = "fov value", default = 90, min = 30, max = 140, interval = 1,
-			tooltip = "The field of view of the camera.",
-		},
-		{
-			id = "gp_crosshair", feature = "view.crosshair", group = "view", kind = "toggle",
-			name = "crosshair", default = false,
-			tooltip = "Draws a crosshair in the middle of the screen.",
-		},
-		{
-			id = "gp_crosshair_style", feature = "view.crosshair", group = "view", kind = "dropdown",
-			name = "crosshair style", default = "Cross", items = CROSSHAIR_STYLES,
-			tooltip = "The shape of the crosshair.",
-		},
-		{
-			id = "gp_crosshair_size", feature = "view.crosshair", group = "view", kind = "slider",
-			name = "crosshair size", default = 8, min = 2, max = 40, interval = 1,
-			tooltip = "How big the crosshair is.",
-		},
-		{
-			id = "gp_crosshair_thickness", feature = "view.crosshair", group = "view", kind = "slider",
-			name = "crosshair thickness", default = 2, min = 1, max = 8, interval = 1,
-			tooltip = "How thick the crosshair is.",
-		},
-		{
-			id = "gp_crosshair_color", feature = "view.crosshair", group = "view", kind = "colorpicker",
-			name = "crosshair colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
-			tooltip = "The colour of the crosshair.",
-		},
-		{
-			id = "gp_viewmodel", feature = "view.viewmodel", group = "view", kind = "toggle",
-			name = "viewmodel override", default = false,
-			tooltip = "Changes the material of the weapon in your hands.",
-		},
-		{
-			id = "gp_viewmodel_color", feature = "view.viewmodel", group = "view", kind = "colorpicker",
-			name = "weapon colour", default = Color3.fromRGB(139, 92, 246), alpha = 1,
-			tooltip = "The colour of the weapon in your hands.",
-		},
-		{
-			id = "gp_viewmodel_highlight", feature = "view.viewmodel", group = "view", kind = "toggle",
-			name = "highlight weapon", default = false,
-			tooltip = "Draws a glowing outline around the weapon in your hands.",
-		},
-		{
-			id = "gp_self_chams", feature = "view.self_chams", group = "view", kind = "toggle",
-			name = "self chams", default = false,
-			tooltip = "Replaces the material of your own character.",
-		},
-		{
-			id = "gp_self_chams_color", feature = "view.self_chams", group = "view", kind = "colorpicker",
-			name = "self chams colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
-			tooltip = "The colour of your own chams.",
-		},
-		{
-			id = "gp_viewmodel_offset", feature = "view.viewmodel_offset", group = "view", kind = "toggle",
-			name = "viewmodel offset", default = false,
-			tooltip = "Moves the weapon in your hands.",
-		},
-		{
-			id = "gp_viewmodel_x", feature = "view.viewmodel_offset", group = "view", kind = "slider",
-			name = "offset x", default = 0, min = -5, max = 5, interval = 0.1,
-			tooltip = "Moves the weapon sideways.",
-		},
-		{
-			id = "gp_viewmodel_y", feature = "view.viewmodel_offset", group = "view", kind = "slider",
-			name = "offset y", default = 0, min = -5, max = 5, interval = 0.1,
-			tooltip = "Moves the weapon up and down.",
-		},
-		{
-			id = "gp_viewmodel_z", feature = "view.viewmodel_offset", group = "view", kind = "slider",
-			name = "offset z", default = 0, min = -5, max = 5, interval = 0.1,
-			tooltip = "Moves the weapon forwards and backwards.",
-		},
-		{
-			id = "gp_zoom", feature = "view.zoom", group = "view", kind = "toggle",
-			name = "zoom", default = false,
-			tooltip = "Zooms the camera in without changing the field of view.",
-		},
-		{
-			id = "gp_zoom_value", feature = "view.zoom", group = "view", kind = "slider",
-			name = "zoom value", default = 1.4, min = 1, max = 4, interval = 0.1, suffix = "x",
-			tooltip = "How far the camera is zoomed in.",
-		},
-		{
-			id = "gp_aspect_ratio", feature = "view.aspect", group = "view", kind = "toggle",
-			name = "aspect ratio", default = false,
-			tooltip = "Stretches the picture of the camera.",
-		},
-		{
-			id = "gp_ratio_vertical", feature = "view.aspect", group = "view", kind = "slider",
-			name = "vertical ratio", default = 100, min = 1, max = 100, interval = 0.1, suffix = "%",
-			tooltip = "How tall the picture of the camera is.",
-		},
-		{
-			id = "gp_ratio_horizontal", feature = "view.aspect", group = "view", kind = "slider",
-			name = "horizontal ratio", default = 100, min = 1, max = 100, interval = 0.1, suffix = "%",
-			tooltip = "How wide the picture of the camera is.",
-		},
-		{
-			id = "gp_screen_removals", feature = "view.screen_removals", group = "view", kind = "toggle",
-			name = "screen effect removal", default = false,
-			tooltip = "Hides the effects the game draws over the picture.",
-		},
-		{
-			id = "gp_remove_elements", feature = "view.screen_removals", group = "view", kind = "dropdown",
-			name = "removals", default = { "Visor" }, items = UI_REMOVALS, multi = true,
-			tooltip = "The effects that are taken off the screen.",
-		},
-		{
-			id = "gp_override_whiz", feature = "view.whiz", group = "view", kind = "toggle",
-			name = "override whiz volume", default = false,
-			tooltip = "Changes how loud the whiz of the game is.",
-		},
-		{
-			id = "gp_whiz_volume", feature = "view.whiz", group = "view", kind = "slider",
-			name = "whiz volume", default = 0.5, min = 0, max = 2, interval = 0.01,
-			tooltip = "How loud the whiz of the game is.",
-		},
-		{
-			id = "gp_look_indicator", feature = "view.look_indicator", group = "view", kind = "toggle",
+			id = "gp_look_indicator", feature = "view.look_indicator", group = "esp_threat", kind = "toggle",
 			name = "look indicator", default = false,
 			tooltip = "Shows how far the other players are looking away from you.",
 		},
 		{
-			id = "gp_look_threshold", feature = "view.look_indicator", group = "view", kind = "slider",
+			id = "gp_look_threshold", feature = "view.look_indicator", group = "esp_threat", kind = "slider",
 			name = "look threshold", default = 85, min = 75, max = 100, interval = 1, suffix = "%",
 			tooltip = "How close the player has to look at you before it is listed.",
 		},
 		{
-			id = "gp_look_text_color", feature = "view.look_indicator", group = "view", kind = "colorpicker",
+			id = "gp_look_text_color", feature = "view.look_indicator", group = "esp_threat", kind = "colorpicker",
 			name = "look text colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
 			tooltip = "The colour of the look indicator.",
 		},
 		{
-			id = "gp_look_outline_color", feature = "view.look_indicator", group = "view", kind = "colorpicker",
+			id = "gp_look_outline_color", feature = "view.look_indicator", group = "esp_threat", kind = "colorpicker",
 			name = "look outline colour", default = Color3.fromRGB(0, 0, 0), alpha = 1,
 			tooltip = "The colour of the outline around the look indicator.",
 		},
+		-- esp: chams & models ---------------------------------------
 		{
-			id = "gp_visualize_pitch", feature = "view.visualize_pitch", group = "view", kind = "toggle",
-			name = "visualise pitch", default = false,
-			tooltip = "Shows the pitch of the character as it is reported to the server.",
+			id = "gp_chams", feature = "esp.chams", group = "esp_chams", kind = "toggle",
+			name = "chams", default = false,
+			tooltip = "Replaces the material of the other players.",
 		},
 		{
-			id = "gp_hit_effect", feature = "view.hit_effect", group = "view", kind = "toggle",
-			name = "hit and kill effect", default = false,
-			tooltip = "Bursts sparkles where a shot hit.",
+			id = "gp_chams_style", feature = "esp.chams", group = "esp_chams", kind = "dropdown",
+			name = "chams style", default = "Flat", items = CHAMS_STYLES,
+			tooltip = "The way the chams are coloured.",
 		},
 		{
-			id = "gp_hit_effect_amount", feature = "view.hit_effect", group = "view", kind = "slider",
-			name = "sparkle amount", default = 100, min = 1, max = 300, interval = 1,
-			tooltip = "How many sparkles the burst has.",
+			id = "gp_chams_color", feature = "esp.chams", group = "esp_chams", kind = "colorpicker",
+			name = "chams colour", default = Color3.fromRGB(139, 92, 246), alpha = 1,
+			tooltip = "The colour of the flat chams.",
 		},
 		{
-			id = "gp_world_time", feature = "world.time", group = "view", kind = "toggle",
-			name = "time of day", default = false,
-			tooltip = "Locks the time of the day.",
+			id = "gp_chams_intensity", feature = "esp.chams", group = "esp_chams", kind = "slider",
+			name = "chams intensity", default = 1, min = 0, max = 3, interval = 0.1,
+			tooltip = "How strong the glow of the chams is.",
 		},
 		{
-			id = "gp_world_time_value", feature = "world.time", group = "view", kind = "slider",
-			name = "clock time", default = 14, min = 0, max = 24, interval = 1,
-			tooltip = "The hour of the day.",
+			id = "gp_chams_saturation", feature = "esp.chams", group = "esp_chams", kind = "slider",
+			name = "chams saturation", default = 1, min = 0, max = 2, interval = 0.1,
+			tooltip = "How colourful the chams are.",
 		},
 		{
-			id = "gp_world_brightness", feature = "world.brightness", group = "view", kind = "toggle",
-			name = "brightness", default = false,
-			tooltip = "Overrides the brightness of the lighting.",
+			id = "gp_self_chams", feature = "view.self_chams", group = "esp_chams", kind = "toggle",
+			name = "self chams", default = false,
+			tooltip = "Replaces the material of your own character.",
 		},
 		{
-			id = "gp_world_brightness_value", feature = "world.brightness", group = "view", kind = "slider",
-			name = "brightness value", default = 2, min = 0, max = 5, interval = 0.1,
-			tooltip = "The brightness of the lighting.",
+			id = "gp_self_chams_color", feature = "view.self_chams", group = "esp_chams", kind = "colorpicker",
+			name = "self chams colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour of your own chams.",
+		},
+		-- esp: corpse, loot & world esp -----------------------------
+		{
+			id = "gp_corpse", feature = "esp.corpse", group = "esp_world", kind = "toggle",
+			name = "corpse esp", default = false,
+			tooltip = "Marks the bodies that are lying on the map.",
 		},
 		{
-			id = "gp_world_fog", feature = "world.fog", group = "view", kind = "toggle",
-			name = "fog", default = false,
-			tooltip = "Overrides the fog of the atmosphere.",
+			id = "gp_corpse_name", feature = "esp.corpse", group = "esp_world", kind = "toggle",
+			name = "corpse name", default = true,
+			tooltip = "Shows the name of the player the body belongs to.",
 		},
 		{
-			id = "gp_world_fog_density", feature = "world.fog", group = "view", kind = "slider",
-			name = "fog density", default = 0.3, min = 0, max = 1, interval = 0.01,
-			tooltip = "How thick the fog is.",
+			id = "gp_corpse_distance", feature = "esp.corpse", group = "esp_world", kind = "toggle",
+			name = "corpse distance", default = true,
+			tooltip = "Shows how far the body is away.",
 		},
 		{
-			id = "gp_world_fog_color", feature = "world.fog", group = "view", kind = "colorpicker",
-			name = "fog colour", default = Color3.fromRGB(180, 180, 200), alpha = 1,
-			tooltip = "The colour of the fog.",
+			id = "gp_corpse_outline", feature = "esp.corpse", group = "esp_world", kind = "toggle",
+			name = "corpse outline", default = false,
+			tooltip = "Draws an outline around the name of the body.",
 		},
 		{
-			id = "gp_world_ambient", feature = "world.ambient", group = "view", kind = "toggle",
-			name = "ambient", default = false,
-			tooltip = "Overrides the ambient light of the lighting.",
+			id = "gp_corpse_color", feature = "esp.corpse", group = "esp_world", kind = "colorpicker",
+			name = "corpse colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour of the label of the body.",
 		},
 		{
-			id = "gp_world_ambient_color", feature = "world.ambient", group = "view", kind = "colorpicker",
-			name = "ambient colour", default = Color3.fromRGB(120, 120, 140), alpha = 1,
-			tooltip = "The colour of the ambient light.",
+			id = "gp_corpse_outline_color", feature = "esp.corpse", group = "esp_world", kind = "colorpicker",
+			name = "corpse outline colour", default = Color3.fromRGB(0, 0, 0), alpha = 1,
+			tooltip = "The colour of the outline around the label of the body.",
 		},
 		{
-			id = "gp_world_grass", feature = "world.grass", group = "view", kind = "toggle",
-			name = "remove grass", default = false,
-			tooltip = "Hides the grass of the map.",
+			id = "gp_corpse_local", feature = "esp.corpse", group = "esp_world", kind = "toggle",
+			name = "local corpse", default = false,
+			tooltip = "Marks your own body in a different colour.",
 		},
 		{
-			id = "gp_world_foliage", feature = "world.foliage", group = "view", kind = "toggle",
-			name = "remove foliage", default = false,
-			tooltip = "Hides the leaves and the trees of the map.",
+			id = "gp_corpse_local_color", feature = "esp.corpse", group = "esp_world", kind = "colorpicker",
+			name = "local corpse colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the label of your own body.",
 		},
 		{
-			id = "gp_world_shadows", feature = "world.shadows", group = "view", kind = "toggle",
-			name = "remove shadows", default = false,
-			tooltip = "Removes the shadows of the lighting.",
+			id = "gp_desyncing", feature = "esp.desyncing", group = "esp_world", kind = "toggle",
+			name = "desyncing marker", default = false,
+			tooltip = "Marks the players that are further away from the server than they look.",
 		},
 		{
-			id = "gp_world_bloom", feature = "world.bloom", group = "view", kind = "toggle",
-			name = "bloom", default = false,
-			tooltip = "Overrides the bloom effect of the lighting.",
+			id = "gp_desyncing_threshold", feature = "esp.desyncing", group = "esp_world", kind = "slider",
+			name = "desyncing threshold", default = 3, min = 2, max = 6, interval = 0.1, suffix = "st",
+			tooltip = "How far the player has to be off the server position before it is marked.",
 		},
 		{
-			id = "gp_world_bloom_intensity", feature = "world.bloom", group = "view", kind = "slider",
-			name = "bloom intensity", default = 1, min = 0, max = 5, interval = 0.1,
-			tooltip = "How strong the bloom is.",
+			id = "gp_desyncing_color", feature = "esp.desyncing", group = "esp_world", kind = "colorpicker",
+			name = "desyncing colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour of the desyncing label.",
 		},
 		{
-			id = "gp_world_bloom_size", feature = "world.bloom", group = "view", kind = "slider",
-			name = "bloom size", default = 24, min = 0, max = 100, interval = 1,
-			tooltip = "How wide the bloom is.",
+			id = "gp_desyncing_outline_color", feature = "esp.desyncing", group = "esp_world", kind = "colorpicker",
+			name = "desyncing outline", default = Color3.fromRGB(0, 0, 0), alpha = 1,
+			tooltip = "The colour of the outline around the desyncing label.",
 		},
 		{
-			id = "gp_world_bloom_threshold", feature = "world.bloom", group = "view", kind = "slider",
-			name = "bloom threshold", default = 1, min = 0, max = 3, interval = 0.05,
-			tooltip = "How bright a pixel has to be before it blooms.",
+			id = "gp_esp_objects", feature = "esp.objects", group = "esp_world", kind = "toggle",
+			name = "object esp", default = false,
+			tooltip = "Draws the exits, the vehicles and the dropped items of the map.",
 		},
 		{
-			id = "gp_no_clouds", feature = "world.clouds", group = "view", kind = "toggle",
-			name = "remove clouds", default = false,
-			tooltip = "Hides the clouds over the map.",
+			id = "gp_item_finder", feature = "aim.item_finder", group = "esp_world", kind = "toggle",
+			name = "item finder", default = false,
+			tooltip = "Marks the items you are looking for in the world.",
 		},
 		{
-			id = "gp_skybox", feature = "world.skybox", group = "view", kind = "dropdown",
-			name = "skybox", default = "None", items = SKYBOXES,
-			tooltip = "The sky that is drawn behind the map.",
+			id = "gp_item_finder_glow", feature = "aim.item_finder", group = "esp_world", kind = "slider",
+			name = "item finder glow", default = 12, min = 0, max = 40, interval = 1,
+			tooltip = "The size of the glow around a wanted item.",
 		},
 		{
-			id = "gp_potato", feature = "world.potato", group = "view", kind = "toggle",
-			name = "extreme potato mode", default = false,
-			tooltip = "Turns the map into a flat, grey block.",
-		},
-		{
-			id = "gp_override_glare", feature = "world.glare", group = "view", kind = "toggle",
-			name = "override glare", default = false,
-			tooltip = "Changes how strong the glare of the lighting is.",
-		},
-		{
-			id = "gp_glare", feature = "world.glare", group = "view", kind = "slider",
-			name = "glare", default = 0, min = 0, max = 1, interval = 0.01,
-			tooltip = "How strong the glare of the lighting is.",
-		},
-		{
-			id = "gp_override_haze", feature = "world.haze", group = "view", kind = "toggle",
-			name = "override haze", default = false,
-			tooltip = "Changes how strong the haze of the lighting is.",
-		},
-		{
-			id = "gp_haze", feature = "world.haze", group = "view", kind = "slider",
-			name = "haze", default = 0, min = 0, max = 1, interval = 0.01,
-			tooltip = "How strong the haze of the lighting is.",
-		},
-		{
-			id = "gp_terrain_colours", feature = "world.terrain", group = "view", kind = "toggle",
-			name = "terrain colours", default = false,
-			tooltip = "Repaints the ground of the map.",
-		},
-		{
-			id = "gp_terrain_grass", feature = "world.terrain", group = "view", kind = "colorpicker",
-			name = "grass colour", default = Color3.fromRGB(106, 168, 79), alpha = 1,
-			tooltip = "The colour of the grass.",
-		},
-		{
-			id = "gp_terrain_ground", feature = "world.terrain", group = "view", kind = "colorpicker",
-			name = "ground colour", default = Color3.fromRGB(205, 197, 161), alpha = 1,
-			tooltip = "The colour of the ground.",
-		},
-		{
-			id = "gp_terrain_leafy", feature = "world.terrain", group = "view", kind = "colorpicker",
-			name = "leafy grass colour", default = Color3.fromRGB(111, 156, 71), alpha = 1,
-			tooltip = "The colour of the leafy grass.",
-		},
-		{
-			id = "gp_terrain_rock", feature = "world.terrain", group = "view", kind = "colorpicker",
-			name = "rock colour", default = Color3.fromRGB(136, 129, 127), alpha = 1,
-			tooltip = "The colour of the rock.",
-		},
-		{
-			id = "gp_terrain_sand", feature = "world.terrain", group = "view", kind = "colorpicker",
-			name = "sand colour", default = Color3.fromRGB(219, 207, 163), alpha = 1,
-			tooltip = "The colour of the sand.",
-		},
-		{
-			id = "gp_show_extractions", feature = "world.objects", group = "view", kind = "toggle",
+			id = "gp_show_extractions", feature = "world.objects", group = "esp_world", kind = "toggle",
 			name = "show extractions", default = false,
 			tooltip = "Marks the places where you can leave the map.",
 		},
 		{
-			id = "gp_show_cars", feature = "world.objects", group = "view", kind = "toggle",
+			id = "gp_show_cars", feature = "world.objects", group = "esp_world", kind = "toggle",
 			name = "show cars", default = false,
 			tooltip = "Marks the cars that are on the map.",
 		},
-
-		-- hud -----------------------------------------------------------
+		-- world: camera & viewmodel ---------------------------------
 		{
-			id = "gp_hitmarker", feature = "hud.hitmarker", group = "hud", kind = "toggle",
+			id = "gp_fov", feature = "view.fov", group = "view_camera", kind = "toggle",
+			name = "fov override", default = false,
+			tooltip = "Sets the field of view of the camera.",
+		},
+		{
+			id = "gp_fov_value", feature = "view.fov", group = "view_camera", kind = "slider",
+			name = "fov value", default = 90, min = 30, max = 140, interval = 1,
+			tooltip = "The field of view of the camera.",
+		},
+		{
+			id = "gp_zoom", feature = "view.zoom", group = "view_camera", kind = "toggle",
+			name = "zoom", default = false,
+			tooltip = "Zooms the camera in without changing the field of view.",
+		},
+		{
+			id = "gp_zoom_value", feature = "view.zoom", group = "view_camera", kind = "slider",
+			name = "zoom value", default = 1.4, min = 1, max = 4, interval = 0.1, suffix = "x",
+			tooltip = "How far the camera is zoomed in.",
+		},
+		{
+			id = "gp_third_person", feature = "move.third_person", group = "view_camera", kind = "toggle",
+			name = "third person", default = false,
+			tooltip = "Moves the camera behind the character.",
+		},
+		{
+			id = "gp_third_person_distance", feature = "move.third_person", group = "view_camera", kind = "slider",
+			name = "third person distance", default = 8, min = 2, max = 40, interval = 1,
+			tooltip = "How far behind the character the camera sits.",
+		},
+		{
+			id = "gp_aspect_ratio", feature = "view.aspect", group = "view_camera", kind = "toggle",
+			name = "aspect ratio", default = false,
+			tooltip = "Stretches the picture of the camera.",
+		},
+		{
+			id = "gp_ratio_vertical", feature = "view.aspect", group = "view_camera", kind = "slider",
+			name = "vertical ratio", default = 100, min = 1, max = 100, interval = 0.1, suffix = "%",
+			tooltip = "How tall the picture of the camera is.",
+		},
+		{
+			id = "gp_ratio_horizontal", feature = "view.aspect", group = "view_camera", kind = "slider",
+			name = "horizontal ratio", default = 100, min = 1, max = 100, interval = 0.1, suffix = "%",
+			tooltip = "How wide the picture of the camera is.",
+		},
+		{
+			id = "gp_viewmodel", feature = "view.viewmodel", group = "view_camera", kind = "toggle",
+			name = "viewmodel override", default = false,
+			tooltip = "Changes the material of the weapon in your hands.",
+		},
+		{
+			id = "gp_viewmodel_color", feature = "view.viewmodel", group = "view_camera", kind = "colorpicker",
+			name = "weapon colour", default = Color3.fromRGB(139, 92, 246), alpha = 1,
+			tooltip = "The colour of the weapon in your hands.",
+		},
+		{
+			id = "gp_viewmodel_highlight", feature = "view.viewmodel", group = "view_camera", kind = "toggle",
+			name = "highlight weapon", default = false,
+			tooltip = "Draws a glowing outline around the weapon in your hands.",
+		},
+		{
+			id = "gp_viewmodel_offset", feature = "view.viewmodel_offset", group = "view_camera", kind = "toggle",
+			name = "viewmodel offset", default = false,
+			tooltip = "Moves the weapon in your hands.",
+		},
+		{
+			id = "gp_viewmodel_x", feature = "view.viewmodel_offset", group = "view_camera", kind = "slider",
+			name = "offset x", default = 0, min = -5, max = 5, interval = 0.1,
+			tooltip = "Moves the weapon sideways.",
+		},
+		{
+			id = "gp_viewmodel_y", feature = "view.viewmodel_offset", group = "view_camera", kind = "slider",
+			name = "offset y", default = 0, min = -5, max = 5, interval = 0.1,
+			tooltip = "Moves the weapon up and down.",
+		},
+		{
+			id = "gp_viewmodel_z", feature = "view.viewmodel_offset", group = "view_camera", kind = "slider",
+			name = "offset z", default = 0, min = -5, max = 5, interval = 0.1,
+			tooltip = "Moves the weapon forwards and backwards.",
+		},
+		{
+			id = "gp_visualize_pitch", feature = "view.visualize_pitch", group = "view_camera", kind = "toggle",
+			name = "visualise pitch", default = false,
+			tooltip = "Shows the pitch of the character as it is reported to the server.",
+		},
+		-- world: crosshair & hit visuals ----------------------------
+		{
+			id = "gp_crosshair", feature = "view.crosshair", group = "view_fx", kind = "toggle",
+			name = "crosshair", default = false,
+			tooltip = "Draws a crosshair in the middle of the screen.",
+		},
+		{
+			id = "gp_crosshair_style", feature = "view.crosshair", group = "view_fx", kind = "dropdown",
+			name = "crosshair style", default = "Cross", items = CROSSHAIR_STYLES,
+			tooltip = "The shape of the crosshair.",
+		},
+		{
+			id = "gp_crosshair_size", feature = "view.crosshair", group = "view_fx", kind = "slider",
+			name = "crosshair size", default = 8, min = 2, max = 40, interval = 1,
+			tooltip = "How big the crosshair is.",
+		},
+		{
+			id = "gp_crosshair_thickness", feature = "view.crosshair", group = "view_fx", kind = "slider",
+			name = "crosshair thickness", default = 2, min = 1, max = 8, interval = 1,
+			tooltip = "How thick the crosshair is.",
+		},
+		{
+			id = "gp_crosshair_color", feature = "view.crosshair", group = "view_fx", kind = "colorpicker",
+			name = "crosshair colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour of the crosshair.",
+		},
+		{
+			id = "gp_hitmarker", feature = "hud.hitmarker", group = "view_fx", kind = "toggle",
 			name = "hitmarker", default = false,
 			tooltip = "Draws a small cross when a shot hits.",
 		},
 		{
-			id = "gp_hitmarker_color", feature = "hud.hitmarker", group = "hud", kind = "colorpicker",
+			id = "gp_hitmarker_color", feature = "hud.hitmarker", group = "view_fx", kind = "colorpicker",
 			name = "hitmarker colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
 			tooltip = "The colour of the hitmarker.",
 		},
 		{
-			id = "gp_hitmarker_size", feature = "hud.hitmarker", group = "hud", kind = "slider",
+			id = "gp_hitmarker_size", feature = "hud.hitmarker", group = "view_fx", kind = "slider",
 			name = "hitmarker size", default = 12, min = 4, max = 40, interval = 1,
 			tooltip = "How big the hitmarker is.",
 		},
 		{
-			id = "gp_hit_logs", feature = "hud.hit_logs", group = "hud", kind = "toggle",
+			id = "gp_hit_effect", feature = "view.hit_effect", group = "view_fx", kind = "toggle",
+			name = "hit and kill effect", default = false,
+			tooltip = "Bursts sparkles where a shot hit.",
+		},
+		{
+			id = "gp_hit_effect_amount", feature = "view.hit_effect", group = "view_fx", kind = "slider",
+			name = "sparkle amount", default = 100, min = 1, max = 300, interval = 1,
+			tooltip = "How many sparkles the burst has.",
+		},
+		{
+			id = "gp_hit_vfx", feature = "hud.hit_vfx", group = "view_fx", kind = "toggle",
+			name = "hit vfx", default = false,
+			tooltip = "Puts a burst of particles where your shot hit.",
+		},
+		{
+			id = "gp_hit_vfx_particles", feature = "hud.hit_vfx", group = "view_fx", kind = "dropdown",
+			name = "particles", default = { "Shards" }, items = HIT_VFX_PARTICLES, multi = true,
+			tooltip = "The particles of the hit burst.",
+		},
+		{
+			id = "gp_hit_vfx_color", feature = "hud.hit_vfx", group = "view_fx", kind = "colorpicker",
+			name = "vfx colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the hit burst.",
+		},
+		{
+			id = "gp_hit_vfx_rate", feature = "hud.hit_vfx", group = "view_fx", kind = "slider",
+			name = "vfx rate", default = 40, min = 10, max = 100, interval = 1,
+			tooltip = "How many particles the hit burst has.",
+		},
+		{
+			id = "gp_hit_vfx_lifetime", feature = "hud.hit_vfx", group = "view_fx", kind = "slider",
+			name = "vfx lifetime", default = 0.3, min = 0.1, max = 1, interval = 0.1, suffix = "s",
+			tooltip = "How long the particles of the hit burst live.",
+		},
+		{
+			id = "gp_bullet_impacts", feature = "hud.bullet_impacts", group = "view_fx", kind = "toggle",
+			name = "bullet impacts", default = false,
+			tooltip = "Shows where the bullets of the other players hit.",
+		},
+		{
+			id = "gp_bullet_material", feature = "hud.bullet_impacts", group = "view_fx", kind = "dropdown",
+			name = "impact material", default = "ForceField", items = BULLET_MATERIALS,
+			tooltip = "The material of the mark a bullet leaves.",
+		},
+		{
+			id = "gp_bullet_color", feature = "hud.bullet_impacts", group = "view_fx", kind = "colorpicker",
+			name = "impact colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the mark a bullet leaves.",
+		},
+		{
+			id = "gp_bullet_lifetime", feature = "hud.bullet_impacts", group = "view_fx", kind = "slider",
+			name = "impact lifetime", default = 1.5, min = 0.1, max = 10, interval = 0.1, suffix = "s",
+			tooltip = "How long the mark of a bullet stays.",
+		},
+		{
+			id = "gp_hit_logs", feature = "hud.hit_logs", group = "view_fx", kind = "toggle",
 			name = "hit logs", default = false,
 			tooltip = "Writes every hit in the corner of the screen.",
 		},
 		{
-			id = "gp_hitsound", feature = "hud.hitsound", group = "hud", kind = "toggle",
+			id = "gp_hitsound", feature = "hud.hitsound", group = "view_fx", kind = "toggle",
 			name = "hit sound", default = false,
 			tooltip = "Plays a tone when a shot hits.",
 		},
 		{
-			id = "gp_hitsound_volume", feature = "hud.hitsound", group = "hud", kind = "slider",
+			id = "gp_hitsound_volume", feature = "hud.hitsound", group = "view_fx", kind = "slider",
 			name = "hit sound volume", default = 0.4, min = 0, max = 1, interval = 0.05,
 			tooltip = "How loud the hit sound is.",
+		},
+		-- world: lighting, sky & atmosphere -------------------------
+		{
+			id = "gp_skybox", feature = "world.skybox", group = "world_lighting", kind = "dropdown",
+			name = "skybox", default = "None", items = SKYBOXES,
+			tooltip = "The sky that is drawn behind the map.",
+		},
+		{
+			id = "gp_world_time", feature = "world.time", group = "world_lighting", kind = "toggle",
+			name = "time of day", default = false,
+			tooltip = "Locks the time of the day.",
+		},
+		{
+			id = "gp_world_time_value", feature = "world.time", group = "world_lighting", kind = "slider",
+			name = "clock time", default = 14, min = 0, max = 24, interval = 1,
+			tooltip = "The hour of the day.",
+		},
+		{
+			id = "gp_world_brightness", feature = "world.brightness", group = "world_lighting", kind = "toggle",
+			name = "brightness", default = false,
+			tooltip = "Overrides the brightness of the lighting.",
+		},
+		{
+			id = "gp_world_brightness_value", feature = "world.brightness", group = "world_lighting", kind = "slider",
+			name = "brightness value", default = 2, min = 0, max = 5, interval = 0.1,
+			tooltip = "The brightness of the lighting.",
+		},
+		{
+			id = "gp_world_ambient", feature = "world.ambient", group = "world_lighting", kind = "toggle",
+			name = "ambient", default = false,
+			tooltip = "Overrides the ambient light of the lighting.",
+		},
+		{
+			id = "gp_world_ambient_color", feature = "world.ambient", group = "world_lighting", kind = "colorpicker",
+			name = "ambient colour", default = Color3.fromRGB(120, 120, 140), alpha = 1,
+			tooltip = "The colour of the ambient light.",
+		},
+		{
+			id = "gp_world_fog", feature = "world.fog", group = "world_lighting", kind = "toggle",
+			name = "fog", default = false,
+			tooltip = "Overrides the fog of the atmosphere.",
+		},
+		{
+			id = "gp_world_fog_density", feature = "world.fog", group = "world_lighting", kind = "slider",
+			name = "fog density", default = 0.3, min = 0, max = 1, interval = 0.01,
+			tooltip = "How thick the fog is.",
+		},
+		{
+			id = "gp_world_fog_color", feature = "world.fog", group = "world_lighting", kind = "colorpicker",
+			name = "fog colour", default = Color3.fromRGB(180, 180, 200), alpha = 1,
+			tooltip = "The colour of the fog.",
+		},
+		{
+			id = "gp_world_bloom", feature = "world.bloom", group = "world_lighting", kind = "toggle",
+			name = "bloom", default = false,
+			tooltip = "Overrides the bloom effect of the lighting.",
+		},
+		{
+			id = "gp_world_bloom_intensity", feature = "world.bloom", group = "world_lighting", kind = "slider",
+			name = "bloom intensity", default = 1, min = 0, max = 5, interval = 0.1,
+			tooltip = "How strong the bloom is.",
+		},
+		{
+			id = "gp_world_bloom_size", feature = "world.bloom", group = "world_lighting", kind = "slider",
+			name = "bloom size", default = 24, min = 0, max = 100, interval = 1,
+			tooltip = "How wide the bloom is.",
+		},
+		{
+			id = "gp_world_bloom_threshold", feature = "world.bloom", group = "world_lighting", kind = "slider",
+			name = "bloom threshold", default = 1, min = 0, max = 3, interval = 0.05,
+			tooltip = "How bright a pixel has to be before it blooms.",
+		},
+		{
+			id = "gp_override_glare", feature = "world.glare", group = "world_lighting", kind = "toggle",
+			name = "override glare", default = false,
+			tooltip = "Changes how strong the glare of the lighting is.",
+		},
+		{
+			id = "gp_glare", feature = "world.glare", group = "world_lighting", kind = "slider",
+			name = "glare", default = 0, min = 0, max = 1, interval = 0.01,
+			tooltip = "How strong the glare of the lighting is.",
+		},
+		{
+			id = "gp_override_haze", feature = "world.haze", group = "world_lighting", kind = "toggle",
+			name = "override haze", default = false,
+			tooltip = "Changes how strong the haze of the lighting is.",
+		},
+		{
+			id = "gp_haze", feature = "world.haze", group = "world_lighting", kind = "slider",
+			name = "haze", default = 0, min = 0, max = 1, interval = 0.01,
+			tooltip = "How strong the haze of the lighting is.",
+		},
+		{
+			id = "gp_world_shadows", feature = "world.shadows", group = "world_lighting", kind = "toggle",
+			name = "remove shadows", default = false,
+			tooltip = "Removes the shadows of the lighting.",
+		},
+		-- world: terrain & map visuals ------------------------------
+		{
+			id = "gp_world_grass", feature = "world.grass", group = "world_terrain", kind = "toggle",
+			name = "remove grass", default = false,
+			tooltip = "Hides the grass of the map.",
+		},
+		{
+			id = "gp_world_foliage", feature = "world.foliage", group = "world_terrain", kind = "toggle",
+			name = "remove foliage", default = false,
+			tooltip = "Hides the leaves and the trees of the map.",
+		},
+		{
+			id = "gp_no_clouds", feature = "world.clouds", group = "world_terrain", kind = "toggle",
+			name = "remove clouds", default = false,
+			tooltip = "Hides the clouds over the map.",
+		},
+		{
+			id = "gp_potato", feature = "world.potato", group = "world_terrain", kind = "toggle",
+			name = "extreme potato mode", default = false,
+			tooltip = "Turns the map into a flat, grey block.",
+		},
+		{
+			id = "gp_terrain_colours", feature = "world.terrain", group = "world_terrain", kind = "toggle",
+			name = "terrain colours", default = false,
+			tooltip = "Repaints the ground of the map.",
+		},
+		{
+			id = "gp_terrain_grass", feature = "world.terrain", group = "world_terrain", kind = "colorpicker",
+			name = "grass colour", default = Color3.fromRGB(106, 168, 79), alpha = 1,
+			tooltip = "The colour of the grass.",
+		},
+		{
+			id = "gp_terrain_ground", feature = "world.terrain", group = "world_terrain", kind = "colorpicker",
+			name = "ground colour", default = Color3.fromRGB(205, 197, 161), alpha = 1,
+			tooltip = "The colour of the ground.",
+		},
+		{
+			id = "gp_terrain_leafy", feature = "world.terrain", group = "world_terrain", kind = "colorpicker",
+			name = "leafy grass colour", default = Color3.fromRGB(111, 156, 71), alpha = 1,
+			tooltip = "The colour of the leafy grass.",
+		},
+		{
+			id = "gp_terrain_rock", feature = "world.terrain", group = "world_terrain", kind = "colorpicker",
+			name = "rock colour", default = Color3.fromRGB(136, 129, 127), alpha = 1,
+			tooltip = "The colour of the rock.",
+		},
+		{
+			id = "gp_terrain_sand", feature = "world.terrain", group = "world_terrain", kind = "colorpicker",
+			name = "sand colour", default = Color3.fromRGB(219, 207, 163), alpha = 1,
+			tooltip = "The colour of the sand.",
+		},
+		-- world: hud, audio & screen removals -----------------------
+		{
+			id = "gp_screen_removals", feature = "view.screen_removals", group = "hud", kind = "toggle",
+			name = "screen effect removal", default = false,
+			tooltip = "Hides the effects the game draws over the picture.",
+		},
+		{
+			id = "gp_remove_elements", feature = "view.screen_removals", group = "hud", kind = "dropdown",
+			name = "removals", default = { "Visor" }, items = UI_REMOVALS, multi = true,
+			tooltip = "The effects that are taken off the screen.",
+		},
+		{
+			id = "gp_override_whiz", feature = "view.whiz", group = "hud", kind = "toggle",
+			name = "override whiz volume", default = false,
+			tooltip = "Changes how loud the whiz of the game is.",
+		},
+		{
+			id = "gp_whiz_volume", feature = "view.whiz", group = "hud", kind = "slider",
+			name = "whiz volume", default = 0.5, min = 0, max = 2, interval = 0.01,
+			tooltip = "How loud the whiz of the game is.",
 		},
 		{
 			id = "gp_notifiers", feature = "hud.notifiers", group = "hud", kind = "toggle",
 			name = "notifiers", default = false,
 			tooltip = "Tells you when somebody joins, leaves or reports you.",
-		},
-		{
-			id = "gp_bullet_impacts", feature = "hud.bullet_impacts", group = "hud", kind = "toggle",
-			name = "bullet impacts", default = false,
-			tooltip = "Shows where the bullets of the other players hit.",
-		},
-		{
-			id = "gp_bullet_material", feature = "hud.bullet_impacts", group = "hud", kind = "dropdown",
-			name = "impact material", default = "ForceField", items = BULLET_MATERIALS,
-			tooltip = "The material of the mark a bullet leaves.",
-		},
-		{
-			id = "gp_bullet_color", feature = "hud.bullet_impacts", group = "hud", kind = "colorpicker",
-			name = "impact colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
-			tooltip = "The colour of the mark a bullet leaves.",
-		},
-		{
-			id = "gp_bullet_lifetime", feature = "hud.bullet_impacts", group = "hud", kind = "slider",
-			name = "impact lifetime", default = 1.5, min = 0.1, max = 10, interval = 0.1, suffix = "s",
-			tooltip = "How long the mark of a bullet stays.",
-		},
-		{
-			id = "gp_hit_vfx", feature = "hud.hit_vfx", group = "hud", kind = "toggle",
-			name = "hit vfx", default = false,
-			tooltip = "Puts a burst of particles where your shot hit.",
-		},
-		{
-			id = "gp_hit_vfx_particles", feature = "hud.hit_vfx", group = "hud", kind = "dropdown",
-			name = "particles", default = { "Shards" }, items = HIT_VFX_PARTICLES, multi = true,
-			tooltip = "The particles of the hit burst.",
-		},
-		{
-			id = "gp_hit_vfx_color", feature = "hud.hit_vfx", group = "hud", kind = "colorpicker",
-			name = "vfx colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
-			tooltip = "The colour of the hit burst.",
-		},
-		{
-			id = "gp_hit_vfx_rate", feature = "hud.hit_vfx", group = "hud", kind = "slider",
-			name = "vfx rate", default = 40, min = 10, max = 100, interval = 1,
-			tooltip = "How many particles the hit burst has.",
-		},
-		{
-			id = "gp_hit_vfx_lifetime", feature = "hud.hit_vfx", group = "hud", kind = "slider",
-			name = "vfx lifetime", default = 0.3, min = 0.1, max = 1, interval = 0.1, suffix = "s",
-			tooltip = "How long the particles of the hit burst live.",
 		},
 		{
 			id = "gp_session_data", feature = "hud.session_data", group = "hud", kind = "toggle",
@@ -1372,93 +1257,295 @@ return function(ctx)
 			name = "hide elements", default = { "Main Gui", "Server Info" }, items = HIDE_ELEMENTS, multi = true,
 			tooltip = "The parts of the interface that are hidden.",
 		},
-
-		-- utility -------------------------------------------------------
+		-- misc: movement --------------------------------------------
 		{
-			id = "gp_freecam", feature = "util.freecam", group = "util", kind = "toggle",
+			id = "gp_fly", feature = "move.fly", group = "move", kind = "toggle",
+			name = "fly hack", default = false,
+			tooltip = "Lets you fly while holding the jump button.",
+		},
+		{
+			id = "gp_fly_horizontal", feature = "move.fly", group = "move", kind = "slider",
+			name = "fly speed", default = 60, min = 5, max = 300, interval = 5,
+			tooltip = "How fast you fly sideways.",
+		},
+		{
+			id = "gp_fly_vertical", feature = "move.fly", group = "move", kind = "slider",
+			name = "fly vertical speed", default = 40, min = 5, max = 300, interval = 5,
+			tooltip = "How fast you fly up and down.",
+		},
+		{
+			id = "gp_fly_multiplier", feature = "move.fly", group = "move", kind = "slider",
+			name = "fly multiplier", default = 1, min = 0.1, max = 5, interval = 0.1, suffix = "x",
+			tooltip = "Scales both fly speeds.",
+		},
+		{
+			id = "gp_speed", feature = "move.speed", group = "move", kind = "toggle",
+			name = "speed hack", default = false,
+			tooltip = "Multiplies the speed of the character.",
+		},
+		{
+			id = "gp_speed_value", feature = "move.speed", group = "move", kind = "slider",
+			name = "speed", default = 32, min = 16, max = 200, interval = 1,
+			tooltip = "The speed of the character.",
+		},
+		{
+			id = "gp_jump_hack", feature = "move.jumphack", group = "move", kind = "toggle",
+			name = "jump hack", default = false,
+			tooltip = "Raises the jump height of the character.",
+		},
+		{
+			id = "gp_jump_height", feature = "move.jumphack", group = "move", kind = "slider",
+			name = "jump height", default = 3, min = 0.1, max = 20, interval = 0.1,
+			tooltip = "How high the character jumps.",
+		},
+		{
+			id = "gp_bunnyhop", feature = "move.bunnyhop", group = "move", kind = "toggle",
+			name = "bunny hop", default = false,
+			tooltip = "Jumps whenever you land.",
+		},
+		{
+			id = "gp_long_jump", feature = "move.long_jump", group = "move", kind = "toggle",
+			name = "long jump", default = false,
+			tooltip = "Adds a force in the direction you look at.",
+		},
+		{
+			id = "gp_long_jump_forward", feature = "move.long_jump", group = "move", kind = "slider",
+			name = "forward force", default = 60, min = 0, max = 300, interval = 5,
+			tooltip = "How hard the long jump pushes you forward.",
+		},
+		{
+			id = "gp_long_jump_upward", feature = "move.long_jump", group = "move", kind = "slider",
+			name = "upward force", default = 45, min = 0, max = 300, interval = 5,
+			tooltip = "How hard the long jump pushes you up.",
+		},
+		{
+			id = "gp_long_jump_cooldown", feature = "move.long_jump", group = "move", kind = "slider",
+			name = "cooldown", default = 1000, min = 100, max = 5000, interval = 50, suffix = "ms",
+			tooltip = "How long you have to wait between two long jumps.",
+		},
+		{
+			id = "gp_gravity", feature = "move.gravity", group = "move", kind = "toggle",
+			name = "gravity", default = false,
+			tooltip = "Changes the gravity of the workspace.",
+		},
+		{
+			id = "gp_gravity_value", feature = "move.gravity", group = "move", kind = "slider",
+			name = "gravity value", default = 196.2, min = 0, max = 500, interval = 1,
+			tooltip = "The gravity the workspace is set to.",
+		},
+		{
+			id = "gp_jesus", feature = "move.jesus", group = "move", kind = "toggle",
+			name = "walk on water", default = false,
+			tooltip = "Keeps the character on top of the water.",
+		},
+		{
+			id = "gp_no_water_physics", feature = "move.no_water_physics", group = "move", kind = "toggle",
+			name = "no water physics", default = false,
+			tooltip = "Stops the character from swimming in the water.",
+		},
+		{
+			id = "gp_freecam", feature = "util.freecam", group = "move", kind = "toggle",
 			name = "freecam", default = false,
 			tooltip = "Detaches the camera from the character.",
 		},
 		{
-			id = "gp_freecam_speed", feature = "util.freecam", group = "util", kind = "slider",
+			id = "gp_freecam_speed", feature = "util.freecam", group = "move", kind = "slider",
 			name = "freecam speed", default = 1, min = 0.1, max = 10, interval = 0.1, suffix = "x",
 			tooltip = "How fast the free camera moves.",
 		},
+		-- misc: character, spoofers & anims -------------------------
 		{
-			id = "gp_tp_kill", feature = "util.tp_kill", group = "util", kind = "toggle",
-			name = "tp kill", default = false,
-			tooltip = "Teleports you to the closest enemy and fires.",
+			id = "gp_no_fall", feature = "move.no_fall", group = "spoof", kind = "toggle",
+			name = "no fall damage", default = false,
+			tooltip = "Removes the damage of a fall.",
 		},
 		{
-			id = "gp_tp_kill_charge", feature = "util.tp_kill", group = "util", kind = "slider",
-			name = "tp kill charge", default = 0.25, min = 0, max = 2, interval = 0.05, suffix = "s",
-			tooltip = "How long the teleport is charged before it fires.",
+			id = "gp_no_drown", feature = "move.no_drown", group = "spoof", kind = "toggle",
+			name = "no drowning", default = false,
+			tooltip = "Stops the game from drowning the character.",
 		},
 		{
-			id = "gp_tp_kill_auto_look", feature = "util.tp_kill", group = "util", kind = "toggle",
-			name = "tp kill auto look", default = true,
-			tooltip = "Turns the character towards the target while it teleports.",
+			id = "gp_floor_clip", feature = "desync.floor_clip", group = "spoof", kind = "toggle",
+			name = "floor clip", default = false,
+			tooltip = "Lets the character walk through the floor.",
 		},
 		{
-			id = "gp_position_spoofer", feature = "util.position_spoofer", group = "util", kind = "toggle",
+			id = "gp_position_spoofer", feature = "util.position_spoofer", group = "spoof", kind = "toggle",
 			name = "position spoofer", default = false,
 			tooltip = "Reports a position that is different from the real one.",
 		},
 		{
-			id = "gp_position_x", feature = "util.position_spoofer", group = "util", kind = "slider",
+			id = "gp_position_x", feature = "util.position_spoofer", group = "spoof", kind = "slider",
 			name = "offset x", default = 0, min = -50, max = 50, interval = 1,
 			tooltip = "The offset of the reported position on the x axis.",
 		},
 		{
-			id = "gp_position_y", feature = "util.position_spoofer", group = "util", kind = "slider",
+			id = "gp_position_y", feature = "util.position_spoofer", group = "spoof", kind = "slider",
 			name = "offset y", default = 0, min = -50, max = 50, interval = 1,
 			tooltip = "The offset of the reported position on the y axis.",
 		},
 		{
-			id = "gp_position_z", feature = "util.position_spoofer", group = "util", kind = "slider",
+			id = "gp_position_z", feature = "util.position_spoofer", group = "spoof", kind = "slider",
 			name = "offset z", default = 0, min = -50, max = 50, interval = 1,
 			tooltip = "The offset of the reported position on the z axis.",
 		},
 		{
-			id = "gp_rotation_spoofer", feature = "util.rotation_spoofer", group = "util", kind = "toggle",
+			id = "gp_rotation_spoofer", feature = "util.rotation_spoofer", group = "spoof", kind = "toggle",
 			name = "rotation spoofer", default = false,
 			tooltip = "Reports a rotation that is different from the real one.",
 		},
 		{
-			id = "gp_rotation_roll", feature = "util.rotation_spoofer", group = "util", kind = "slider",
+			id = "gp_rotation_roll", feature = "util.rotation_spoofer", group = "spoof", kind = "slider",
 			name = "roll", default = 0, min = -180, max = 180, interval = 5,
 			tooltip = "The roll that is reported instead of the real one.",
 		},
 		{
-			id = "gp_rotation_pitch", feature = "util.rotation_spoofer", group = "util", kind = "slider",
+			id = "gp_rotation_pitch", feature = "util.rotation_spoofer", group = "spoof", kind = "slider",
 			name = "pitch", default = 0, min = -89, max = 89, interval = 1,
 			tooltip = "The pitch that is reported instead of the real one.",
 		},
 		{
-			id = "gp_rotation_yaw", feature = "util.rotation_spoofer", group = "util", kind = "slider",
+			id = "gp_rotation_yaw", feature = "util.rotation_spoofer", group = "spoof", kind = "slider",
 			name = "yaw", default = 0, min = -180, max = 180, interval = 5,
 			tooltip = "The yaw that is reported instead of the real one.",
 		},
 		{
-			id = "gp_rotation_spin", feature = "util.rotation_spoofer", group = "util", kind = "toggle",
+			id = "gp_rotation_spin", feature = "util.rotation_spoofer", group = "spoof", kind = "toggle",
 			name = "spin rotation", default = false,
 			tooltip = "Turns the reported rotation around, like the anti aim does.",
 		},
 		{
-			id = "gp_rotation_spin_speed", feature = "util.rotation_spoofer", group = "util", kind = "slider",
+			id = "gp_rotation_spin_speed", feature = "util.rotation_spoofer", group = "spoof", kind = "slider",
 			name = "spin speed", default = 180, min = 10, max = 720, interval = 10,
 			tooltip = "How fast the reported rotation turns.",
 		},
 		{
-			id = "gp_force_render", feature = "util.force_render", group = "util", kind = "toggle",
-			name = "force render", default = false,
-			tooltip = "Draws the players that the game stopped rendering.",
+			id = "gp_custom_pitch", feature = "util.pitch", group = "spoof", kind = "toggle",
+			name = "custom pitch", default = false,
+			tooltip = "Reports the character with a pitch of your own.",
 		},
 		{
-			id = "gp_sort_inventory", feature = "item.sort", group = "util", kind = "toggle",
+			id = "gp_pitch_value", feature = "util.pitch", group = "spoof", kind = "slider",
+			name = "pitch value", default = 0, min = -0.7, max = 0.7, interval = 0.1,
+			tooltip = "The pitch that is reported to the server.",
+		},
+		{
+			id = "gp_play_animation", feature = "util.animation", group = "spoof", kind = "toggle",
+			name = "play animation", default = false,
+			tooltip = "Plays an animation of the game on your character.",
+		},
+		{
+			id = "gp_animation_id", feature = "util.animation", group = "spoof", kind = "textbox",
+			name = "animation id", default = "", placeholder = "enter animation id",
+			tooltip = "The number of the animation asset, without the rbxassetid prefix.",
+		},
+		{
+			id = "gp_animation_time", feature = "util.animation", group = "spoof", kind = "slider",
+			name = "time position", default = 0, min = 0, max = 15, interval = 0.1,
+			tooltip = "Where in the animation the playback starts.",
+		},
+		{
+			id = "gp_animation_speed", feature = "util.animation", group = "spoof", kind = "slider",
+			name = "animation speed", default = 0, min = 0, max = 10, interval = 0.1,
+			tooltip = "How fast the animation plays.",
+		},
+		{
+			id = "gp_reset_character", feature = "util.reset_character", group = "spoof", kind = "button",
+			name = "reset character",
+			tooltip = "Resets your character at once. It counts as a death.",
+		},
+		-- misc: exploits & world actions ----------------------------
+		{
+			id = "gp_tp_kill", feature = "util.tp_kill", group = "exploits", kind = "toggle",
+			name = "tp kill", default = false,
+			tooltip = "Teleports you to the closest enemy and fires.",
+		},
+		{
+			id = "gp_tp_kill_charge", feature = "util.tp_kill", group = "exploits", kind = "slider",
+			name = "tp kill charge", default = 0.25, min = 0, max = 2, interval = 0.05, suffix = "s",
+			tooltip = "How long the teleport is charged before it fires.",
+		},
+		{
+			id = "gp_tp_kill_auto_look", feature = "util.tp_kill", group = "exploits", kind = "toggle",
+			name = "tp kill auto look", default = true,
+			tooltip = "Turns the character towards the target while it teleports.",
+		},
+		{
+			id = "gp_pickup_aura", feature = "move.pickup_aura", group = "exploits", kind = "toggle",
+			name = "pickup aura", default = false,
+			tooltip = "Pulls the items around you towards you.",
+		},
+		{
+			id = "gp_pickup_aura_range", feature = "move.pickup_aura", group = "exploits", kind = "slider",
+			name = "aura range", default = 12, min = 2, max = 60, interval = 1,
+			tooltip = "How far the aura reaches.",
+		},
+		{
+			id = "gp_multi_use", feature = "move.multi_use", group = "exploits", kind = "toggle",
+			name = "multi use", default = false,
+			tooltip = "Uses the item in your hand more than once.",
+		},
+		{
+			id = "gp_multi_use_times", feature = "move.multi_use", group = "exploits", kind = "slider",
+			name = "use times", default = 2, min = 1, max = 10, interval = 1,
+			tooltip = "How many times the item is used.",
+		},
+		{
+			id = "gp_remove_mines", feature = "move.mines", group = "exploits", kind = "toggle",
+			name = "remove mines", default = false,
+			tooltip = "Removes the landmines that are lying on the map.",
+		},
+		{
+			id = "gp_detonation_mode", feature = "util.landmines", group = "exploits", kind = "dropdown",
+			name = "detonation mode", default = "All", items = DETONATION_MODES,
+			tooltip = "Whether every landmine is detonated or only the closest one.",
+		},
+		{
+			id = "gp_explode_mines", feature = "util.landmines", group = "exploits", kind = "button",
+			name = "explode landmines",
+			tooltip = "Detonates every landmine that is lying on the map.",
+		},
+		{
+			id = "gp_uaz_spawn_type", feature = "util.spawn_uaz", group = "exploits", kind = "dropdown",
+			name = "uaz spawn type", default = "Nearest", items = UAZ_SPAWN_TYPES,
+			tooltip = "Which of the cars of the map is moved to you.",
+		},
+		{
+			id = "gp_spawn_uaz", feature = "util.spawn_uaz", group = "exploits", kind = "button",
+			name = "spawn uaz",
+			tooltip = "Moves the closest car of the map to your position.",
+		},
+		{
+			id = "gp_traders", feature = "item.traders", group = "exploits", kind = "dropdown",
+			name = "traders", default = { "Blaze", "Mihkel", "Nurse", "Seryozha" }, items = TRADERS, multi = true,
+			tooltip = "The traders the buttons work with.",
+		},
+		{
+			id = "gp_teleport_traders", feature = "item.traders", group = "exploits", kind = "button",
+			name = "teleport traders",
+			tooltip = "Brings the chosen traders to you.",
+		},
+		{
+			id = "gp_unlock_traders", feature = "item.traders", group = "exploits", kind = "button",
+			name = "unlock traders",
+			tooltip = "Unlocks the traders that are behind a quest.",
+		},
+		{
+			id = "gp_unlock_skins", feature = "item.skins", group = "exploits", kind = "toggle",
+			name = "unlock all skins", default = false,
+			tooltip = "Unlocks every skin of the game on the client.",
+		},
+		{
+			id = "gp_sort_inventory", feature = "item.sort", group = "exploits", kind = "toggle",
 			name = "sort inventory", default = false,
 			tooltip = "Sorts the items in your inventory.",
 		},
+		{
+			id = "gp_force_render", feature = "util.force_render", group = "exploits", kind = "toggle",
+			name = "force render", default = false,
+			tooltip = "Draws the players that the game stopped rendering.",
+		},
+		-- misc: detectors & chat ------------------------------------
 		{
 			id = "gp_mod_detector", feature = "util.detector", group = "util", kind = "toggle",
 			name = "mod detector", default = false,
@@ -1468,36 +1555,6 @@ return function(ctx)
 			id = "gp_cheat_detector", feature = "util.detector", group = "util", kind = "toggle",
 			name = "cheater detector", default = false,
 			tooltip = "Looks for the players with a kill and death ratio that is too good.",
-		},
-		{
-			id = "gp_play_animation", feature = "util.animation", group = "util", kind = "toggle",
-			name = "play animation", default = false,
-			tooltip = "Plays an animation of the game on your character.",
-		},
-		{
-			id = "gp_animation_id", feature = "util.animation", group = "util", kind = "textbox",
-			name = "animation id", default = "", placeholder = "enter animation id",
-			tooltip = "The number of the animation asset, without the rbxassetid prefix.",
-		},
-		{
-			id = "gp_animation_time", feature = "util.animation", group = "util", kind = "slider",
-			name = "time position", default = 0, min = 0, max = 15, interval = 0.1,
-			tooltip = "Where in the animation the playback starts.",
-		},
-		{
-			id = "gp_animation_speed", feature = "util.animation", group = "util", kind = "slider",
-			name = "animation speed", default = 0, min = 0, max = 10, interval = 0.1,
-			tooltip = "How fast the animation plays.",
-		},
-		{
-			id = "gp_custom_pitch", feature = "util.pitch", group = "util", kind = "toggle",
-			name = "custom pitch", default = false,
-			tooltip = "Reports the character with a pitch of your own.",
-		},
-		{
-			id = "gp_pitch_value", feature = "util.pitch", group = "util", kind = "slider",
-			name = "pitch value", default = 0, min = -0.7, max = 0.7, interval = 0.1,
-			tooltip = "The pitch that is reported to the server.",
 		},
 		{
 			id = "gp_trash_talk", feature = "util.trash_talk", group = "util", kind = "toggle",
@@ -1513,51 +1570,6 @@ return function(ctx)
 			id = "gp_trash_talk_bind", feature = "util.trash_talk", group = "util", kind = "keybind",
 			name = "trash talk bind", default = Enum.KeyCode.T, mode = "hold",
 			tooltip = "A line is said while this key is held.",
-		},
-		{
-			id = "gp_reset_character", feature = "util.reset_character", group = "util", kind = "button",
-			name = "reset character",
-			tooltip = "Resets your character at once. It counts as a death.",
-		},
-		{
-			id = "gp_detonation_mode", feature = "util.landmines", group = "util", kind = "dropdown",
-			name = "detonation mode", default = "All", items = DETONATION_MODES,
-			tooltip = "Whether every landmine is detonated or only the closest one.",
-		},
-		{
-			id = "gp_explode_mines", feature = "util.landmines", group = "util", kind = "button",
-			name = "explode landmines",
-			tooltip = "Detonates every landmine that is lying on the map.",
-		},
-		{
-			id = "gp_uaz_spawn_type", feature = "util.spawn_uaz", group = "util", kind = "dropdown",
-			name = "uaz spawn type", default = "Nearest", items = UAZ_SPAWN_TYPES,
-			tooltip = "Which of the cars of the map is moved to you.",
-		},
-		{
-			id = "gp_spawn_uaz", feature = "util.spawn_uaz", group = "util", kind = "button",
-			name = "spawn uaz",
-			tooltip = "Moves the closest car of the map to your position.",
-		},
-		{
-			id = "gp_unlock_skins", feature = "item.skins", group = "util", kind = "toggle",
-			name = "unlock all skins", default = false,
-			tooltip = "Unlocks every skin of the game on the client.",
-		},
-		{
-			id = "gp_traders", feature = "item.traders", group = "util", kind = "dropdown",
-			name = "traders", default = { "Blaze", "Mihkel", "Nurse", "Seryozha" }, items = TRADERS, multi = true,
-			tooltip = "The traders the buttons work with.",
-		},
-		{
-			id = "gp_teleport_traders", feature = "item.traders", group = "util", kind = "button",
-			name = "teleport traders",
-			tooltip = "Brings the chosen traders to you.",
-		},
-		{
-			id = "gp_unlock_traders", feature = "item.traders", group = "util", kind = "button",
-			name = "unlock traders",
-			tooltip = "Unlocks the traders that are behind a quest.",
 		},
 	}
 
@@ -2505,25 +2517,40 @@ return function(ctx)
 		end
 	end
 
-	function OVX.mountGameplay(tab)
+	function OVX.mountGameplay(tabs)
 		if mounted then
 			return false
 		end
 		mounted = true
 
-		local sections = {}
-		for _, entry in ipairs(WORLD_SECTIONS) do
-			sections[entry.id] = tab:section({ name = entry.name, side = entry.side })
+		local function resolveTab(key)
+			if type(tabs) == "table" and type(tabs.section) ~= "function" then
+				return tabs[key] or tabs.combat or tabs.esp or tabs.world or tabs.misc
+			end
+			return tabs
 		end
 
-		-- the groups the quick tabs switch between
+		local sections = {}
+		local tabOf = {}
+		for _, entry in ipairs(WORLD_SECTIONS) do
+			local targetTab = resolveTab(entry.tab)
+			if targetTab then
+				sections[entry.id] = targetTab:section({ name = entry.name, side = entry.side })
+				tabOf[entry.id] = targetTab
+			end
+		end
+
+		-- the groups across the four gameplay tabs
 		local groupList = {}
 		local groupById = {}
 		for _, entry in ipairs(WORLD_SECTIONS) do
 			local group = {
 				id = entry.id,
+				tabKey = entry.tab,
+				tab = tabOf[entry.id],
 				name = entry.name,
 				short = entry.short or entry.id,
+				side = entry.side,
 				section = sections[entry.id],
 				flags = {},
 			}
@@ -2615,11 +2642,11 @@ return function(ctx)
 			end
 		end
 
-		-- the quick tabs turn the eight groups into compact pages
+		-- decorate the gameplay section headers and wire density + focus
 		if type(OVX.mountGameplayMenu) == "function" then
-			local ok, err = pcall(OVX.mountGameplayMenu, tab, groupList)
+			local ok, err = pcall(OVX.mountGameplayMenu, tabs, groupList)
 			if not ok then
-				warn("[OVX] the gameplay quick tabs failed: " .. tostring(err))
+				warn("[OVX] the gameplay menu helper failed: " .. tostring(err))
 			end
 		end
 

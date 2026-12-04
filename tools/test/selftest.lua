@@ -688,11 +688,16 @@ if keybindEntry then
 end
 
 ------------------------------------------------------------- gameplay
--- The gameplay tab is mounted from the module, so the test drives it the
--- same way the user would.
-local gameplayTab = window:tab({ name = "gameplay" })
-attempt("mount the gameplay tab", function()
-	OVX.mountGameplay(gameplayTab)
+-- The gameplay layer mounts across the dedicated tabs (Combat, ESP,
+-- World Visuals, Misc/Exploits) with balanced left and right columns.
+local gpEspTab = window:tab({ name = "ESP" })
+attempt("mount the gameplay tabs", function()
+	OVX.mountGameplay({
+		combat = combat,
+		esp = gpEspTab,
+		world = visuals,
+		misc = misc,
+	})
 end)
 
 check(OVX.gameplay ~= nil, "the gameplay layer did not start")
@@ -897,11 +902,11 @@ check(
 	"the gameplay rows are not part of the profile"
 )
 
-------------------------------------------------------------- quick tabs
--- The gameplay tab is organised with compact quick tabs: one button per
--- group and an "all" button that shows every group again.
+----------------------------------------------------- multi-tab layout
+-- Every gameplay section stays visible on both left and right columns of
+-- its owning tab; focusing a row switches to the tab that owns it.
 local menu = OVX.gameplayMenu
-check(menu ~= nil, "the quick tabs were not built")
+check(menu ~= nil, "the gameplay menu helper was not built")
 
 if menu then
 	local function groupVisible(id)
@@ -921,78 +926,46 @@ if menu then
 		return count
 	end
 
-	check(#menu.order == 8, "the quick tabs hold " .. #menu.order .. " groups, expected 8")
-	check(menu.active() == "aim", "the first group is not open, found " .. tostring(menu.active()))
-	check(visibleGroups() == 1, "one group has to be open, " .. visibleGroups() .. " are")
+	check(#menu.order == 17, "the gameplay layout holds " .. #menu.order .. " sections, expected 17")
+	check(menu.active() == "aim", "the initial section is not aim, found " .. tostring(menu.active()))
+	check(visibleGroups() == #menu.order,
+		"every section across both columns must stay visible, " .. visibleGroups() .. " of " .. #menu.order .. " are")
 
-	attempt("open the esp group", function()
+	attempt("select the esp group", function()
 		menu.select("esp")
 	end)
-	check(menu.active() == "esp", "the esp group did not open")
-	check(groupVisible("esp"), "the esp group is not visible")
-	check(not groupVisible("aim"), "the aim group is still visible")
-	check(visibleGroups() == 1, "only one group may be visible at a time")
-	check(OVX.settings.gameplay_group == "esp", "the group was not remembered")
+	check(menu.active() == "esp", "the esp group did not become active")
+	check(OVX.currentTab == gpEspTab, "selecting esp did not open the ESP tab")
+	check(visibleGroups() == #menu.order, "sections were hidden after selecting a group")
 
-	attempt("open every group again", function()
-		menu.select("all")
-	end)
-	check(menu.active() == "all", "the all button did not open")
-	check(visibleGroups() == 8, "every group has to be visible, " .. visibleGroups() .. " are")
-
-	-- the number keys switch between the groups
-	attempt("open the gameplay tab", function()
-		OVX.openTab(gameplayTab)
-	end)
-	attempt("press 3", function()
-		pressKey(Enum.KeyCode.Three, false, false)
-	end)
-	check(
-		menu.active() == "desync",
-		"the third quick tab did not open, found " .. tostring(menu.active())
-	)
-
-	attempt("press 0", function()
-		pressKey(Enum.KeyCode.Zero, false, false)
-	end)
-	check(menu.active() == "all", "the zero key did not open every group")
-
-	-- a search result opens the group it belongs to
-	attempt("focus a gameplay row", function()
+	-- focusing a search result switches straight to the owning tab
+	attempt("focus a chams row", function()
+		OVX.openTab(combat)
 		OVX.focus(gameplayEntries["gp_chams"])
 	end)
-	check(menu.active() == "esp", "focusing a row did not open its group")
+	check(menu.active() == "esp_chams", "focusing chams did not activate esp_chams")
+	check(OVX.currentTab == gpEspTab, "focusing chams did not open the ESP tab")
 
-	-- the combinations with ctrl belong to the menu, not to the quick tabs
-	menu.select("all")
-	attempt("press ctrl+2", function()
-		pressKey(Enum.KeyCode.Two, true, false)
+	-- Ctrl+1..5 switch top-level tabs while plain number keys stay free for hotbar slots
+	attempt("press ctrl+1 to open first tab", function()
+		pressKey(Enum.KeyCode.One, true, false)
 	end)
-	check(menu.active() == "all", "ctrl+2 changed the quick tab")
+	check(OVX.currentTab == OVX.tabs[1], "ctrl+1 did not switch to the first tab")
 
-	-- the strip carries one button per group and the all button
-	local buttons = 0
-	for _, child in ipairs(menu.strip:GetChildren()) do
-		if child:IsA("TextButton") then
-			buttons = buttons + 1
-		end
-	end
-	check(buttons == 9, "the strip carries " .. buttons .. " buttons, expected 9")
+	attempt("press plain 2 (leaves hotbar key untouched)", function()
+		pressKey(Enum.KeyCode.Two, false, false)
+	end)
+	check(OVX.currentTab == OVX.tabs[1], "plain 2 unexpectedly switched tabs")
 
-	-- every group header carries its mark and its shortcut
+	-- every section header carries its accent mark
 	local missingMark = 0
-	local missingBadge = 0
 	for _, id in ipairs(menu.order) do
 		local group = menu.groups[id]
 		if not group.mark or not group.mark.Parent then
 			missingMark = missingMark + 1
 		end
-		if not group.badge or not group.badge.Parent then
-			missingBadge = missingBadge + 1
-		end
 	end
 	check(missingMark == 0, missingMark .. " group headers are missing their mark")
-	check(missingBadge == 0, missingBadge .. " group headers are missing their shortcut")
 end
 
 --------------------------------------------------------------- profiles

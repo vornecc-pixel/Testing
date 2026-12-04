@@ -58,7 +58,7 @@ return function(ctx)
 		notification_sound = true,
 		custom_cursor = true,
 		autosave = false,
-		last_tab = "combat",
+		last_tab = "Combat",
 		side_button_4 = "previous tab",
 		side_button_5 = "next tab",
 		player_list = false,

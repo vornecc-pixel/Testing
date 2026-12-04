@@ -107,7 +107,7 @@ end
 --------------------------------------------------------------------- window
 local window = library:window({
 	name = NAME,
-	size = UDim2.fromOffset(500, 600),
+	size = UDim2.fromOffset(560, 620),
 	logo = LOGO_IMAGE,
 	watermark = NAME,
 })
@@ -199,17 +199,43 @@ if not OVX or not OVX.settings then
 end
 
 ------------------------------------------------------------------- the menu
-local combat = window:tab({ name = "combat" })
-local gameplay = window:tab({ name = "gameplay" })
-local visuals = window:tab({ name = "visuals" })
-local misc = window:tab({ name = "misc" })
-local config = window:tab({ name = "config" })
+local combat = window:tab({ name = "Combat" })
+local esp = window:tab({ name = "ESP" })
+local worldVisuals = window:tab({ name = "World Visuals" })
+local miscExploits = window:tab({ name = "Misc/Exploits" })
+local settings = window:tab({ name = "Settings" })
 
 combat.open_tab()
 
------------------------------------------------------------------- config tab
+---------------------------------------------------- gameplay across 4 tabs
+-- The 283 gameplay rows are mounted directly onto Combat, ESP, World Visuals
+-- and Misc/Exploits across both left and right columns.
 do
-	local theming = config:section({ name = "theming", side = "left" })
+	OVX.mountGameplay({
+		combat = combat,
+		esp = esp,
+		world = worldVisuals,
+		misc = miscExploits,
+	})
+end
+
+------------------------------------------------- misc/exploits extras
+do
+	local inspector = miscExploits:section({ name = "inspector", side = "right" })
+	inspector:button({
+		name = "character preview",
+		tooltip = "Opens the 3D character inspector in its own window.",
+		callback = function()
+			if OVX.preview then
+				OVX.preview.open()
+			end
+		end,
+	})
+end
+
+--------------------------------------------------------------- settings tab
+do
+	local theming = settings:section({ name = "theming", side = "left" })
 	theming:colorpicker({
 		flag = "theme_accent",
 		color = Color3.fromRGB(139, 92, 246),
@@ -251,7 +277,7 @@ do
 		end,
 	})
 
-	local interface = config:section({ name = "interface", side = "left" })
+	local interface = settings:section({ name = "interface", side = "left" })
 	interface:toggle({
 		name = "sidebar navigation",
 		flag = "ovx_sidebar",
@@ -316,6 +342,16 @@ do
 			OVX.save()
 		end,
 	})
+	interface:toggle({
+		name = "show tooltips",
+		flag = "ovx_tooltips",
+		default = true,
+		tooltip = "Hover any setting to read what it does.",
+		callback = function(value)
+			OVX.settings.tooltip_values = value
+			OVX.save()
+		end,
+	})
 	interface:slider({
 		name = "tooltip delay",
 		flag = "ovx_tooltip_delay",
@@ -327,6 +363,16 @@ do
 		tooltip = "How long the pointer must rest on a setting before its tooltip appears.",
 		callback = function(value)
 			OVX.settings.tooltip_delay = value / 100
+			OVX.save()
+		end,
+	})
+	interface:toggle({
+		name = "show notifications",
+		flag = "ovx_notifications",
+		default = true,
+		tooltip = "Turns the corner notifications on or off.",
+		callback = function(value)
+			OVX.settings.notifications = value
 			OVX.save()
 		end,
 	})
@@ -377,58 +423,59 @@ do
 		end,
 	})
 
-	local actions = config:section({ name = "quick actions", side = "right" })
-	actions:button({
+	local binds = settings:section({ name = "menu keybinds", side = "left" })
+	binds:keybind({
+		name = "toggle menu",
+		flag = "ovx_bind_menu",
+		keybind_name = "Toggle menu",
+		mode = "toggle",
+		default = Enum.KeyCode.Insert,
+		tooltip = "Shows or hides the whole window. The status bar keeps working while it is hidden.",
+		callback = function(active)
+			OVX.setMenuVisible(active and true or false)
+			OVX.setHudStatus(active and "menu visible" or "menu hidden")
+		end,
+	})
+	binds:keybind({
 		name = "command palette",
-		callback = function()
-			OVX.openOverlay("palette")
+		flag = "ovx_bind_palette",
+		keybind_name = "Command palette",
+		mode = "toggle",
+		default = Enum.KeyCode.K,
+		tooltip = "Opens the palette with every action in the menu.",
+		callback = function(active)
+			if active then
+				OVX.openOverlay("palette")
+			end
 		end,
 	})
-	actions:button({
+	binds:keybind({
 		name = "search settings",
-		callback = function()
-			OVX.openOverlay("search")
+		flag = "ovx_bind_search",
+		keybind_name = "Search",
+		mode = "toggle",
+		default = Enum.KeyCode.F,
+		tooltip = "Opens the search overlay.",
+		callback = function(active)
+			if active then
+				OVX.openOverlay("search")
+			end
 		end,
 	})
-	actions:button({
-		name = "undo",
-		callback = function()
-			OVX.undo()
+	binds:keybind({
+		name = "sidebar",
+		flag = "ovx_bind_sidebar",
+		keybind_name = "Sidebar",
+		mode = "toggle",
+		default = Enum.KeyCode.B,
+		tooltip = "Shows or hides the navigation rail.",
+		callback = function(active)
+			OVX.setSidebar(active)
 		end,
 	})
-	actions:button({
-		name = "redo",
-		callback = function()
-			OVX.redo()
-		end,
-	})
-	actions:button({
-		name = "restore defaults",
-		callback = function()
-			OVX.restoreDefaults()
-		end,
-	})
-	actions:button({
-		name = "unload everything",
-		tooltip = "Removes the menu, the status bar and the character preview from the game.",
-		callback = function()
-			OVX.unloadWithConfirmation()
-		end,
-	})
-	actions:button({
-		name = "save profile",
-		callback = function()
-			OVX.saveProfile()
-		end,
-	})
-	actions:button({
-		name = "load profile",
-		callback = function()
-			OVX.loadProfile()
-		end,
-	})
+	OVX.mountKeybindEditor(binds)
 
-	local profiles = config:section({ name = "profiles", side = "right" })
+	local profiles = settings:section({ name = "profiles", side = "right" })
 	profiles:textbox({
 		name = "profile name",
 		flag = "ovx_profile_name",
@@ -478,153 +525,74 @@ do
 			OVX.save()
 		end,
 	})
-
-	-- The profile list with its load / rename / delete rows lives inside the
-	-- same section, below the controls above.
 	OVX.mountConfigManager(profiles)
 
-	local keybinds = config:section({ name = "keybinds", side = "right" })
-	keybinds:button({
-		name = "open keybind editor",
-		callback = function()
-			OVX.openTab(combat)
-			OVX.refreshKeybinds()
-			OVX.notify("info", "keybind editor", "rows can be rebound in the combat tab")
-		end,
-	})
-end
-
----------------------------------------------------------------- combat tab
-do
-	local binds = combat:section({ name = "keybinds", side = "left" })
-
-	-- The rows below are the actual bindings; the editor that is mounted
-	-- underneath lets them be rebound without leaving the menu.
-	binds:keybind({
-		name = "toggle menu",
-		flag = "ovx_bind_menu",
-		keybind_name = "Toggle menu",
-		mode = "toggle",
-		-- Insert does not fight with the ctrl shortcuts of the palette,
-		-- the search and the sidebar
-		default = Enum.KeyCode.Insert,
-		tooltip = "Shows or hides the whole window. The status bar keeps working while it is hidden.",
-		callback = function(active)
-			-- the callback is the only thing that has to change the window,
-			-- the status bar keeps working while the menu is hidden
-			OVX.setMenuVisible(active and true or false)
-			OVX.setHudStatus(active and "menu visible" or "menu hidden")
-		end,
-	})
-	binds:keybind({
+	local actions = settings:section({ name = "quick actions", side = "right" })
+	actions:button({
 		name = "command palette",
-		flag = "ovx_bind_palette",
-		keybind_name = "Command palette",
-		mode = "toggle",
-		default = Enum.KeyCode.K,
-		tooltip = "Opens the palette with every action in the menu.",
-		callback = function(active)
-			if active then
-				OVX.openOverlay("palette")
-			end
-		end,
-	})
-	binds:keybind({
-		name = "search settings",
-		flag = "ovx_bind_search",
-		keybind_name = "Search",
-		mode = "toggle",
-		default = Enum.KeyCode.F,
-		tooltip = "Opens the search overlay.",
-		callback = function(active)
-			if active then
-				OVX.openOverlay("search")
-			end
-		end,
-	})
-	binds:keybind({
-		name = "sidebar",
-		flag = "ovx_bind_sidebar",
-		keybind_name = "Sidebar",
-		mode = "toggle",
-		default = Enum.KeyCode.B,
-		tooltip = "Shows or hides the navigation rail.",
-		callback = function(active)
-			OVX.setSidebar(active)
-		end,
-	})
-
-	OVX.mountKeybindEditor(binds)
-end
-
--------------------------------------------------------------- gameplay tab
--- The merged gameplay layer: the best of backtrack.tech v1.7c, Pin.Reta
--- and Tomboy Hook. Every row is built by the gameplay module, so the
--- settings live in one place and are saved with the rest of the profile.
-do
-	OVX.mountGameplay(gameplay)
-end
-
---------------------------------------------------------------- visuals tab
-do
-	local favourites = visuals:section({ name = "favourites", side = "left" })
-	OVX.mountDynamicList(favourites, OVX.favouriteEntries, "no favourites yet")
-
-	local tips = visuals:section({ name = "tips", side = "right" })
-	tips:toggle({
-		name = "show tooltips",
-		flag = "ovx_tooltips",
-		default = true,
-		tooltip = "Hover any setting to read what it does.",
-		callback = function(value)
-			OVX.settings.tooltip_values = value
-			OVX.save()
-		end,
-	})
-	tips:toggle({
-		name = "show notifications",
-		flag = "ovx_notifications",
-		default = true,
-		tooltip = "Turns the corner notifications off.",
-		callback = function(value)
-			OVX.settings.notifications = value
-			OVX.save()
-		end,
-	})
-end
-
------------------------------------------------------------------- misc tab
-do
-	local recent = misc:section({ name = "recently used", side = "left" })
-	OVX.mountDynamicList(recent, OVX.recentEntries, "nothing used yet")
-
-	local tools = misc:section({ name = "tools", side = "right" })
-	tools:button({
-		name = "character preview",
-		tooltip = "Opens the character inspector in its own window.",
 		callback = function()
-			if OVX.preview then
-				OVX.preview.open()
-			end
+			OVX.openOverlay("palette")
 		end,
 	})
-	tools:button({
+	actions:button({
+		name = "search settings",
+		callback = function()
+			OVX.openOverlay("search")
+		end,
+	})
+	actions:button({
+		name = "refresh keybinds",
+		callback = function()
+			OVX.openTab(settings)
+			OVX.refreshKeybinds()
+			OVX.notify("info", "keybind editor", "menu keybinds refreshed")
+		end,
+	})
+	actions:button({
+		name = "undo",
+		callback = function()
+			OVX.undo()
+		end,
+	})
+	actions:button({
+		name = "redo",
+		callback = function()
+			OVX.redo()
+		end,
+	})
+	actions:button({
+		name = "restore defaults",
+		callback = function()
+			OVX.restoreDefaults()
+		end,
+	})
+	actions:button({
+		name = "save profile",
+		callback = function()
+			OVX.saveProfile()
+		end,
+	})
+	actions:button({
+		name = "load profile",
+		callback = function()
+			OVX.loadProfile()
+		end,
+	})
+	actions:button({
 		name = "toggle status bar",
 		tooltip = "Shows or hides the watermark with the fps, ping, place and user.",
 		callback = function()
 			OVX.toggleStatusBar()
 		end,
 	})
-	tools:button({
+	actions:button({
 		name = "hide the menu",
 		tooltip = "Hides the window. The status bar brings it back.",
 		callback = function()
 			OVX.setMenuVisible(false)
 		end,
 	})
-
-	local about = misc:section({ name = "about", side = "right" })
-	about:button({
+	actions:button({
 		name = "copy the discord invite",
 		callback = function()
 			pcall(function()
@@ -633,13 +601,19 @@ do
 			OVX.notify("info", "copied", "the invite is on your clipboard")
 		end,
 	})
-	about:button({
+	actions:button({
 		name = "unload everything",
 		tooltip = "Removes the menu, the status bar and the character preview from the game.",
 		callback = function()
 			OVX.unloadWithConfirmation()
 		end,
 	})
+
+	local favourites = settings:section({ name = "favourites", side = "right" })
+	OVX.mountDynamicList(favourites, OVX.favouriteEntries, "no favourites yet")
+
+	local recent = settings:section({ name = "recently used", side = "right" })
+	OVX.mountDynamicList(recent, OVX.recentEntries, "nothing used yet")
 end
 
 --------------------------------------------------------------------- finish

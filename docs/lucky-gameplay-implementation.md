@@ -20,7 +20,7 @@ version should look like. This document is about what was actually built.
 | Tier 1 features implemented | **32 of 32** |
 | Tier 2 features implemented | **47 of 47** |
 | Tier 3 features implemented | **49 of 49** |
-| Tabs | `gameplay` (aim, gun mods, desync, esp, movement, world & view, hud, utility) |
+| Tabs | `Combat`, `ESP`, `World Visuals`, `Misc/Exploits`, `Settings` |
 | Module | `src/ovx/gameplay.lua` (state, adapter, menu, hooks) and `src/ovx/gameplay_features.lua` (the behaviour) |
 
 Every stateful row of the gameplay tab is a real setting with a flag, so it is
@@ -168,22 +168,13 @@ agree.
 
 ### The menu
 
-283 rows in two columns are one long list, so the tab is organised with
-compact **quick tabs**. `src/ovx/gameplay_menu.lua` builds a strip of small
-buttons on top of the columns: one per group, plus an `all` button that shows
-every group again. Only the group that is open stays visible, the others are
-hidden, and the group that was open last is remembered with the profile.
-
-The buttons carry the small square of the reference menus — filled while their
-group is open — and every group header gets the same accent mark and the
-shortcut of its group in brackets. The number keys `1` to `8` switch between
-the groups while the gameplay tab is open, `0` opens every group, and the
-combinations with `ctrl` or `shift` are left to the menu itself. A row that is
-found through the search overlay opens its group first, so it is never hidden
-behind the quick tabs.
-
-The strip only moves the groups around. Every row keeps its flag, its tooltip
-and its behaviour, and the library keeps the ownership of the controls.
+The 283 rows are split across four dedicated gameplay tabs (**Combat**, **ESP**,
+**World Visuals**, **Misc/Exploits**) alongside **Settings**, with balanced left
+and right columns on every tab so both sides of the window stay populated at all
+times. `src/ovx/gameplay_menu.lua` decorates every section header with the
+accent mark, applies compact row density, and switches straight to the owning
+tab whenever a row is focused from the search overlay (`Ctrl+1`–`Ctrl+5` switch
+tabs without stealing the game's weapon hotbar keys).
 
 ### The adapter
 

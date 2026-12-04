@@ -8,46 +8,45 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 
 | OverTonight tab | Section | Control | Flag |
 | --- | --- | --- | --- |
-| config | theming | theme_accent | theme_accent |
-| config | theming | ui scale | ovx_ui_scale |
-| config | theming | reduced motion | ovx_reduced_motion |
-| config | theming | compact layout | ovx_compact |
-| config | interface | sidebar navigation | ovx_sidebar |
-| config | interface | compact sidebar | ovx_sidebar_compact |
-| config | interface | player list | ovx_player_list |
-| config | interface | floating keybind list | ovx_keybind_list |
-| config | interface | performance hud | ovx_hud |
-| config | interface | custom cursor | ovx_cursor |
-| config | interface | tooltip delay | ovx_tooltip_delay |
-| config | interface | notification time | ovx_notification_duration |
-| config | interface | notification sounds | ovx_notification_sound |
-| config | interface | mouse button 4 | ovx_side_button_4 |
-| config | interface | mouse button 5 | ovx_side_button_5 |
-| config | quick actions | command palette | — |
-| config | quick actions | search settings | — |
-| config | quick actions | undo | — |
-| config | quick actions | redo | — |
-| config | quick actions | restore defaults | — |
-| config | quick actions | unload everything | — |
-| config | quick actions | save profile | — |
-| config | quick actions | load profile | — |
-| config | profiles | profile name | ovx_profile_name |
-| config | profiles | create / save | — |
-| config | profiles | rename current | — |
-| config | profiles | delete current | — |
-| config | profiles | autosave | ovx_autosave |
-| config | keybinds | open keybind editor | — |
-| combat | keybinds | toggle menu | ovx_bind_menu |
-| combat | keybinds | command palette | ovx_bind_palette |
-| combat | keybinds | search settings | ovx_bind_search |
-| combat | keybinds | sidebar | ovx_bind_sidebar |
-| visuals | tips | show tooltips | ovx_tooltips |
-| visuals | tips | show notifications | ovx_notifications |
-| misc | tools | character preview | — |
-| misc | tools | toggle status bar | — |
-| misc | tools | hide the menu | — |
-| misc | about | copy the discord invite | — |
-| misc | about | unload everything | — |
+| Misc/Exploits | inspector | character preview | — |
+| Settings | theming | theme_accent | theme_accent |
+| Settings | theming | ui scale | ovx_ui_scale |
+| Settings | theming | reduced motion | ovx_reduced_motion |
+| Settings | theming | compact layout | ovx_compact |
+| Settings | interface | sidebar navigation | ovx_sidebar |
+| Settings | interface | compact sidebar | ovx_sidebar_compact |
+| Settings | interface | player list | ovx_player_list |
+| Settings | interface | floating keybind list | ovx_keybind_list |
+| Settings | interface | performance hud | ovx_hud |
+| Settings | interface | custom cursor | ovx_cursor |
+| Settings | interface | show tooltips | ovx_tooltips |
+| Settings | interface | tooltip delay | ovx_tooltip_delay |
+| Settings | interface | show notifications | ovx_notifications |
+| Settings | interface | notification time | ovx_notification_duration |
+| Settings | interface | notification sounds | ovx_notification_sound |
+| Settings | interface | mouse button 4 | ovx_side_button_4 |
+| Settings | interface | mouse button 5 | ovx_side_button_5 |
+| Settings | menu keybinds | toggle menu | ovx_bind_menu |
+| Settings | menu keybinds | command palette | ovx_bind_palette |
+| Settings | menu keybinds | search settings | ovx_bind_search |
+| Settings | menu keybinds | sidebar | ovx_bind_sidebar |
+| Settings | profiles | profile name | ovx_profile_name |
+| Settings | profiles | create / save | — |
+| Settings | profiles | rename current | — |
+| Settings | profiles | delete current | — |
+| Settings | profiles | autosave | ovx_autosave |
+| Settings | quick actions | command palette | — |
+| Settings | quick actions | search settings | — |
+| Settings | quick actions | refresh keybinds | — |
+| Settings | quick actions | undo | — |
+| Settings | quick actions | redo | — |
+| Settings | quick actions | restore defaults | — |
+| Settings | quick actions | save profile | — |
+| Settings | quick actions | load profile | — |
+| Settings | quick actions | toggle status bar | — |
+| Settings | quick actions | hide the menu | — |
+| Settings | quick actions | copy the discord invite | — |
+| Settings | quick actions | unload everything | — |
 | gameplay | aim | silent aim | gp_silent_aim |
 | gameplay | aim | hit part | gp_hit_part |
 | gameplay | aim | random hit part | gp_random_part |
@@ -72,22 +71,6 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | aim | hitscan | gp_hitscan |
 | gameplay | aim | shoot speed | gp_shoot_speed |
 | gameplay | aim | instant hit | gp_instant_hit |
-| gameplay | aim | target indicator | gp_target_indicator |
-| gameplay | aim | target line | gp_target_line |
-| gameplay | aim | indicator colour | gp_indicator_color |
-| gameplay | aim | bullet tracer | gp_tracer |
-| gameplay | aim | tracer style | gp_tracer_style |
-| gameplay | aim | tracer thickness | gp_tracer_thickness |
-| gameplay | aim | tracer lifetime | gp_tracer_lifetime |
-| gameplay | aim | tracer colour | gp_tracer_color |
-| gameplay | aim | tracer colour 2 | gp_tracer_color2 |
-| gameplay | aim | snapline | gp_snapline |
-| gameplay | aim | snapline thickness | gp_snapline_thickness |
-| gameplay | aim | snapline colour | gp_snapline_color |
-| gameplay | aim | snapline colour 2 | gp_snapline_color2 |
-| gameplay | aim | inventory viewer | gp_inventory_viewer |
-| gameplay | aim | item finder | gp_item_finder |
-| gameplay | aim | item finder glow | gp_item_finder_glow |
 | gameplay | aim | lift enemy hitboxes | gp_lift_hitbox |
 | gameplay | aim | lift height | gp_lift_height |
 | gameplay | aim | aim assist | gp_aim_assist |
@@ -99,6 +82,20 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | aim | status bar width | gp_status_width |
 | gameplay | aim | status bar height | gp_status_height |
 | gameplay | aim | status bar offset | gp_status_offset |
+| gameplay | aim_visuals | target indicator | gp_target_indicator |
+| gameplay | aim_visuals | target line | gp_target_line |
+| gameplay | aim_visuals | indicator colour | gp_indicator_color |
+| gameplay | aim_visuals | bullet tracer | gp_tracer |
+| gameplay | aim_visuals | tracer style | gp_tracer_style |
+| gameplay | aim_visuals | tracer thickness | gp_tracer_thickness |
+| gameplay | aim_visuals | tracer lifetime | gp_tracer_lifetime |
+| gameplay | aim_visuals | tracer colour | gp_tracer_color |
+| gameplay | aim_visuals | tracer colour 2 | gp_tracer_color2 |
+| gameplay | aim_visuals | snapline | gp_snapline |
+| gameplay | aim_visuals | snapline thickness | gp_snapline_thickness |
+| gameplay | aim_visuals | snapline colour | gp_snapline_color |
+| gameplay | aim_visuals | snapline colour 2 | gp_snapline_color2 |
+| gameplay | aim_visuals | inventory viewer | gp_inventory_viewer |
 | gameplay | gun | no recoil | gp_no_recoil |
 | gameplay | gun | no gun bob | gp_no_bob |
 | gameplay | gun | no spread | gp_no_spread |
@@ -125,7 +122,6 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | desync | server position | gp_server_position |
 | gameplay | desync | ghost glow | gp_server_position_glow |
 | gameplay | desync | ghost transparency | gp_server_position_transparency |
-| gameplay | desync | floor clip | gp_floor_clip |
 | gameplay | desync | underground resolver | gp_underground |
 | gameplay | desync | resolver depth | gp_underground_depth |
 | gameplay | desync | resolver timeout | gp_underground_timeout |
@@ -161,132 +157,110 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | esp | skeleton | gp_esp_skeleton |
 | gameplay | esp | visible marker | gp_esp_visible_marker |
 | gameplay | esp | invisible marker | gp_esp_invisible_marker |
-| gameplay | esp | object esp | gp_esp_objects |
-| gameplay | esp | chams | gp_chams |
-| gameplay | esp | chams style | gp_chams_style |
-| gameplay | esp | chams colour | gp_chams_color |
-| gameplay | esp | chams intensity | gp_chams_intensity |
-| gameplay | esp | chams saturation | gp_chams_saturation |
-| gameplay | esp | desyncing marker | gp_desyncing |
-| gameplay | esp | desyncing threshold | gp_desyncing_threshold |
-| gameplay | esp | desyncing colour | gp_desyncing_color |
-| gameplay | esp | desyncing outline | gp_desyncing_outline_color |
-| gameplay | esp | corpse esp | gp_corpse |
-| gameplay | esp | corpse name | gp_corpse_name |
-| gameplay | esp | corpse distance | gp_corpse_distance |
-| gameplay | esp | corpse outline | gp_corpse_outline |
-| gameplay | esp | corpse colour | gp_corpse_color |
-| gameplay | esp | corpse outline colour | gp_corpse_outline_color |
-| gameplay | esp | local corpse | gp_corpse_local |
-| gameplay | esp | local corpse colour | gp_corpse_local_color |
 | gameplay | esp | high kd marker | gp_high_kd |
 | gameplay | esp | other player esp | gp_other_esp |
 | gameplay | esp | other esp distance | gp_other_esp_distance |
-| gameplay | move | fly hack | gp_fly |
-| gameplay | move | fly speed | gp_fly_horizontal |
-| gameplay | move | fly vertical speed | gp_fly_vertical |
-| gameplay | move | fly multiplier | gp_fly_multiplier |
-| gameplay | move | speed hack | gp_speed |
-| gameplay | move | speed | gp_speed_value |
-| gameplay | move | bunny hop | gp_bunnyhop |
-| gameplay | move | no fall damage | gp_no_fall |
-| gameplay | move | third person | gp_third_person |
-| gameplay | move | third person distance | gp_third_person_distance |
-| gameplay | move | walk on water | gp_jesus |
-| gameplay | move | long jump | gp_long_jump |
-| gameplay | move | forward force | gp_long_jump_forward |
-| gameplay | move | upward force | gp_long_jump_upward |
-| gameplay | move | cooldown | gp_long_jump_cooldown |
-| gameplay | move | gravity | gp_gravity |
-| gameplay | move | gravity value | gp_gravity_value |
-| gameplay | move | pickup aura | gp_pickup_aura |
-| gameplay | move | aura range | gp_pickup_aura_range |
-| gameplay | move | jump hack | gp_jump_hack |
-| gameplay | move | jump height | gp_jump_height |
-| gameplay | move | no drowning | gp_no_drown |
-| gameplay | move | no water physics | gp_no_water_physics |
-| gameplay | move | multi use | gp_multi_use |
-| gameplay | move | use times | gp_multi_use_times |
-| gameplay | move | remove mines | gp_remove_mines |
-| gameplay | view | fov override | gp_fov |
-| gameplay | view | fov value | gp_fov_value |
-| gameplay | view | crosshair | gp_crosshair |
-| gameplay | view | crosshair style | gp_crosshair_style |
-| gameplay | view | crosshair size | gp_crosshair_size |
-| gameplay | view | crosshair thickness | gp_crosshair_thickness |
-| gameplay | view | crosshair colour | gp_crosshair_color |
-| gameplay | view | viewmodel override | gp_viewmodel |
-| gameplay | view | weapon colour | gp_viewmodel_color |
-| gameplay | view | highlight weapon | gp_viewmodel_highlight |
-| gameplay | view | self chams | gp_self_chams |
-| gameplay | view | self chams colour | gp_self_chams_color |
-| gameplay | view | viewmodel offset | gp_viewmodel_offset |
-| gameplay | view | offset x | gp_viewmodel_x |
-| gameplay | view | offset y | gp_viewmodel_y |
-| gameplay | view | offset z | gp_viewmodel_z |
-| gameplay | view | zoom | gp_zoom |
-| gameplay | view | zoom value | gp_zoom_value |
-| gameplay | view | aspect ratio | gp_aspect_ratio |
-| gameplay | view | vertical ratio | gp_ratio_vertical |
-| gameplay | view | horizontal ratio | gp_ratio_horizontal |
-| gameplay | view | screen effect removal | gp_screen_removals |
-| gameplay | view | removals | gp_remove_elements |
-| gameplay | view | override whiz volume | gp_override_whiz |
-| gameplay | view | whiz volume | gp_whiz_volume |
-| gameplay | view | look indicator | gp_look_indicator |
-| gameplay | view | look threshold | gp_look_threshold |
-| gameplay | view | look text colour | gp_look_text_color |
-| gameplay | view | look outline colour | gp_look_outline_color |
-| gameplay | view | visualise pitch | gp_visualize_pitch |
-| gameplay | view | hit and kill effect | gp_hit_effect |
-| gameplay | view | sparkle amount | gp_hit_effect_amount |
-| gameplay | view | time of day | gp_world_time |
-| gameplay | view | clock time | gp_world_time_value |
-| gameplay | view | brightness | gp_world_brightness |
-| gameplay | view | brightness value | gp_world_brightness_value |
-| gameplay | view | fog | gp_world_fog |
-| gameplay | view | fog density | gp_world_fog_density |
-| gameplay | view | fog colour | gp_world_fog_color |
-| gameplay | view | ambient | gp_world_ambient |
-| gameplay | view | ambient colour | gp_world_ambient_color |
-| gameplay | view | remove grass | gp_world_grass |
-| gameplay | view | remove foliage | gp_world_foliage |
-| gameplay | view | remove shadows | gp_world_shadows |
-| gameplay | view | bloom | gp_world_bloom |
-| gameplay | view | bloom intensity | gp_world_bloom_intensity |
-| gameplay | view | bloom size | gp_world_bloom_size |
-| gameplay | view | bloom threshold | gp_world_bloom_threshold |
-| gameplay | view | remove clouds | gp_no_clouds |
-| gameplay | view | skybox | gp_skybox |
-| gameplay | view | extreme potato mode | gp_potato |
-| gameplay | view | override glare | gp_override_glare |
-| gameplay | view | glare | gp_glare |
-| gameplay | view | override haze | gp_override_haze |
-| gameplay | view | haze | gp_haze |
-| gameplay | view | terrain colours | gp_terrain_colours |
-| gameplay | view | grass colour | gp_terrain_grass |
-| gameplay | view | ground colour | gp_terrain_ground |
-| gameplay | view | leafy grass colour | gp_terrain_leafy |
-| gameplay | view | rock colour | gp_terrain_rock |
-| gameplay | view | sand colour | gp_terrain_sand |
-| gameplay | view | show extractions | gp_show_extractions |
-| gameplay | view | show cars | gp_show_cars |
-| gameplay | hud | hitmarker | gp_hitmarker |
-| gameplay | hud | hitmarker colour | gp_hitmarker_color |
-| gameplay | hud | hitmarker size | gp_hitmarker_size |
-| gameplay | hud | hit logs | gp_hit_logs |
-| gameplay | hud | hit sound | gp_hitsound |
-| gameplay | hud | hit sound volume | gp_hitsound_volume |
+| gameplay | esp_threat | look indicator | gp_look_indicator |
+| gameplay | esp_threat | look threshold | gp_look_threshold |
+| gameplay | esp_threat | look text colour | gp_look_text_color |
+| gameplay | esp_threat | look outline colour | gp_look_outline_color |
+| gameplay | esp_chams | chams | gp_chams |
+| gameplay | esp_chams | chams style | gp_chams_style |
+| gameplay | esp_chams | chams colour | gp_chams_color |
+| gameplay | esp_chams | chams intensity | gp_chams_intensity |
+| gameplay | esp_chams | chams saturation | gp_chams_saturation |
+| gameplay | esp_chams | self chams | gp_self_chams |
+| gameplay | esp_chams | self chams colour | gp_self_chams_color |
+| gameplay | esp_world | corpse esp | gp_corpse |
+| gameplay | esp_world | corpse name | gp_corpse_name |
+| gameplay | esp_world | corpse distance | gp_corpse_distance |
+| gameplay | esp_world | corpse outline | gp_corpse_outline |
+| gameplay | esp_world | corpse colour | gp_corpse_color |
+| gameplay | esp_world | corpse outline colour | gp_corpse_outline_color |
+| gameplay | esp_world | local corpse | gp_corpse_local |
+| gameplay | esp_world | local corpse colour | gp_corpse_local_color |
+| gameplay | esp_world | desyncing marker | gp_desyncing |
+| gameplay | esp_world | desyncing threshold | gp_desyncing_threshold |
+| gameplay | esp_world | desyncing colour | gp_desyncing_color |
+| gameplay | esp_world | desyncing outline | gp_desyncing_outline_color |
+| gameplay | esp_world | object esp | gp_esp_objects |
+| gameplay | esp_world | item finder | gp_item_finder |
+| gameplay | esp_world | item finder glow | gp_item_finder_glow |
+| gameplay | esp_world | show extractions | gp_show_extractions |
+| gameplay | esp_world | show cars | gp_show_cars |
+| gameplay | view_camera | fov override | gp_fov |
+| gameplay | view_camera | fov value | gp_fov_value |
+| gameplay | view_camera | zoom | gp_zoom |
+| gameplay | view_camera | zoom value | gp_zoom_value |
+| gameplay | view_camera | third person | gp_third_person |
+| gameplay | view_camera | third person distance | gp_third_person_distance |
+| gameplay | view_camera | aspect ratio | gp_aspect_ratio |
+| gameplay | view_camera | vertical ratio | gp_ratio_vertical |
+| gameplay | view_camera | horizontal ratio | gp_ratio_horizontal |
+| gameplay | view_camera | viewmodel override | gp_viewmodel |
+| gameplay | view_camera | weapon colour | gp_viewmodel_color |
+| gameplay | view_camera | highlight weapon | gp_viewmodel_highlight |
+| gameplay | view_camera | viewmodel offset | gp_viewmodel_offset |
+| gameplay | view_camera | offset x | gp_viewmodel_x |
+| gameplay | view_camera | offset y | gp_viewmodel_y |
+| gameplay | view_camera | offset z | gp_viewmodel_z |
+| gameplay | view_camera | visualise pitch | gp_visualize_pitch |
+| gameplay | view_fx | crosshair | gp_crosshair |
+| gameplay | view_fx | crosshair style | gp_crosshair_style |
+| gameplay | view_fx | crosshair size | gp_crosshair_size |
+| gameplay | view_fx | crosshair thickness | gp_crosshair_thickness |
+| gameplay | view_fx | crosshair colour | gp_crosshair_color |
+| gameplay | view_fx | hitmarker | gp_hitmarker |
+| gameplay | view_fx | hitmarker colour | gp_hitmarker_color |
+| gameplay | view_fx | hitmarker size | gp_hitmarker_size |
+| gameplay | view_fx | hit and kill effect | gp_hit_effect |
+| gameplay | view_fx | sparkle amount | gp_hit_effect_amount |
+| gameplay | view_fx | hit vfx | gp_hit_vfx |
+| gameplay | view_fx | particles | gp_hit_vfx_particles |
+| gameplay | view_fx | vfx colour | gp_hit_vfx_color |
+| gameplay | view_fx | vfx rate | gp_hit_vfx_rate |
+| gameplay | view_fx | vfx lifetime | gp_hit_vfx_lifetime |
+| gameplay | view_fx | bullet impacts | gp_bullet_impacts |
+| gameplay | view_fx | impact material | gp_bullet_material |
+| gameplay | view_fx | impact colour | gp_bullet_color |
+| gameplay | view_fx | impact lifetime | gp_bullet_lifetime |
+| gameplay | view_fx | hit logs | gp_hit_logs |
+| gameplay | view_fx | hit sound | gp_hitsound |
+| gameplay | view_fx | hit sound volume | gp_hitsound_volume |
+| gameplay | world_lighting | skybox | gp_skybox |
+| gameplay | world_lighting | time of day | gp_world_time |
+| gameplay | world_lighting | clock time | gp_world_time_value |
+| gameplay | world_lighting | brightness | gp_world_brightness |
+| gameplay | world_lighting | brightness value | gp_world_brightness_value |
+| gameplay | world_lighting | ambient | gp_world_ambient |
+| gameplay | world_lighting | ambient colour | gp_world_ambient_color |
+| gameplay | world_lighting | fog | gp_world_fog |
+| gameplay | world_lighting | fog density | gp_world_fog_density |
+| gameplay | world_lighting | fog colour | gp_world_fog_color |
+| gameplay | world_lighting | bloom | gp_world_bloom |
+| gameplay | world_lighting | bloom intensity | gp_world_bloom_intensity |
+| gameplay | world_lighting | bloom size | gp_world_bloom_size |
+| gameplay | world_lighting | bloom threshold | gp_world_bloom_threshold |
+| gameplay | world_lighting | override glare | gp_override_glare |
+| gameplay | world_lighting | glare | gp_glare |
+| gameplay | world_lighting | override haze | gp_override_haze |
+| gameplay | world_lighting | haze | gp_haze |
+| gameplay | world_lighting | remove shadows | gp_world_shadows |
+| gameplay | world_terrain | remove grass | gp_world_grass |
+| gameplay | world_terrain | remove foliage | gp_world_foliage |
+| gameplay | world_terrain | remove clouds | gp_no_clouds |
+| gameplay | world_terrain | extreme potato mode | gp_potato |
+| gameplay | world_terrain | terrain colours | gp_terrain_colours |
+| gameplay | world_terrain | grass colour | gp_terrain_grass |
+| gameplay | world_terrain | ground colour | gp_terrain_ground |
+| gameplay | world_terrain | leafy grass colour | gp_terrain_leafy |
+| gameplay | world_terrain | rock colour | gp_terrain_rock |
+| gameplay | world_terrain | sand colour | gp_terrain_sand |
+| gameplay | hud | screen effect removal | gp_screen_removals |
+| gameplay | hud | removals | gp_remove_elements |
+| gameplay | hud | override whiz volume | gp_override_whiz |
+| gameplay | hud | whiz volume | gp_whiz_volume |
 | gameplay | hud | notifiers | gp_notifiers |
-| gameplay | hud | bullet impacts | gp_bullet_impacts |
-| gameplay | hud | impact material | gp_bullet_material |
-| gameplay | hud | impact colour | gp_bullet_color |
-| gameplay | hud | impact lifetime | gp_bullet_lifetime |
-| gameplay | hud | hit vfx | gp_hit_vfx |
-| gameplay | hud | particles | gp_hit_vfx_particles |
-| gameplay | hud | vfx colour | gp_hit_vfx_color |
-| gameplay | hud | vfx rate | gp_hit_vfx_rate |
-| gameplay | hud | vfx lifetime | gp_hit_vfx_lifetime |
 | gameplay | hud | session data | gp_session_data |
 | gameplay | hud | data elements | gp_data_elements |
 | gameplay | hud | spoof client data | gp_spoof_client_data |
@@ -294,43 +268,68 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | hud | client info removals | gp_client_removals |
 | gameplay | hud | hide ui | gp_hide_ui |
 | gameplay | hud | hide elements | gp_hide_elements |
-| gameplay | util | freecam | gp_freecam |
-| gameplay | util | freecam speed | gp_freecam_speed |
-| gameplay | util | tp kill | gp_tp_kill |
-| gameplay | util | tp kill charge | gp_tp_kill_charge |
-| gameplay | util | tp kill auto look | gp_tp_kill_auto_look |
-| gameplay | util | position spoofer | gp_position_spoofer |
-| gameplay | util | offset x | gp_position_x |
-| gameplay | util | offset y | gp_position_y |
-| gameplay | util | offset z | gp_position_z |
-| gameplay | util | rotation spoofer | gp_rotation_spoofer |
-| gameplay | util | roll | gp_rotation_roll |
-| gameplay | util | pitch | gp_rotation_pitch |
-| gameplay | util | yaw | gp_rotation_yaw |
-| gameplay | util | spin rotation | gp_rotation_spin |
-| gameplay | util | spin speed | gp_rotation_spin_speed |
-| gameplay | util | force render | gp_force_render |
-| gameplay | util | sort inventory | gp_sort_inventory |
+| gameplay | move | fly hack | gp_fly |
+| gameplay | move | fly speed | gp_fly_horizontal |
+| gameplay | move | fly vertical speed | gp_fly_vertical |
+| gameplay | move | fly multiplier | gp_fly_multiplier |
+| gameplay | move | speed hack | gp_speed |
+| gameplay | move | speed | gp_speed_value |
+| gameplay | move | jump hack | gp_jump_hack |
+| gameplay | move | jump height | gp_jump_height |
+| gameplay | move | bunny hop | gp_bunnyhop |
+| gameplay | move | long jump | gp_long_jump |
+| gameplay | move | forward force | gp_long_jump_forward |
+| gameplay | move | upward force | gp_long_jump_upward |
+| gameplay | move | cooldown | gp_long_jump_cooldown |
+| gameplay | move | gravity | gp_gravity |
+| gameplay | move | gravity value | gp_gravity_value |
+| gameplay | move | walk on water | gp_jesus |
+| gameplay | move | no water physics | gp_no_water_physics |
+| gameplay | move | freecam | gp_freecam |
+| gameplay | move | freecam speed | gp_freecam_speed |
+| gameplay | spoof | no fall damage | gp_no_fall |
+| gameplay | spoof | no drowning | gp_no_drown |
+| gameplay | spoof | floor clip | gp_floor_clip |
+| gameplay | spoof | position spoofer | gp_position_spoofer |
+| gameplay | spoof | offset x | gp_position_x |
+| gameplay | spoof | offset y | gp_position_y |
+| gameplay | spoof | offset z | gp_position_z |
+| gameplay | spoof | rotation spoofer | gp_rotation_spoofer |
+| gameplay | spoof | roll | gp_rotation_roll |
+| gameplay | spoof | pitch | gp_rotation_pitch |
+| gameplay | spoof | yaw | gp_rotation_yaw |
+| gameplay | spoof | spin rotation | gp_rotation_spin |
+| gameplay | spoof | spin speed | gp_rotation_spin_speed |
+| gameplay | spoof | custom pitch | gp_custom_pitch |
+| gameplay | spoof | pitch value | gp_pitch_value |
+| gameplay | spoof | play animation | gp_play_animation |
+| gameplay | spoof | animation id | gp_animation_id |
+| gameplay | spoof | time position | gp_animation_time |
+| gameplay | spoof | animation speed | gp_animation_speed |
+| gameplay | spoof | reset character | gp_reset_character |
+| gameplay | exploits | tp kill | gp_tp_kill |
+| gameplay | exploits | tp kill charge | gp_tp_kill_charge |
+| gameplay | exploits | tp kill auto look | gp_tp_kill_auto_look |
+| gameplay | exploits | pickup aura | gp_pickup_aura |
+| gameplay | exploits | aura range | gp_pickup_aura_range |
+| gameplay | exploits | multi use | gp_multi_use |
+| gameplay | exploits | use times | gp_multi_use_times |
+| gameplay | exploits | remove mines | gp_remove_mines |
+| gameplay | exploits | detonation mode | gp_detonation_mode |
+| gameplay | exploits | explode landmines | gp_explode_mines |
+| gameplay | exploits | uaz spawn type | gp_uaz_spawn_type |
+| gameplay | exploits | spawn uaz | gp_spawn_uaz |
+| gameplay | exploits | traders | gp_traders |
+| gameplay | exploits | teleport traders | gp_teleport_traders |
+| gameplay | exploits | unlock traders | gp_unlock_traders |
+| gameplay | exploits | unlock all skins | gp_unlock_skins |
+| gameplay | exploits | sort inventory | gp_sort_inventory |
+| gameplay | exploits | force render | gp_force_render |
 | gameplay | util | mod detector | gp_mod_detector |
 | gameplay | util | cheater detector | gp_cheat_detector |
-| gameplay | util | play animation | gp_play_animation |
-| gameplay | util | animation id | gp_animation_id |
-| gameplay | util | time position | gp_animation_time |
-| gameplay | util | animation speed | gp_animation_speed |
-| gameplay | util | custom pitch | gp_custom_pitch |
-| gameplay | util | pitch value | gp_pitch_value |
 | gameplay | util | trash talk | gp_trash_talk |
 | gameplay | util | trash talk type | gp_trash_talk_type |
 | gameplay | util | trash talk bind | gp_trash_talk_bind |
-| gameplay | util | reset character | gp_reset_character |
-| gameplay | util | detonation mode | gp_detonation_mode |
-| gameplay | util | explode landmines | gp_explode_mines |
-| gameplay | util | uaz spawn type | gp_uaz_spawn_type |
-| gameplay | util | spawn uaz | gp_spawn_uaz |
-| gameplay | util | unlock all skins | gp_unlock_skins |
-| gameplay | util | traders | gp_traders |
-| gameplay | util | teleport traders | gp_teleport_traders |
-| gameplay | util | unlock traders | gp_unlock_traders |
 
 ## backtrack.tech v1.7c (project_delta)
 

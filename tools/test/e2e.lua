@@ -93,10 +93,32 @@ local tabNames = {}
 for _, tab in ipairs(OVX.tabs) do
 	tabNames[tab.name] = true
 end
-for _, name in ipairs({ "combat", "gameplay", "visuals", "misc", "config" }) do
+for _, name in ipairs({ "Combat", "ESP", "World Visuals", "Misc/Exploits", "Settings" }) do
 	check(tabNames[name] == true, "the " .. name .. " tab is missing")
 end
 check(tabNames["preview"] == nil, "the preview is still a tab of the main menu")
+
+-- Every single one of the 5 tabs must populate BOTH its left and right columns
+for _, tab in ipairs(OVX.tabs) do
+	local leftFrames = 0
+	local rightFrames = 0
+	if tab.left then
+		for _, child in ipairs(tab.left:GetChildren()) do
+			if child:IsA("Frame") and child.Visible then
+				leftFrames = leftFrames + 1
+			end
+		end
+	end
+	if tab.right then
+		for _, child in ipairs(tab.right:GetChildren()) do
+			if child:IsA("Frame") and child.Visible then
+				rightFrames = rightFrames + 1
+			end
+		end
+	end
+	check(leftFrames > 0 and rightFrames > 0,
+		"tab '" .. tostring(tab.name) .. "' has an empty column (left=" .. leftFrames .. ", right=" .. rightFrames .. ")")
+end
 
 step("tabs: " .. tostring(#OVX.tabs) .. ", elements: " .. tostring(#OVX.elements))
 
@@ -112,13 +134,11 @@ for _, entry in ipairs(OVX.elements) do
 		gameplayRows = gameplayRows + 1
 	end
 end
-check(gameplayRows >= 90, "only " .. tostring(gameplayRows) .. " gameplay rows were registered")
+check(gameplayRows == 283, "expected 283 gameplay rows, got " .. tostring(gameplayRows))
 
-attempt("open the gameplay tab", function()
+attempt("open each of the 5 tabs", function()
 	for _, tab in ipairs(OVX.tabs) do
-		if tab.name == "gameplay" then
-			OVX.openTab(tab)
-		end
+		OVX.openTab(tab)
 	end
 end)
 
@@ -128,39 +148,28 @@ attempt("run the gameplay layer", function()
 	end
 end)
 
-------------------------------------------------------------- quick tabs
--- The gameplay tab is organised with compact quick tabs, one per group.
+------------------------------------------------------ gameplay sections
 local menu = OVX.gameplayMenu
-check(menu ~= nil, "the quick tabs were not built")
+check(menu ~= nil, "the gameplay menu helper was not built")
 if menu then
-	check(#menu.order == 8, "the quick tabs hold " .. tostring(#menu.order) .. " groups")
-	check(menu.active() ~= nil, "no group is open")
+	check(#menu.order == 17, "expected 17 gameplay sections across 4 tabs, got " .. tostring(#menu.order))
+	check(menu.active() ~= nil, "no active gameplay section")
 
-	local function visibleGroups()
-		local count = 0
-		for _, id in ipairs(menu.order) do
-			local body = menu.groups[id].section.body
-			local outer = body and body.Parent and body.Parent.Parent
-			if outer and outer.Visible then
-				count = count + 1
-			end
+	local visibleCount = 0
+	for _, id in ipairs(menu.order) do
+		local body = menu.groups[id].section.body
+		local outer = body and body.Parent and body.Parent.Parent
+		if outer and outer.Visible then
+			visibleCount = visibleCount + 1
 		end
-		return count
 	end
+	check(visibleCount == 17, "all 17 gameplay sections must stay visible across both columns, got " .. tostring(visibleCount))
 
-	check(visibleGroups() == 1, "one group has to be open, " .. tostring(visibleGroups()) .. " are")
-
-	attempt("open the hud group", function()
+	attempt("select the hud section", function()
 		menu.select("hud")
 	end)
-	check(menu.active() == "hud", "the hud group did not open")
-	check(visibleGroups() == 1, "only one group may be visible at a time")
-
-	attempt("open every group", function()
-		menu.select("all")
-	end)
-	check(menu.active() == "all", "the all button did not open")
-	check(visibleGroups() == 8, "every group has to be visible, " .. tostring(visibleGroups()) .. " are")
+	check(menu.active() == "hud", "the hud section did not become active")
+	check(OVX.currentTab and OVX.currentTab.name == "World Visuals", "selecting hud did not switch to World Visuals")
 end
 
 ------------------------------------------------------------- interaction

@@ -45,21 +45,22 @@ def lua_string_list(source, name):
 
 
 def read_sections(source):
-    """The section layout of the gameplay tab."""
+    """The section layout across the gameplay tabs."""
     block = re.search(r"local\s+WORLD_SECTIONS\s*=\s*\{(.*?)\n\t\}", source, re.S)
     sections = []
     if not block:
         return sections
     for match in re.finditer(
-        r'\{\s*id = "([^"]+)", name = "([^"]+)",(?: short = "([^"]+)",)? side = "([^"]+)"',
+        r'\{\s*id = "([^"]+)",(?: tab = "([^"]+)",)? name = "([^"]+)",(?: short = "([^"]+)",)? side = "([^"]+)"',
         block.group(1),
     ):
         sections.append(
             {
                 "id": match.group(1),
-                "name": match.group(2),
-                "short": match.group(3) or match.group(1),
-                "side": match.group(4),
+                "tab": match.group(2) or "combat",
+                "name": match.group(3),
+                "short": match.group(4) or match.group(1),
+                "side": match.group(5),
             }
         )
     return sections
@@ -176,7 +177,23 @@ def build():
     for row in rows:
         counts[row["kind"]] = counts.get(row["kind"], 0) + 1
 
-    # the quick tabs: one button per group, the number is the shortcut
+    TAB_LABELS = [
+        ("combat", "Combat"),
+        ("esp", "ESP"),
+        ("world", "World Visuals"),
+        ("misc", "Misc/Exploits"),
+        ("settings", "Settings"),
+    ]
+    tabs = [
+        {
+            "id": tab_id,
+            "name": tab_name,
+            "key": idx + 1,
+            "rows": len([r for r in rows if any(s["id"] == r["group"] and s["tab"] == tab_id for s in sections)]),
+        }
+        for idx, (tab_id, tab_name) in enumerate(TAB_LABELS)
+    ]
+
     groups = []
     for index, section in enumerate(sections):
         group = dict(section)
@@ -185,6 +202,7 @@ def build():
         groups.append(group)
 
     return {
+        "tabs": tabs,
         "sections": sections,
         "groups": groups,
         "rows": rows,

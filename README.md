@@ -129,24 +129,22 @@ The script fetches the UI library at runtime, in order:
 
 The logo is embedded in `overtonight.lua`, so no second request is needed.
 
-## The gameplay layer
+## The 5-tab layout
 
-The `gameplay` tab holds **283 rows** that implement **128** of the 128
-canonical gameplay features of the three uploaded Lucky artifacts. Every tier 1,
-tier 2 and tier 3 canonical feature is unified in a single private build, and
-every stateful row is a normal setting with a flag so it is saved with the
-profiles.
+The window is organised into five dedicated tabs — **Combat**, **ESP**,
+**World Visuals**, **Misc/Exploits** and **Settings** — with balanced left and
+right columns on every tab. Across the four gameplay tabs sit **283 rows** that
+implement **128** of the 128 canonical gameplay features of the three uploaded
+Lucky artifacts. Every stateful row is a normal setting with a flag so it is
+saved with the profiles.
 
-| section | what it holds |
-|---|---|
-| aim | silent aim (Tomboy Hook), aim assist and instant equip (backtrack.tech), hitbox lift and crosshair target status (Pin.Reta), target filters, hit chance, inventory viewer, target panel, tracer, snapline and item finder |
-| gun mods | no recoil, no bob, instant aim, instant bullet, instant mosin, rapid fire, rapid knife, sprint animation removal, unlocked fire modes, removed obstructions, double tap and muzzle flash |
-| desync | anti aim, fake lag, resolve desync, underground bind, sky peek, tp peek, sit resolve, server resolver, stream sync, ghost of the server position and floor clip |
-| esp | boxes, labels, health bar, skeleton, visible markers, chams, object esp, desyncing esp, corpse esp, high-kd marker and surrounding player markers |
-| movement | fly, speed, jump hack, bunny hop, no fall damage, instant lean, no drown, water physics removal, landmine removal, multi use, third person, walk on water, long jump, gravity and pickup aura |
-| world & view | field of view, zoom, aspect ratio, crosshair, viewmodel, self chams, custom offset, screen removals, whiz volume, look indicator, pitch visualizer, bullet impacts, skybox, potato mode, terrain colours, lighting, glare, haze, clouds, grass, foliage, extractions and cars |
-| hud | hitmarker, hit effect, hit vfx, hit logs, hit sound, session data, client data spoofer, ui hider and notifiers |
-| utility | freecam, tp kill, position and rotation spoofer, force render, sort inventory, mod and cheater detectors, animation player, custom pitch, trash talk, skin unlocker, character reset, mine detonation, uaz spawn and trader tools |
+| tab | left column | right column |
+|---|---|---|
+| **Combat** | silent aim & assist, aim visuals & target | gun & melee mods, anti-aim & resolvers |
+| **ESP** | player esp, look & threat alerts | chams & models, corpse, loot & world esp |
+| **World Visuals** | camera & viewmodel, crosshair & hit visuals | lighting, sky & atmosphere, terrain & map visuals, hud, audio & screen removals |
+| **Misc/Exploits** | movement, character, spoofers & anims | exploits & world actions, detectors & chat, 3D inspector |
+| **Settings** | theming, interface, menu keybinds | profiles, quick actions, favourites, recently used |
 
 The behaviour lives in `src/ovx/gameplay_features.lua`, the state, the engine
 adapter, the menu and the hooks in `src/ovx/gameplay.lua`. The weapon settings
@@ -157,35 +155,13 @@ hook is put back and every instance is destroyed when the script is unloaded.
 `docs/lucky-gameplay-implementation.md` has the full list, the donor of every
 feature and the reasons behind the merge.
 
-### The quick tabs
+### Tab shortcuts & layout
 
-283 rows in two columns read as one long list, so the tab opens with a strip of
-**compact quick tabs** on top — one button per group plus an `all` button that
-shows every group again. The buttons carry the small square of the reference
-menus: it is filled while its group is open. Every group header gets the same
-accent mark and the shortcut of its group in brackets, the way the reference
-shows a key slot.
-
-| key | group |
-|---|---|
-| `1` | aim |
-| `2` | gun mods |
-| `3` | desync |
-| `4` | esp |
-| `5` | movement |
-| `6` | world & view |
-| `7` | hud |
-| `8` | utility |
-| `0` | every group |
-
-The number keys only work while the `gameplay` tab is open and never with
-`ctrl` or `shift`, so they do not collide with the shortcuts of the menu. A row
-that is found through the search overlay opens its group first, and the group
-that was open last is remembered with the profile.
-
-The strip is built in `src/ovx/gameplay_menu.lua`. It only moves the groups
-around: every row keeps its flag, its tooltip and its behaviour, and the
-library keeps ownership of the controls.
+Every tab populates both its left and right columns simultaneously so half the
+window is never left empty. `Ctrl+1`–`Ctrl+5` switch between **Combat**,
+**ESP**, **World Visuals**, **Misc/Exploits** and **Settings** without stealing
+the in-game `1`–`5` weapon hotbar keys, and selecting any setting in the search
+overlay or command palette switches straight to the tab that owns it.
 
 ### The gameplay preview
 

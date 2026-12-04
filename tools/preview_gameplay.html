@@ -30,7 +30,7 @@
 
   /* ---------- the menu window ---------- */
   .window{
-    width:520px; height:700px; flex:none;
+    width:560px; height:700px; flex:none;
     background:#0b0b10;
     border:1px solid #2a2a34;
     box-shadow: 0 30px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(139,92,246,.10);
@@ -200,19 +200,12 @@
       <div class="t">OverTonight - Private</div>
       <div class="close" title="close"></div>
     </div>
-    <div class="tabs">
-      <div class="tab">combat</div>
-      <div class="tab">visuals</div>
-      <div class="tab active">gameplay</div>
-      <div class="tab">config</div>
-      <div class="tab">misc</div>
-    </div>
+    <div class="tabs" id="tabs"></div>
     <div class="toolbar">
-      <input id="search" type="text" placeholder="search the gameplay rows..." />
+      <input id="search" type="text" placeholder="search across all tabs..." />
       <div class="toggle on" id="showTags">features</div>
       <div class="count" id="count"></div>
     </div>
-    <div class="quicktabs" id="quicktabs"></div>
     <div class="columns">
       <div class="col" id="colL"></div>
       <div class="col" id="colR"></div>
@@ -220,14 +213,12 @@
   </div>
 
   <div class="panel">
-    <h1>The gameplay layer</h1>
+    <h1>The 5-tab menu layout</h1>
     <div class="sub">
-      Every row below is generated from <code>src/ovx/gameplay.lua</code>, so this page shows the
-      menu that actually ships. The tag on a row is the canonical Lucky feature it implements.
-      The strip above the columns are the <b>quick tabs</b>: one compact button per group, with
-      <b>all</b> to open every group again. The tab opens with the first group, just like the
-      menu does; the number behind a group header is the key that switches to it while the
-      gameplay tab is open.
+      Every gameplay row is generated from <code>src/ovx/gameplay.lua</code> across the dedicated
+      tabs: <b>Combat</b>, <b>ESP</b>, <b>World Visuals</b>, <b>Misc/Exploits</b> and
+      <b>Settings</b>. Both the left and right columns of every tab stay populated and visible side
+      by side, matching the live in-game menu.
     </div>
     <div class="stats" id="stats"></div>
     <h2>canonical features</h2>
@@ -438,13 +429,13 @@ function renderItem(row){
   return node;
 }
 
-function renderSection(section, rows, key){
+function renderSection(section, rows){
   const s = el('div','section');
   s.dataset.group = section.id;
+  s.dataset.tab = section.tab || 'combat';
   const head = el('div','shead');
   head.appendChild(el('span','mark'));
   head.appendChild(el('span','name',section.name));
-  if (key) head.appendChild(el('span','key','[' + key + ']'));
   head.appendChild(el('span','badge', rows.length + ' items'));
   s.appendChild(head);
   const body = el('div','sbody');
@@ -453,33 +444,24 @@ function renderSection(section, rows, key){
   return s;
 }
 
-/* ------------------------------------------------------- the quick tabs */
-// the tab opens with the first group, the way it does in the menu
-const STATE = { group: DATA.groups.length ? DATA.groups[0].id : 'all' };
+/* ----------------------------------------------------------- the 5 tabs */
+const STATE = { tab: (DATA.tabs && DATA.tabs.length) ? DATA.tabs[0].id : 'combat' };
 
-function renderQuickTabs(){
-  const box = document.getElementById('quicktabs');
+function renderTabs(){
+  const box = document.getElementById('tabs');
+  if (!box) return;
   box.innerHTML = '';
 
-  function tab(group, label, title){
-    const node = el('div','qtab');
-    node.dataset.group = group;
-    node.appendChild(el('span','dot'));
-    node.appendChild(el('span',null,label));
-    if (title) node.title = title;
+  (DATA.tabs || []).forEach(tabInfo => {
+    const node = el('div','tab', tabInfo.name);
+    node.dataset.tab = tabInfo.id;
+    node.title = tabInfo.name + (tabInfo.rows ? (' — ' + tabInfo.rows + ' gameplay rows') : ' — interface & profiles');
     node.addEventListener('click', () => {
-      STATE.group = group;
+      STATE.tab = tabInfo.id;
       applyFilters();
     });
     box.appendChild(node);
-    return node;
-  }
-
-  DATA.groups.forEach(group => {
-    tab(group.id, group.short,
-        group.name + ' — ' + group.rows + ' rows, shortcut [' + group.key + ']');
   });
-  tab('all', 'all', 'show every group');
 }
 
 function render(){
@@ -488,10 +470,27 @@ function render(){
   DATA.sections.forEach(section => {
     const rows = DATA.rows.filter(row => row.group === section.id);
     if (!rows.length) return;
-    const group = DATA.groups.filter(g => g.id === section.id)[0];
-    const node = renderSection(section, rows, group ? group.key : null);
+    const node = renderSection(section, rows);
     document.getElementById(section.side === 'right' ? 'colR' : 'colL').appendChild(node);
   });
+  // Preview summary sections for the Settings tab
+  const settingsLeft = el('div','section');
+  settingsLeft.dataset.group = 'settings_ui';
+  settingsLeft.dataset.tab = 'settings';
+  const slHead = el('div','shead');
+  slHead.appendChild(el('span','mark'));
+  slHead.appendChild(el('span','name','theming, interface & keybinds'));
+  settingsLeft.appendChild(slHead);
+  document.getElementById('colL').appendChild(settingsLeft);
+
+  const settingsRight = el('div','section');
+  settingsRight.dataset.group = 'settings_profiles';
+  settingsRight.dataset.tab = 'settings';
+  const srHead = el('div','shead');
+  srHead.appendChild(el('span','mark'));
+  srHead.appendChild(el('span','name','profiles, quick actions & lists'));
+  settingsRight.appendChild(srHead);
+  document.getElementById('colR').appendChild(settingsRight);
 }
 
 function renderStats(){
@@ -528,15 +527,19 @@ function renderFeatures(){
 
 function applyFilters(){
   const needle = document.getElementById('search').value.trim().toLowerCase();
-  const group = STATE.group;
+  const activeTab = STATE.tab;
   let shown = 0;
 
   document.querySelectorAll('.section').forEach(section => {
-    const inGroup = group === 'all' || section.dataset.group === group;
+    const inTab = needle ? (section.dataset.tab !== 'settings') : (section.dataset.tab === activeTab);
+    if (section.dataset.tab === 'settings' && !needle) {
+      section.classList.toggle('hidden', activeTab !== 'settings');
+      return;
+    }
     let rows = 0;
     section.querySelectorAll('.grow').forEach(node => {
       const hit = !needle || (node.dataset.search || '').indexOf(needle) !== -1;
-      const show = inGroup && hit;
+      const show = inTab && hit;
       node.classList.toggle('hidden', !show);
       if (show) rows++;
     });
@@ -544,16 +547,14 @@ function applyFilters(){
     shown += rows;
   });
 
-  document.querySelectorAll('.qtab').forEach(tab => {
-    tab.classList.toggle('active', tab.dataset.group === group);
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.classList.toggle('active', !needle && tab.dataset.tab === activeTab);
   });
 
   document.getElementById('count').textContent = shown + ' / ' + DATA.totals.rows;
 }
 
 document.getElementById('search').addEventListener('input', () => {
-  // a search reaches every group, so the quick tabs step out of the way
-  if (document.getElementById('search').value.trim() !== '') STATE.group = 'all';
   applyFilters();
 });
 const tagToggle = document.getElementById('showTags');
@@ -563,7 +564,7 @@ tagToggle.addEventListener('click', () => {
 });
 
 render();
-renderQuickTabs();
+renderTabs();
 renderStats();
 renderFeatures();
 applyFilters();

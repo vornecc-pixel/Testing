@@ -30,7 +30,7 @@
 
   /* ---------- the menu window ---------- */
   .window{
-    width:520px; height:700px; flex:none;
+    width:560px; height:700px; flex:none;
     background:#0b0b10;
     border:1px solid #2a2a34;
     box-shadow: 0 30px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(139,92,246,.10);
@@ -200,19 +200,12 @@
       <div class="t">OverTonight - Private</div>
       <div class="close" title="close"></div>
     </div>
-    <div class="tabs">
-      <div class="tab">combat</div>
-      <div class="tab">visuals</div>
-      <div class="tab active">gameplay</div>
-      <div class="tab">config</div>
-      <div class="tab">misc</div>
-    </div>
+    <div class="tabs" id="tabs"></div>
     <div class="toolbar">
-      <input id="search" type="text" placeholder="search the gameplay rows..." />
+      <input id="search" type="text" placeholder="search across all tabs..." />
       <div class="toggle on" id="showTags">features</div>
       <div class="count" id="count"></div>
     </div>
-    <div class="quicktabs" id="quicktabs"></div>
     <div class="columns">
       <div class="col" id="colL"></div>
       <div class="col" id="colR"></div>
@@ -220,14 +213,12 @@
   </div>
 
   <div class="panel">
-    <h1>The gameplay layer</h1>
+    <h1>The 5-tab menu layout</h1>
     <div class="sub">
-      Every row below is generated from <code>src/ovx/gameplay.lua</code>, so this page shows the
-      menu that actually ships. The tag on a row is the canonical Lucky feature it implements.
-      The strip above the columns are the <b>quick tabs</b>: one compact button per group, with
-      <b>all</b> to open every group again. The tab opens with the first group, just like the
-      menu does; the number behind a group header is the key that switches to it while the
-      gameplay tab is open.
+      Every gameplay row is generated from <code>src/ovx/gameplay.lua</code> across the dedicated
+      tabs: <b>Combat</b>, <b>ESP</b>, <b>World Visuals</b>, <b>Misc/Exploits</b> and
+      <b>Settings</b>. Both the left and right columns of every tab stay populated and visible side
+      by side, matching the live in-game menu.
     </div>
     <div class="stats" id="stats"></div>
     <h2>canonical features</h2>
@@ -243,52 +234,155 @@
 
 <script>
 const DATA = {
+ "tabs": [
+  {
+   "id": "combat",
+   "name": "Combat",
+   "key": 1,
+   "rows": 92
+  },
+  {
+   "id": "esp",
+   "name": "ESP",
+   "key": 2,
+   "rows": 49
+  },
+  {
+   "id": "world",
+   "name": "World Visuals",
+   "key": 3,
+   "rows": 80
+  },
+  {
+   "id": "misc",
+   "name": "Misc/Exploits",
+   "key": 4,
+   "rows": 62
+  },
+  {
+   "id": "settings",
+   "name": "Settings",
+   "key": 5,
+   "rows": 0
+  }
+ ],
  "sections": [
   {
    "id": "aim",
-   "name": "aim",
+   "tab": "combat",
+   "name": "silent aim & assist",
    "short": "aim",
    "side": "left"
   },
   {
+   "id": "aim_visuals",
+   "tab": "combat",
+   "name": "aim visuals & target",
+   "short": "target",
+   "side": "left"
+  },
+  {
    "id": "gun",
-   "name": "gun mods",
+   "tab": "combat",
+   "name": "gun & melee mods",
    "short": "gun",
    "side": "right"
   },
   {
    "id": "desync",
-   "name": "desync",
+   "tab": "combat",
+   "name": "anti-aim & resolvers",
    "short": "desync",
-   "side": "left"
+   "side": "right"
   },
   {
    "id": "esp",
-   "name": "esp",
-   "short": "esp",
+   "tab": "esp",
+   "name": "player esp",
+   "short": "players",
+   "side": "left"
+  },
+  {
+   "id": "esp_threat",
+   "tab": "esp",
+   "name": "look & threat alerts",
+   "short": "alerts",
+   "side": "left"
+  },
+  {
+   "id": "esp_chams",
+   "tab": "esp",
+   "name": "chams & models",
+   "short": "chams",
+   "side": "right"
+  },
+  {
+   "id": "esp_world",
+   "tab": "esp",
+   "name": "corpse, loot & world esp",
+   "short": "world esp",
+   "side": "right"
+  },
+  {
+   "id": "view_camera",
+   "tab": "world",
+   "name": "camera & viewmodel",
+   "short": "camera",
+   "side": "left"
+  },
+  {
+   "id": "view_fx",
+   "tab": "world",
+   "name": "crosshair & hit visuals",
+   "short": "hit fx",
+   "side": "left"
+  },
+  {
+   "id": "world_lighting",
+   "tab": "world",
+   "name": "lighting, sky & atmosphere",
+   "short": "lighting",
+   "side": "right"
+  },
+  {
+   "id": "world_terrain",
+   "tab": "world",
+   "name": "terrain & map visuals",
+   "short": "terrain",
+   "side": "right"
+  },
+  {
+   "id": "hud",
+   "tab": "world",
+   "name": "hud, audio & screen removals",
+   "short": "hud",
    "side": "right"
   },
   {
    "id": "move",
+   "tab": "misc",
    "name": "movement",
    "short": "move",
    "side": "left"
   },
   {
-   "id": "view",
-   "name": "world & view",
-   "short": "view",
-   "side": "right"
-  },
-  {
-   "id": "hud",
-   "name": "hud",
-   "short": "hud",
+   "id": "spoof",
+   "tab": "misc",
+   "name": "character, spoofers & anims",
+   "short": "spoof",
    "side": "left"
   },
   {
+   "id": "exploits",
+   "tab": "misc",
+   "name": "exploits & world actions",
+   "short": "exploits",
+   "side": "right"
+  },
+  {
    "id": "util",
-   "name": "utility",
+   "tab": "misc",
+   "name": "detectors & chat",
    "short": "util",
    "side": "right"
   }
@@ -296,67 +390,156 @@ const DATA = {
  "groups": [
   {
    "id": "aim",
-   "name": "aim",
+   "tab": "combat",
+   "name": "silent aim & assist",
    "short": "aim",
    "side": "left",
    "key": 1,
-   "rows": 51
+   "rows": 35
+  },
+  {
+   "id": "aim_visuals",
+   "tab": "combat",
+   "name": "aim visuals & target",
+   "short": "target",
+   "side": "left",
+   "key": 2,
+   "rows": 14
   },
   {
    "id": "gun",
-   "name": "gun mods",
+   "tab": "combat",
+   "name": "gun & melee mods",
    "short": "gun",
    "side": "right",
-   "key": 2,
+   "key": 3,
    "rows": 16
   },
   {
    "id": "desync",
-   "name": "desync",
+   "tab": "combat",
+   "name": "anti-aim & resolvers",
    "short": "desync",
-   "side": "left",
-   "key": 3,
-   "rows": 28
+   "side": "right",
+   "key": 4,
+   "rows": 27
   },
   {
    "id": "esp",
-   "name": "esp",
-   "short": "esp",
-   "side": "right",
-   "key": 4,
-   "rows": 39
-  },
-  {
-   "id": "move",
-   "name": "movement",
-   "short": "move",
+   "tab": "esp",
+   "name": "player esp",
+   "short": "players",
    "side": "left",
    "key": 5,
-   "rows": 26
+   "rows": 21
   },
   {
-   "id": "view",
-   "name": "world & view",
-   "short": "view",
-   "side": "right",
+   "id": "esp_threat",
+   "tab": "esp",
+   "name": "look & threat alerts",
+   "short": "alerts",
+   "side": "left",
    "key": 6,
-   "rows": 63
+   "rows": 4
+  },
+  {
+   "id": "esp_chams",
+   "tab": "esp",
+   "name": "chams & models",
+   "short": "chams",
+   "side": "right",
+   "key": 7,
+   "rows": 7
+  },
+  {
+   "id": "esp_world",
+   "tab": "esp",
+   "name": "corpse, loot & world esp",
+   "short": "world esp",
+   "side": "right",
+   "key": 8,
+   "rows": 17
+  },
+  {
+   "id": "view_camera",
+   "tab": "world",
+   "name": "camera & viewmodel",
+   "short": "camera",
+   "side": "left",
+   "key": 9,
+   "rows": 17
+  },
+  {
+   "id": "view_fx",
+   "tab": "world",
+   "name": "crosshair & hit visuals",
+   "short": "hit fx",
+   "side": "left",
+   "key": 10,
+   "rows": 22
+  },
+  {
+   "id": "world_lighting",
+   "tab": "world",
+   "name": "lighting, sky & atmosphere",
+   "short": "lighting",
+   "side": "right",
+   "key": 11,
+   "rows": 19
+  },
+  {
+   "id": "world_terrain",
+   "tab": "world",
+   "name": "terrain & map visuals",
+   "short": "terrain",
+   "side": "right",
+   "key": 12,
+   "rows": 10
   },
   {
    "id": "hud",
-   "name": "hud",
+   "tab": "world",
+   "name": "hud, audio & screen removals",
    "short": "hud",
+   "side": "right",
+   "key": 13,
+   "rows": 12
+  },
+  {
+   "id": "move",
+   "tab": "misc",
+   "name": "movement",
+   "short": "move",
    "side": "left",
-   "key": 7,
-   "rows": 23
+   "key": 14,
+   "rows": 19
+  },
+  {
+   "id": "spoof",
+   "tab": "misc",
+   "name": "character, spoofers & anims",
+   "short": "spoof",
+   "side": "left",
+   "key": 15,
+   "rows": 20
+  },
+  {
+   "id": "exploits",
+   "tab": "misc",
+   "name": "exploits & world actions",
+   "short": "exploits",
+   "side": "right",
+   "key": 16,
+   "rows": 18
   },
   {
    "id": "util",
-   "name": "utility",
+   "tab": "misc",
+   "name": "detectors & chat",
    "short": "util",
    "side": "right",
-   "key": 8,
-   "rows": 37
+   "key": 17,
+   "rows": 5
   }
  ],
  "rows": [
@@ -773,256 +956,6 @@ const DATA = {
    ]
   },
   {
-   "id": "gp_target_indicator",
-   "feature": [
-    "aim.indicator"
-   ],
-   "group": "aim",
-   "kind": "toggle",
-   "name": "target indicator",
-   "tooltip": "Marks the target on the screen.",
-   "default": false,
-   "feature_names": [
-    "Target indicator and target line"
-   ]
-  },
-  {
-   "id": "gp_target_line",
-   "feature": [
-    "aim.indicator"
-   ],
-   "group": "aim",
-   "kind": "toggle",
-   "name": "target line",
-   "tooltip": "Draws a line from the crosshair to the target.",
-   "default": false,
-   "feature_names": [
-    "Target indicator and target line"
-   ]
-  },
-  {
-   "id": "gp_indicator_color",
-   "feature": [
-    "aim.indicator"
-   ],
-   "group": "aim",
-   "kind": "colorpicker",
-   "name": "indicator colour",
-   "tooltip": "The colour of the marker on the target.",
-   "default": "#FF5050",
-   "alpha": 1,
-   "feature_names": [
-    "Target indicator and target line"
-   ]
-  },
-  {
-   "id": "gp_tracer",
-   "feature": [
-    "aim.tracer"
-   ],
-   "group": "aim",
-   "kind": "toggle",
-   "name": "bullet tracer",
-   "tooltip": "Draws the bullet that leaves the barrel.",
-   "default": false,
-   "feature_names": [
-    "Bullet tracer"
-   ]
-  },
-  {
-   "id": "gp_tracer_style",
-   "feature": [
-    "aim.tracer"
-   ],
-   "group": "aim",
-   "kind": "dropdown",
-   "name": "tracer style",
-   "tooltip": "A straight beam or a beam that fades into the second colour.",
-   "multi": false,
-   "default": "Tracer 1",
-   "items": [
-    "Tracer 1",
-    "Tracer 2"
-   ],
-   "feature_names": [
-    "Bullet tracer"
-   ]
-  },
-  {
-   "id": "gp_tracer_thickness",
-   "feature": [
-    "aim.tracer"
-   ],
-   "group": "aim",
-   "kind": "slider",
-   "name": "tracer thickness",
-   "tooltip": "How thick the tracer is.",
-   "default": 0.5,
-   "min": 0.1,
-   "max": 3,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Bullet tracer"
-   ]
-  },
-  {
-   "id": "gp_tracer_lifetime",
-   "feature": [
-    "aim.tracer"
-   ],
-   "group": "aim",
-   "kind": "slider",
-   "name": "tracer lifetime",
-   "tooltip": "How long the tracer stays on the screen.",
-   "default": 1,
-   "min": 0.1,
-   "max": 5,
-   "interval": 0.1,
-   "suffix": "s",
-   "feature_names": [
-    "Bullet tracer"
-   ]
-  },
-  {
-   "id": "gp_tracer_color",
-   "feature": [
-    "aim.tracer"
-   ],
-   "group": "aim",
-   "kind": "colorpicker",
-   "name": "tracer colour",
-   "tooltip": "The colour the tracer starts in.",
-   "default": "#FFFFFF",
-   "alpha": 1,
-   "feature_names": [
-    "Bullet tracer"
-   ]
-  },
-  {
-   "id": "gp_tracer_color2",
-   "feature": [
-    "aim.tracer"
-   ],
-   "group": "aim",
-   "kind": "colorpicker",
-   "name": "tracer colour 2",
-   "tooltip": "The colour the tracer fades into.",
-   "default": "#0080FF",
-   "alpha": 1,
-   "feature_names": [
-    "Bullet tracer"
-   ]
-  },
-  {
-   "id": "gp_snapline",
-   "feature": [
-    "aim.snapline"
-   ],
-   "group": "aim",
-   "kind": "toggle",
-   "name": "snapline",
-   "tooltip": "Draws a line from the mouse to the target.",
-   "default": false,
-   "feature_names": [
-    "Snapline"
-   ]
-  },
-  {
-   "id": "gp_snapline_thickness",
-   "feature": [
-    "aim.snapline"
-   ],
-   "group": "aim",
-   "kind": "slider",
-   "name": "snapline thickness",
-   "tooltip": "How thick the snapline is.",
-   "default": 1.5,
-   "min": 0.5,
-   "max": 6,
-   "interval": 0.5,
-   "suffix": "",
-   "feature_names": [
-    "Snapline"
-   ]
-  },
-  {
-   "id": "gp_snapline_color",
-   "feature": [
-    "aim.snapline"
-   ],
-   "group": "aim",
-   "kind": "colorpicker",
-   "name": "snapline colour",
-   "tooltip": "The colour of the snapline at the mouse.",
-   "default": "#8B5CF6",
-   "alpha": 1,
-   "feature_names": [
-    "Snapline"
-   ]
-  },
-  {
-   "id": "gp_snapline_color2",
-   "feature": [
-    "aim.snapline"
-   ],
-   "group": "aim",
-   "kind": "colorpicker",
-   "name": "snapline colour 2",
-   "tooltip": "The colour of the snapline at the target.",
-   "default": "#FFFFFF",
-   "alpha": 1,
-   "feature_names": [
-    "Snapline"
-   ]
-  },
-  {
-   "id": "gp_inventory_viewer",
-   "feature": [
-    "aim.inventory_viewer"
-   ],
-   "group": "aim",
-   "kind": "toggle",
-   "name": "inventory viewer",
-   "tooltip": "Shows what the players around you are carrying.",
-   "default": false,
-   "feature_names": [
-    "Inventory viewer"
-   ]
-  },
-  {
-   "id": "gp_item_finder",
-   "feature": [
-    "aim.item_finder"
-   ],
-   "group": "aim",
-   "kind": "toggle",
-   "name": "item finder",
-   "tooltip": "Marks the items you are looking for in the world.",
-   "default": false,
-   "feature_names": [
-    "Item finder"
-   ]
-  },
-  {
-   "id": "gp_item_finder_glow",
-   "feature": [
-    "aim.item_finder"
-   ],
-   "group": "aim",
-   "kind": "slider",
-   "name": "item finder glow",
-   "tooltip": "The size of the glow around a wanted item.",
-   "default": 12,
-   "min": 0,
-   "max": 40,
-   "interval": 1,
-   "suffix": "",
-   "feature_names": [
-    "Item finder"
-   ]
-  },
-  {
    "id": "gp_lift_hitbox",
    "feature": [
     "aim.lift"
@@ -1200,6 +1133,224 @@ const DATA = {
    "suffix": "",
    "feature_names": [
     "Crosshair target status"
+   ]
+  },
+  {
+   "id": "gp_target_indicator",
+   "feature": [
+    "aim.indicator"
+   ],
+   "group": "aim_visuals",
+   "kind": "toggle",
+   "name": "target indicator",
+   "tooltip": "Marks the target on the screen.",
+   "default": false,
+   "feature_names": [
+    "Target indicator and target line"
+   ]
+  },
+  {
+   "id": "gp_target_line",
+   "feature": [
+    "aim.indicator"
+   ],
+   "group": "aim_visuals",
+   "kind": "toggle",
+   "name": "target line",
+   "tooltip": "Draws a line from the crosshair to the target.",
+   "default": false,
+   "feature_names": [
+    "Target indicator and target line"
+   ]
+  },
+  {
+   "id": "gp_indicator_color",
+   "feature": [
+    "aim.indicator"
+   ],
+   "group": "aim_visuals",
+   "kind": "colorpicker",
+   "name": "indicator colour",
+   "tooltip": "The colour of the marker on the target.",
+   "default": "#FF5050",
+   "alpha": 1,
+   "feature_names": [
+    "Target indicator and target line"
+   ]
+  },
+  {
+   "id": "gp_tracer",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim_visuals",
+   "kind": "toggle",
+   "name": "bullet tracer",
+   "tooltip": "Draws the bullet that leaves the barrel.",
+   "default": false,
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_style",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim_visuals",
+   "kind": "dropdown",
+   "name": "tracer style",
+   "tooltip": "A straight beam or a beam that fades into the second colour.",
+   "multi": false,
+   "default": "Tracer 1",
+   "items": [
+    "Tracer 1",
+    "Tracer 2"
+   ],
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_thickness",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim_visuals",
+   "kind": "slider",
+   "name": "tracer thickness",
+   "tooltip": "How thick the tracer is.",
+   "default": 0.5,
+   "min": 0.1,
+   "max": 3,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_lifetime",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim_visuals",
+   "kind": "slider",
+   "name": "tracer lifetime",
+   "tooltip": "How long the tracer stays on the screen.",
+   "default": 1,
+   "min": 0.1,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "s",
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_color",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim_visuals",
+   "kind": "colorpicker",
+   "name": "tracer colour",
+   "tooltip": "The colour the tracer starts in.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_tracer_color2",
+   "feature": [
+    "aim.tracer"
+   ],
+   "group": "aim_visuals",
+   "kind": "colorpicker",
+   "name": "tracer colour 2",
+   "tooltip": "The colour the tracer fades into.",
+   "default": "#0080FF",
+   "alpha": 1,
+   "feature_names": [
+    "Bullet tracer"
+   ]
+  },
+  {
+   "id": "gp_snapline",
+   "feature": [
+    "aim.snapline"
+   ],
+   "group": "aim_visuals",
+   "kind": "toggle",
+   "name": "snapline",
+   "tooltip": "Draws a line from the mouse to the target.",
+   "default": false,
+   "feature_names": [
+    "Snapline"
+   ]
+  },
+  {
+   "id": "gp_snapline_thickness",
+   "feature": [
+    "aim.snapline"
+   ],
+   "group": "aim_visuals",
+   "kind": "slider",
+   "name": "snapline thickness",
+   "tooltip": "How thick the snapline is.",
+   "default": 1.5,
+   "min": 0.5,
+   "max": 6,
+   "interval": 0.5,
+   "suffix": "",
+   "feature_names": [
+    "Snapline"
+   ]
+  },
+  {
+   "id": "gp_snapline_color",
+   "feature": [
+    "aim.snapline"
+   ],
+   "group": "aim_visuals",
+   "kind": "colorpicker",
+   "name": "snapline colour",
+   "tooltip": "The colour of the snapline at the mouse.",
+   "default": "#8B5CF6",
+   "alpha": 1,
+   "feature_names": [
+    "Snapline"
+   ]
+  },
+  {
+   "id": "gp_snapline_color2",
+   "feature": [
+    "aim.snapline"
+   ],
+   "group": "aim_visuals",
+   "kind": "colorpicker",
+   "name": "snapline colour 2",
+   "tooltip": "The colour of the snapline at the target.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Snapline"
+   ]
+  },
+  {
+   "id": "gp_inventory_viewer",
+   "feature": [
+    "aim.inventory_viewer"
+   ],
+   "group": "aim_visuals",
+   "kind": "toggle",
+   "name": "inventory viewer",
+   "tooltip": "Shows what the players around you are carrying.",
+   "default": false,
+   "feature_names": [
+    "Inventory viewer"
    ]
   },
   {
@@ -1602,20 +1753,6 @@ const DATA = {
    "suffix": "",
    "feature_names": [
     "Visualise server position"
-   ]
-  },
-  {
-   "id": "gp_floor_clip",
-   "feature": [
-    "desync.floor_clip"
-   ],
-   "group": "desync",
-   "kind": "toggle",
-   "name": "floor clip",
-   "tooltip": "Lets the character walk through the floor.",
-   "default": false,
-   "feature_names": [
-    "Floor clip"
    ]
   },
   {
@@ -2161,287 +2298,6 @@ const DATA = {
    ]
   },
   {
-   "id": "gp_esp_objects",
-   "feature": [
-    "esp.objects"
-   ],
-   "group": "esp",
-   "kind": "toggle",
-   "name": "object esp",
-   "tooltip": "Draws the exits, the vehicles and the dropped items of the map.",
-   "default": false,
-   "feature_names": [
-    "Object ESP (exits, vehicles, dropped items, helicopter)"
-   ]
-  },
-  {
-   "id": "gp_chams",
-   "feature": [
-    "esp.chams"
-   ],
-   "group": "esp",
-   "kind": "toggle",
-   "name": "chams",
-   "tooltip": "Replaces the material of the other players.",
-   "default": false,
-   "feature_names": [
-    "Chams"
-   ]
-  },
-  {
-   "id": "gp_chams_style",
-   "feature": [
-    "esp.chams"
-   ],
-   "group": "esp",
-   "kind": "dropdown",
-   "name": "chams style",
-   "tooltip": "The way the chams are coloured.",
-   "multi": false,
-   "default": "Flat",
-   "items": [
-    "Flat",
-    "Rainbow",
-    "Pulse",
-    "Health",
-    "Outline",
-    "Strobe",
-    "Team",
-    "Visible split"
-   ],
-   "feature_names": [
-    "Chams"
-   ]
-  },
-  {
-   "id": "gp_chams_color",
-   "feature": [
-    "esp.chams"
-   ],
-   "group": "esp",
-   "kind": "colorpicker",
-   "name": "chams colour",
-   "tooltip": "The colour of the flat chams.",
-   "default": "#8B5CF6",
-   "alpha": 1,
-   "feature_names": [
-    "Chams"
-   ]
-  },
-  {
-   "id": "gp_chams_intensity",
-   "feature": [
-    "esp.chams"
-   ],
-   "group": "esp",
-   "kind": "slider",
-   "name": "chams intensity",
-   "tooltip": "How strong the glow of the chams is.",
-   "default": 1,
-   "min": 0,
-   "max": 3,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Chams"
-   ]
-  },
-  {
-   "id": "gp_chams_saturation",
-   "feature": [
-    "esp.chams"
-   ],
-   "group": "esp",
-   "kind": "slider",
-   "name": "chams saturation",
-   "tooltip": "How colourful the chams are.",
-   "default": 1,
-   "min": 0,
-   "max": 2,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Chams"
-   ]
-  },
-  {
-   "id": "gp_desyncing",
-   "feature": [
-    "esp.desyncing"
-   ],
-   "group": "esp",
-   "kind": "toggle",
-   "name": "desyncing marker",
-   "tooltip": "Marks the players that are further away from the server than they look.",
-   "default": false,
-   "feature_names": [
-    "Desyncing marker"
-   ]
-  },
-  {
-   "id": "gp_desyncing_threshold",
-   "feature": [
-    "esp.desyncing"
-   ],
-   "group": "esp",
-   "kind": "slider",
-   "name": "desyncing threshold",
-   "tooltip": "How far the player has to be off the server position before it is marked.",
-   "default": 3,
-   "min": 2,
-   "max": 6,
-   "interval": 0.1,
-   "suffix": "st",
-   "feature_names": [
-    "Desyncing marker"
-   ]
-  },
-  {
-   "id": "gp_desyncing_color",
-   "feature": [
-    "esp.desyncing"
-   ],
-   "group": "esp",
-   "kind": "colorpicker",
-   "name": "desyncing colour",
-   "tooltip": "The colour of the desyncing label.",
-   "default": "#FFFFFF",
-   "alpha": 1,
-   "feature_names": [
-    "Desyncing marker"
-   ]
-  },
-  {
-   "id": "gp_desyncing_outline_color",
-   "feature": [
-    "esp.desyncing"
-   ],
-   "group": "esp",
-   "kind": "colorpicker",
-   "name": "desyncing outline",
-   "tooltip": "The colour of the outline around the desyncing label.",
-   "default": "#000000",
-   "alpha": 1,
-   "feature_names": [
-    "Desyncing marker"
-   ]
-  },
-  {
-   "id": "gp_corpse",
-   "feature": [
-    "esp.corpse"
-   ],
-   "group": "esp",
-   "kind": "toggle",
-   "name": "corpse esp",
-   "tooltip": "Marks the bodies that are lying on the map.",
-   "default": false,
-   "feature_names": [
-    "Corpse ESP"
-   ]
-  },
-  {
-   "id": "gp_corpse_name",
-   "feature": [
-    "esp.corpse"
-   ],
-   "group": "esp",
-   "kind": "toggle",
-   "name": "corpse name",
-   "tooltip": "Shows the name of the player the body belongs to.",
-   "default": true,
-   "feature_names": [
-    "Corpse ESP"
-   ]
-  },
-  {
-   "id": "gp_corpse_distance",
-   "feature": [
-    "esp.corpse"
-   ],
-   "group": "esp",
-   "kind": "toggle",
-   "name": "corpse distance",
-   "tooltip": "Shows how far the body is away.",
-   "default": true,
-   "feature_names": [
-    "Corpse ESP"
-   ]
-  },
-  {
-   "id": "gp_corpse_outline",
-   "feature": [
-    "esp.corpse"
-   ],
-   "group": "esp",
-   "kind": "toggle",
-   "name": "corpse outline",
-   "tooltip": "Draws an outline around the name of the body.",
-   "default": false,
-   "feature_names": [
-    "Corpse ESP"
-   ]
-  },
-  {
-   "id": "gp_corpse_color",
-   "feature": [
-    "esp.corpse"
-   ],
-   "group": "esp",
-   "kind": "colorpicker",
-   "name": "corpse colour",
-   "tooltip": "The colour of the label of the body.",
-   "default": "#FFFFFF",
-   "alpha": 1,
-   "feature_names": [
-    "Corpse ESP"
-   ]
-  },
-  {
-   "id": "gp_corpse_outline_color",
-   "feature": [
-    "esp.corpse"
-   ],
-   "group": "esp",
-   "kind": "colorpicker",
-   "name": "corpse outline colour",
-   "tooltip": "The colour of the outline around the label of the body.",
-   "default": "#000000",
-   "alpha": 1,
-   "feature_names": [
-    "Corpse ESP"
-   ]
-  },
-  {
-   "id": "gp_corpse_local",
-   "feature": [
-    "esp.corpse"
-   ],
-   "group": "esp",
-   "kind": "toggle",
-   "name": "local corpse",
-   "tooltip": "Marks your own body in a different colour.",
-   "default": false,
-   "feature_names": [
-    "Corpse ESP"
-   ]
-  },
-  {
-   "id": "gp_corpse_local_color",
-   "feature": [
-    "esp.corpse"
-   ],
-   "group": "esp",
-   "kind": "colorpicker",
-   "name": "local corpse colour",
-   "tooltip": "The colour of the label of your own body.",
-   "default": "#FF627F",
-   "alpha": 1,
-   "feature_names": [
-    "Corpse ESP"
-   ]
-  },
-  {
    "id": "gp_high_kd",
    "feature": [
     "esp.high_kd"
@@ -2488,415 +2344,435 @@ const DATA = {
    ]
   },
   {
-   "id": "gp_fly",
+   "id": "gp_look_indicator",
    "feature": [
-    "move.fly"
+    "view.look_indicator"
    ],
-   "group": "move",
+   "group": "esp_threat",
    "kind": "toggle",
-   "name": "fly hack",
-   "tooltip": "Lets you fly while holding the jump button.",
+   "name": "look indicator",
+   "tooltip": "Shows how far the other players are looking away from you.",
    "default": false,
    "feature_names": [
-    "Fly hack"
+    "Look indicator"
    ]
   },
   {
-   "id": "gp_fly_horizontal",
+   "id": "gp_look_threshold",
    "feature": [
-    "move.fly"
+    "view.look_indicator"
    ],
-   "group": "move",
+   "group": "esp_threat",
    "kind": "slider",
-   "name": "fly speed",
-   "tooltip": "How fast you fly sideways.",
-   "default": 60,
-   "min": 5,
-   "max": 300,
-   "interval": 5,
-   "suffix": "",
-   "feature_names": [
-    "Fly hack"
-   ]
-  },
-  {
-   "id": "gp_fly_vertical",
-   "feature": [
-    "move.fly"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "fly vertical speed",
-   "tooltip": "How fast you fly up and down.",
-   "default": 40,
-   "min": 5,
-   "max": 300,
-   "interval": 5,
-   "suffix": "",
-   "feature_names": [
-    "Fly hack"
-   ]
-  },
-  {
-   "id": "gp_fly_multiplier",
-   "feature": [
-    "move.fly"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "fly multiplier",
-   "tooltip": "Scales both fly speeds.",
-   "default": 1,
-   "min": 0.1,
-   "max": 5,
-   "interval": 0.1,
-   "suffix": "x",
-   "feature_names": [
-    "Fly hack"
-   ]
-  },
-  {
-   "id": "gp_speed",
-   "feature": [
-    "move.speed"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "speed hack",
-   "tooltip": "Multiplies the speed of the character.",
-   "default": false,
-   "feature_names": [
-    "Speed hack"
-   ]
-  },
-  {
-   "id": "gp_speed_value",
-   "feature": [
-    "move.speed"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "speed",
-   "tooltip": "The speed of the character.",
-   "default": 32,
-   "min": 16,
-   "max": 200,
+   "name": "look threshold",
+   "tooltip": "How close the player has to look at you before it is listed.",
+   "default": 85,
+   "min": 75,
+   "max": 100,
    "interval": 1,
+   "suffix": "%",
+   "feature_names": [
+    "Look indicator"
+   ]
+  },
+  {
+   "id": "gp_look_text_color",
+   "feature": [
+    "view.look_indicator"
+   ],
+   "group": "esp_threat",
+   "kind": "colorpicker",
+   "name": "look text colour",
+   "tooltip": "The colour of the look indicator.",
+   "default": "#FF627F",
+   "alpha": 1,
+   "feature_names": [
+    "Look indicator"
+   ]
+  },
+  {
+   "id": "gp_look_outline_color",
+   "feature": [
+    "view.look_indicator"
+   ],
+   "group": "esp_threat",
+   "kind": "colorpicker",
+   "name": "look outline colour",
+   "tooltip": "The colour of the outline around the look indicator.",
+   "default": "#000000",
+   "alpha": 1,
+   "feature_names": [
+    "Look indicator"
+   ]
+  },
+  {
+   "id": "gp_chams",
+   "feature": [
+    "esp.chams"
+   ],
+   "group": "esp_chams",
+   "kind": "toggle",
+   "name": "chams",
+   "tooltip": "Replaces the material of the other players.",
+   "default": false,
+   "feature_names": [
+    "Chams"
+   ]
+  },
+  {
+   "id": "gp_chams_style",
+   "feature": [
+    "esp.chams"
+   ],
+   "group": "esp_chams",
+   "kind": "dropdown",
+   "name": "chams style",
+   "tooltip": "The way the chams are coloured.",
+   "multi": false,
+   "default": "Flat",
+   "items": [
+    "Flat",
+    "Rainbow",
+    "Pulse",
+    "Health",
+    "Outline",
+    "Strobe",
+    "Team",
+    "Visible split"
+   ],
+   "feature_names": [
+    "Chams"
+   ]
+  },
+  {
+   "id": "gp_chams_color",
+   "feature": [
+    "esp.chams"
+   ],
+   "group": "esp_chams",
+   "kind": "colorpicker",
+   "name": "chams colour",
+   "tooltip": "The colour of the flat chams.",
+   "default": "#8B5CF6",
+   "alpha": 1,
+   "feature_names": [
+    "Chams"
+   ]
+  },
+  {
+   "id": "gp_chams_intensity",
+   "feature": [
+    "esp.chams"
+   ],
+   "group": "esp_chams",
+   "kind": "slider",
+   "name": "chams intensity",
+   "tooltip": "How strong the glow of the chams is.",
+   "default": 1,
+   "min": 0,
+   "max": 3,
+   "interval": 0.1,
    "suffix": "",
    "feature_names": [
-    "Speed hack"
+    "Chams"
    ]
   },
   {
-   "id": "gp_bunnyhop",
+   "id": "gp_chams_saturation",
    "feature": [
-    "move.bunnyhop"
+    "esp.chams"
    ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "bunny hop",
-   "tooltip": "Jumps whenever you land.",
-   "default": false,
-   "feature_names": [
-    "Bunny hop"
-   ]
-  },
-  {
-   "id": "gp_no_fall",
-   "feature": [
-    "move.no_fall"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "no fall damage",
-   "tooltip": "Removes the damage of a fall.",
-   "default": false,
-   "feature_names": [
-    "No fall damage"
-   ]
-  },
-  {
-   "id": "gp_third_person",
-   "feature": [
-    "move.third_person"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "third person",
-   "tooltip": "Moves the camera behind the character.",
-   "default": false,
-   "feature_names": [
-    "Third person"
-   ]
-  },
-  {
-   "id": "gp_third_person_distance",
-   "feature": [
-    "move.third_person"
-   ],
-   "group": "move",
+   "group": "esp_chams",
    "kind": "slider",
-   "name": "third person distance",
-   "tooltip": "How far behind the character the camera sits.",
-   "default": 8,
+   "name": "chams saturation",
+   "tooltip": "How colourful the chams are.",
+   "default": 1,
+   "min": 0,
+   "max": 2,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Chams"
+   ]
+  },
+  {
+   "id": "gp_self_chams",
+   "feature": [
+    "view.self_chams"
+   ],
+   "group": "esp_chams",
+   "kind": "toggle",
+   "name": "self chams",
+   "tooltip": "Replaces the material of your own character.",
+   "default": false,
+   "feature_names": [
+    "Self chams"
+   ]
+  },
+  {
+   "id": "gp_self_chams_color",
+   "feature": [
+    "view.self_chams"
+   ],
+   "group": "esp_chams",
+   "kind": "colorpicker",
+   "name": "self chams colour",
+   "tooltip": "The colour of your own chams.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Self chams"
+   ]
+  },
+  {
+   "id": "gp_corpse",
+   "feature": [
+    "esp.corpse"
+   ],
+   "group": "esp_world",
+   "kind": "toggle",
+   "name": "corpse esp",
+   "tooltip": "Marks the bodies that are lying on the map.",
+   "default": false,
+   "feature_names": [
+    "Corpse ESP"
+   ]
+  },
+  {
+   "id": "gp_corpse_name",
+   "feature": [
+    "esp.corpse"
+   ],
+   "group": "esp_world",
+   "kind": "toggle",
+   "name": "corpse name",
+   "tooltip": "Shows the name of the player the body belongs to.",
+   "default": true,
+   "feature_names": [
+    "Corpse ESP"
+   ]
+  },
+  {
+   "id": "gp_corpse_distance",
+   "feature": [
+    "esp.corpse"
+   ],
+   "group": "esp_world",
+   "kind": "toggle",
+   "name": "corpse distance",
+   "tooltip": "Shows how far the body is away.",
+   "default": true,
+   "feature_names": [
+    "Corpse ESP"
+   ]
+  },
+  {
+   "id": "gp_corpse_outline",
+   "feature": [
+    "esp.corpse"
+   ],
+   "group": "esp_world",
+   "kind": "toggle",
+   "name": "corpse outline",
+   "tooltip": "Draws an outline around the name of the body.",
+   "default": false,
+   "feature_names": [
+    "Corpse ESP"
+   ]
+  },
+  {
+   "id": "gp_corpse_color",
+   "feature": [
+    "esp.corpse"
+   ],
+   "group": "esp_world",
+   "kind": "colorpicker",
+   "name": "corpse colour",
+   "tooltip": "The colour of the label of the body.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Corpse ESP"
+   ]
+  },
+  {
+   "id": "gp_corpse_outline_color",
+   "feature": [
+    "esp.corpse"
+   ],
+   "group": "esp_world",
+   "kind": "colorpicker",
+   "name": "corpse outline colour",
+   "tooltip": "The colour of the outline around the label of the body.",
+   "default": "#000000",
+   "alpha": 1,
+   "feature_names": [
+    "Corpse ESP"
+   ]
+  },
+  {
+   "id": "gp_corpse_local",
+   "feature": [
+    "esp.corpse"
+   ],
+   "group": "esp_world",
+   "kind": "toggle",
+   "name": "local corpse",
+   "tooltip": "Marks your own body in a different colour.",
+   "default": false,
+   "feature_names": [
+    "Corpse ESP"
+   ]
+  },
+  {
+   "id": "gp_corpse_local_color",
+   "feature": [
+    "esp.corpse"
+   ],
+   "group": "esp_world",
+   "kind": "colorpicker",
+   "name": "local corpse colour",
+   "tooltip": "The colour of the label of your own body.",
+   "default": "#FF627F",
+   "alpha": 1,
+   "feature_names": [
+    "Corpse ESP"
+   ]
+  },
+  {
+   "id": "gp_desyncing",
+   "feature": [
+    "esp.desyncing"
+   ],
+   "group": "esp_world",
+   "kind": "toggle",
+   "name": "desyncing marker",
+   "tooltip": "Marks the players that are further away from the server than they look.",
+   "default": false,
+   "feature_names": [
+    "Desyncing marker"
+   ]
+  },
+  {
+   "id": "gp_desyncing_threshold",
+   "feature": [
+    "esp.desyncing"
+   ],
+   "group": "esp_world",
+   "kind": "slider",
+   "name": "desyncing threshold",
+   "tooltip": "How far the player has to be off the server position before it is marked.",
+   "default": 3,
    "min": 2,
+   "max": 6,
+   "interval": 0.1,
+   "suffix": "st",
+   "feature_names": [
+    "Desyncing marker"
+   ]
+  },
+  {
+   "id": "gp_desyncing_color",
+   "feature": [
+    "esp.desyncing"
+   ],
+   "group": "esp_world",
+   "kind": "colorpicker",
+   "name": "desyncing colour",
+   "tooltip": "The colour of the desyncing label.",
+   "default": "#FFFFFF",
+   "alpha": 1,
+   "feature_names": [
+    "Desyncing marker"
+   ]
+  },
+  {
+   "id": "gp_desyncing_outline_color",
+   "feature": [
+    "esp.desyncing"
+   ],
+   "group": "esp_world",
+   "kind": "colorpicker",
+   "name": "desyncing outline",
+   "tooltip": "The colour of the outline around the desyncing label.",
+   "default": "#000000",
+   "alpha": 1,
+   "feature_names": [
+    "Desyncing marker"
+   ]
+  },
+  {
+   "id": "gp_esp_objects",
+   "feature": [
+    "esp.objects"
+   ],
+   "group": "esp_world",
+   "kind": "toggle",
+   "name": "object esp",
+   "tooltip": "Draws the exits, the vehicles and the dropped items of the map.",
+   "default": false,
+   "feature_names": [
+    "Object ESP (exits, vehicles, dropped items, helicopter)"
+   ]
+  },
+  {
+   "id": "gp_item_finder",
+   "feature": [
+    "aim.item_finder"
+   ],
+   "group": "esp_world",
+   "kind": "toggle",
+   "name": "item finder",
+   "tooltip": "Marks the items you are looking for in the world.",
+   "default": false,
+   "feature_names": [
+    "Item finder"
+   ]
+  },
+  {
+   "id": "gp_item_finder_glow",
+   "feature": [
+    "aim.item_finder"
+   ],
+   "group": "esp_world",
+   "kind": "slider",
+   "name": "item finder glow",
+   "tooltip": "The size of the glow around a wanted item.",
+   "default": 12,
+   "min": 0,
    "max": 40,
    "interval": 1,
    "suffix": "",
    "feature_names": [
-    "Third person"
+    "Item finder"
    ]
   },
   {
-   "id": "gp_jesus",
+   "id": "gp_show_extractions",
    "feature": [
-    "move.jesus"
+    "world.objects"
    ],
-   "group": "move",
+   "group": "esp_world",
    "kind": "toggle",
-   "name": "walk on water",
-   "tooltip": "Keeps the character on top of the water.",
+   "name": "show extractions",
+   "tooltip": "Marks the places where you can leave the map.",
    "default": false,
    "feature_names": [
-    "Walk on water"
+    "Show extractions and cars"
    ]
   },
   {
-   "id": "gp_long_jump",
+   "id": "gp_show_cars",
    "feature": [
-    "move.long_jump"
+    "world.objects"
    ],
-   "group": "move",
+   "group": "esp_world",
    "kind": "toggle",
-   "name": "long jump",
-   "tooltip": "Adds a force in the direction you look at.",
+   "name": "show cars",
+   "tooltip": "Marks the cars that are on the map.",
    "default": false,
    "feature_names": [
-    "Long jump"
-   ]
-  },
-  {
-   "id": "gp_long_jump_forward",
-   "feature": [
-    "move.long_jump"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "forward force",
-   "tooltip": "How hard the long jump pushes you forward.",
-   "default": 60,
-   "min": 0,
-   "max": 300,
-   "interval": 5,
-   "suffix": "",
-   "feature_names": [
-    "Long jump"
-   ]
-  },
-  {
-   "id": "gp_long_jump_upward",
-   "feature": [
-    "move.long_jump"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "upward force",
-   "tooltip": "How hard the long jump pushes you up.",
-   "default": 45,
-   "min": 0,
-   "max": 300,
-   "interval": 5,
-   "suffix": "",
-   "feature_names": [
-    "Long jump"
-   ]
-  },
-  {
-   "id": "gp_long_jump_cooldown",
-   "feature": [
-    "move.long_jump"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "cooldown",
-   "tooltip": "How long you have to wait between two long jumps.",
-   "default": 1000,
-   "min": 100,
-   "max": 5000,
-   "interval": 50,
-   "suffix": "ms",
-   "feature_names": [
-    "Long jump"
-   ]
-  },
-  {
-   "id": "gp_gravity",
-   "feature": [
-    "move.gravity"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "gravity",
-   "tooltip": "Changes the gravity of the workspace.",
-   "default": false,
-   "feature_names": [
-    "Gravity and slope angle"
-   ]
-  },
-  {
-   "id": "gp_gravity_value",
-   "feature": [
-    "move.gravity"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "gravity value",
-   "tooltip": "The gravity the workspace is set to.",
-   "default": 196.2,
-   "min": 0,
-   "max": 500,
-   "interval": 1,
-   "suffix": "",
-   "feature_names": [
-    "Gravity and slope angle"
-   ]
-  },
-  {
-   "id": "gp_pickup_aura",
-   "feature": [
-    "move.pickup_aura"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "pickup aura",
-   "tooltip": "Pulls the items around you towards you.",
-   "default": false,
-   "feature_names": [
-    "Pickup aura"
-   ]
-  },
-  {
-   "id": "gp_pickup_aura_range",
-   "feature": [
-    "move.pickup_aura"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "aura range",
-   "tooltip": "How far the aura reaches.",
-   "default": 12,
-   "min": 2,
-   "max": 60,
-   "interval": 1,
-   "suffix": "",
-   "feature_names": [
-    "Pickup aura"
-   ]
-  },
-  {
-   "id": "gp_jump_hack",
-   "feature": [
-    "move.jumphack"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "jump hack",
-   "tooltip": "Raises the jump height of the character.",
-   "default": false,
-   "feature_names": [
-    "Jump hack"
-   ]
-  },
-  {
-   "id": "gp_jump_height",
-   "feature": [
-    "move.jumphack"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "jump height",
-   "tooltip": "How high the character jumps.",
-   "default": 3,
-   "min": 0.1,
-   "max": 20,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Jump hack"
-   ]
-  },
-  {
-   "id": "gp_no_drown",
-   "feature": [
-    "move.no_drown"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "no drowning",
-   "tooltip": "Stops the game from drowning the character.",
-   "default": false,
-   "feature_names": [
-    "No drowning"
-   ]
-  },
-  {
-   "id": "gp_no_water_physics",
-   "feature": [
-    "move.no_water_physics"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "no water physics",
-   "tooltip": "Stops the character from swimming in the water.",
-   "default": false,
-   "feature_names": [
-    "No water physics"
-   ]
-  },
-  {
-   "id": "gp_multi_use",
-   "feature": [
-    "move.multi_use"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "multi use",
-   "tooltip": "Uses the item in your hand more than once.",
-   "default": false,
-   "feature_names": [
-    "Multi use"
-   ]
-  },
-  {
-   "id": "gp_multi_use_times",
-   "feature": [
-    "move.multi_use"
-   ],
-   "group": "move",
-   "kind": "slider",
-   "name": "use times",
-   "tooltip": "How many times the item is used.",
-   "default": 2,
-   "min": 1,
-   "max": 10,
-   "interval": 1,
-   "suffix": "",
-   "feature_names": [
-    "Multi use"
-   ]
-  },
-  {
-   "id": "gp_remove_mines",
-   "feature": [
-    "move.mines"
-   ],
-   "group": "move",
-   "kind": "toggle",
-   "name": "remove mines",
-   "tooltip": "Removes the landmines that are lying on the map.",
-   "default": false,
-   "feature_names": [
-    "Remove mines"
+    "Show extractions and cars"
    ]
   },
   {
@@ -2904,7 +2780,7 @@ const DATA = {
    "feature": [
     "view.fov"
    ],
-   "group": "view",
+   "group": "view_camera",
    "kind": "toggle",
    "name": "fov override",
    "tooltip": "Sets the field of view of the camera.",
@@ -2918,7 +2794,7 @@ const DATA = {
    "feature": [
     "view.fov"
    ],
-   "group": "view",
+   "group": "view_camera",
    "kind": "slider",
    "name": "fov value",
    "tooltip": "The field of view of the camera.",
@@ -2932,11 +2808,250 @@ const DATA = {
    ]
   },
   {
+   "id": "gp_zoom",
+   "feature": [
+    "view.zoom"
+   ],
+   "group": "view_camera",
+   "kind": "toggle",
+   "name": "zoom",
+   "tooltip": "Zooms the camera in without changing the field of view.",
+   "default": false,
+   "feature_names": [
+    "Zoom"
+   ]
+  },
+  {
+   "id": "gp_zoom_value",
+   "feature": [
+    "view.zoom"
+   ],
+   "group": "view_camera",
+   "kind": "slider",
+   "name": "zoom value",
+   "tooltip": "How far the camera is zoomed in.",
+   "default": 1.4,
+   "min": 1,
+   "max": 4,
+   "interval": 0.1,
+   "suffix": "x",
+   "feature_names": [
+    "Zoom"
+   ]
+  },
+  {
+   "id": "gp_third_person",
+   "feature": [
+    "move.third_person"
+   ],
+   "group": "view_camera",
+   "kind": "toggle",
+   "name": "third person",
+   "tooltip": "Moves the camera behind the character.",
+   "default": false,
+   "feature_names": [
+    "Third person"
+   ]
+  },
+  {
+   "id": "gp_third_person_distance",
+   "feature": [
+    "move.third_person"
+   ],
+   "group": "view_camera",
+   "kind": "slider",
+   "name": "third person distance",
+   "tooltip": "How far behind the character the camera sits.",
+   "default": 8,
+   "min": 2,
+   "max": 40,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Third person"
+   ]
+  },
+  {
+   "id": "gp_aspect_ratio",
+   "feature": [
+    "view.aspect"
+   ],
+   "group": "view_camera",
+   "kind": "toggle",
+   "name": "aspect ratio",
+   "tooltip": "Stretches the picture of the camera.",
+   "default": false,
+   "feature_names": [
+    "Aspect ratio"
+   ]
+  },
+  {
+   "id": "gp_ratio_vertical",
+   "feature": [
+    "view.aspect"
+   ],
+   "group": "view_camera",
+   "kind": "slider",
+   "name": "vertical ratio",
+   "tooltip": "How tall the picture of the camera is.",
+   "default": 100,
+   "min": 1,
+   "max": 100,
+   "interval": 0.1,
+   "suffix": "%",
+   "feature_names": [
+    "Aspect ratio"
+   ]
+  },
+  {
+   "id": "gp_ratio_horizontal",
+   "feature": [
+    "view.aspect"
+   ],
+   "group": "view_camera",
+   "kind": "slider",
+   "name": "horizontal ratio",
+   "tooltip": "How wide the picture of the camera is.",
+   "default": 100,
+   "min": 1,
+   "max": 100,
+   "interval": 0.1,
+   "suffix": "%",
+   "feature_names": [
+    "Aspect ratio"
+   ]
+  },
+  {
+   "id": "gp_viewmodel",
+   "feature": [
+    "view.viewmodel"
+   ],
+   "group": "view_camera",
+   "kind": "toggle",
+   "name": "viewmodel override",
+   "tooltip": "Changes the material of the weapon in your hands.",
+   "default": false,
+   "feature_names": [
+    "Viewmodel override"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_color",
+   "feature": [
+    "view.viewmodel"
+   ],
+   "group": "view_camera",
+   "kind": "colorpicker",
+   "name": "weapon colour",
+   "tooltip": "The colour of the weapon in your hands.",
+   "default": "#8B5CF6",
+   "alpha": 1,
+   "feature_names": [
+    "Viewmodel override"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_highlight",
+   "feature": [
+    "view.viewmodel"
+   ],
+   "group": "view_camera",
+   "kind": "toggle",
+   "name": "highlight weapon",
+   "tooltip": "Draws a glowing outline around the weapon in your hands.",
+   "default": false,
+   "feature_names": [
+    "Viewmodel override"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_offset",
+   "feature": [
+    "view.viewmodel_offset"
+   ],
+   "group": "view_camera",
+   "kind": "toggle",
+   "name": "viewmodel offset",
+   "tooltip": "Moves the weapon in your hands.",
+   "default": false,
+   "feature_names": [
+    "Viewmodel offset"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_x",
+   "feature": [
+    "view.viewmodel_offset"
+   ],
+   "group": "view_camera",
+   "kind": "slider",
+   "name": "offset x",
+   "tooltip": "Moves the weapon sideways.",
+   "default": 0,
+   "min": -5,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Viewmodel offset"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_y",
+   "feature": [
+    "view.viewmodel_offset"
+   ],
+   "group": "view_camera",
+   "kind": "slider",
+   "name": "offset y",
+   "tooltip": "Moves the weapon up and down.",
+   "default": 0,
+   "min": -5,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Viewmodel offset"
+   ]
+  },
+  {
+   "id": "gp_viewmodel_z",
+   "feature": [
+    "view.viewmodel_offset"
+   ],
+   "group": "view_camera",
+   "kind": "slider",
+   "name": "offset z",
+   "tooltip": "Moves the weapon forwards and backwards.",
+   "default": 0,
+   "min": -5,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Viewmodel offset"
+   ]
+  },
+  {
+   "id": "gp_visualize_pitch",
+   "feature": [
+    "view.visualize_pitch"
+   ],
+   "group": "view_camera",
+   "kind": "toggle",
+   "name": "visualise pitch",
+   "tooltip": "Shows the pitch of the character as it is reported to the server.",
+   "default": false,
+   "feature_names": [
+    "Visualise pitch"
+   ]
+  },
+  {
    "id": "gp_crosshair",
    "feature": [
     "view.crosshair"
    ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "toggle",
    "name": "crosshair",
    "tooltip": "Draws a crosshair in the middle of the screen.",
@@ -2950,7 +3065,7 @@ const DATA = {
    "feature": [
     "view.crosshair"
    ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "dropdown",
    "name": "crosshair style",
    "tooltip": "The shape of the crosshair.",
@@ -2971,7 +3086,7 @@ const DATA = {
    "feature": [
     "view.crosshair"
    ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "slider",
    "name": "crosshair size",
    "tooltip": "How big the crosshair is.",
@@ -2989,7 +3104,7 @@ const DATA = {
    "feature": [
     "view.crosshair"
    ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "slider",
    "name": "crosshair thickness",
    "tooltip": "How thick the crosshair is.",
@@ -3007,7 +3122,7 @@ const DATA = {
    "feature": [
     "view.crosshair"
    ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "colorpicker",
    "name": "crosshair colour",
    "tooltip": "The colour of the crosshair.",
@@ -3018,225 +3133,743 @@ const DATA = {
    ]
   },
   {
-   "id": "gp_viewmodel",
+   "id": "gp_hitmarker",
    "feature": [
-    "view.viewmodel"
+    "hud.hitmarker"
    ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "toggle",
-   "name": "viewmodel override",
-   "tooltip": "Changes the material of the weapon in your hands.",
+   "name": "hitmarker",
+   "tooltip": "Draws a small cross when a shot hits.",
    "default": false,
    "feature_names": [
-    "Viewmodel override"
+    "Hitmarker"
    ]
   },
   {
-   "id": "gp_viewmodel_color",
+   "id": "gp_hitmarker_color",
    "feature": [
-    "view.viewmodel"
+    "hud.hitmarker"
    ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "colorpicker",
-   "name": "weapon colour",
-   "tooltip": "The colour of the weapon in your hands.",
-   "default": "#8B5CF6",
-   "alpha": 1,
-   "feature_names": [
-    "Viewmodel override"
-   ]
-  },
-  {
-   "id": "gp_viewmodel_highlight",
-   "feature": [
-    "view.viewmodel"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "highlight weapon",
-   "tooltip": "Draws a glowing outline around the weapon in your hands.",
-   "default": false,
-   "feature_names": [
-    "Viewmodel override"
-   ]
-  },
-  {
-   "id": "gp_self_chams",
-   "feature": [
-    "view.self_chams"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "self chams",
-   "tooltip": "Replaces the material of your own character.",
-   "default": false,
-   "feature_names": [
-    "Self chams"
-   ]
-  },
-  {
-   "id": "gp_self_chams_color",
-   "feature": [
-    "view.self_chams"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "self chams colour",
-   "tooltip": "The colour of your own chams.",
+   "name": "hitmarker colour",
+   "tooltip": "The colour of the hitmarker.",
    "default": "#FFFFFF",
    "alpha": 1,
    "feature_names": [
-    "Self chams"
+    "Hitmarker"
    ]
   },
   {
-   "id": "gp_viewmodel_offset",
+   "id": "gp_hitmarker_size",
    "feature": [
-    "view.viewmodel_offset"
+    "hud.hitmarker"
    ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "viewmodel offset",
-   "tooltip": "Moves the weapon in your hands.",
-   "default": false,
-   "feature_names": [
-    "Viewmodel offset"
-   ]
-  },
-  {
-   "id": "gp_viewmodel_x",
-   "feature": [
-    "view.viewmodel_offset"
-   ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "slider",
-   "name": "offset x",
-   "tooltip": "Moves the weapon sideways.",
-   "default": 0,
-   "min": -5,
-   "max": 5,
-   "interval": 0.1,
+   "name": "hitmarker size",
+   "tooltip": "How big the hitmarker is.",
+   "default": 12,
+   "min": 4,
+   "max": 40,
+   "interval": 1,
    "suffix": "",
    "feature_names": [
-    "Viewmodel offset"
+    "Hitmarker"
    ]
   },
   {
-   "id": "gp_viewmodel_y",
+   "id": "gp_hit_effect",
    "feature": [
-    "view.viewmodel_offset"
+    "view.hit_effect"
    ],
-   "group": "view",
-   "kind": "slider",
-   "name": "offset y",
-   "tooltip": "Moves the weapon up and down.",
-   "default": 0,
-   "min": -5,
-   "max": 5,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Viewmodel offset"
-   ]
-  },
-  {
-   "id": "gp_viewmodel_z",
-   "feature": [
-    "view.viewmodel_offset"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "offset z",
-   "tooltip": "Moves the weapon forwards and backwards.",
-   "default": 0,
-   "min": -5,
-   "max": 5,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Viewmodel offset"
-   ]
-  },
-  {
-   "id": "gp_zoom",
-   "feature": [
-    "view.zoom"
-   ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "toggle",
-   "name": "zoom",
-   "tooltip": "Zooms the camera in without changing the field of view.",
+   "name": "hit and kill effect",
+   "tooltip": "Bursts sparkles where a shot hit.",
    "default": false,
    "feature_names": [
-    "Zoom"
+    "Hit and kill effect"
    ]
   },
   {
-   "id": "gp_zoom_value",
+   "id": "gp_hit_effect_amount",
    "feature": [
-    "view.zoom"
+    "view.hit_effect"
    ],
-   "group": "view",
+   "group": "view_fx",
    "kind": "slider",
-   "name": "zoom value",
-   "tooltip": "How far the camera is zoomed in.",
-   "default": 1.4,
-   "min": 1,
-   "max": 4,
-   "interval": 0.1,
-   "suffix": "x",
-   "feature_names": [
-    "Zoom"
-   ]
-  },
-  {
-   "id": "gp_aspect_ratio",
-   "feature": [
-    "view.aspect"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "aspect ratio",
-   "tooltip": "Stretches the picture of the camera.",
-   "default": false,
-   "feature_names": [
-    "Aspect ratio"
-   ]
-  },
-  {
-   "id": "gp_ratio_vertical",
-   "feature": [
-    "view.aspect"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "vertical ratio",
-   "tooltip": "How tall the picture of the camera is.",
+   "name": "sparkle amount",
+   "tooltip": "How many sparkles the burst has.",
    "default": 100,
    "min": 1,
-   "max": 100,
-   "interval": 0.1,
-   "suffix": "%",
+   "max": 300,
+   "interval": 1,
+   "suffix": "",
    "feature_names": [
-    "Aspect ratio"
+    "Hit and kill effect"
    ]
   },
   {
-   "id": "gp_ratio_horizontal",
+   "id": "gp_hit_vfx",
    "feature": [
-    "view.aspect"
+    "hud.hit_vfx"
    ],
-   "group": "view",
-   "kind": "slider",
-   "name": "horizontal ratio",
-   "tooltip": "How wide the picture of the camera is.",
-   "default": 100,
-   "min": 1,
-   "max": 100,
-   "interval": 0.1,
-   "suffix": "%",
+   "group": "view_fx",
+   "kind": "toggle",
+   "name": "hit vfx",
+   "tooltip": "Puts a burst of particles where your shot hit.",
+   "default": false,
    "feature_names": [
-    "Aspect ratio"
+    "Hit VFX"
+   ]
+  },
+  {
+   "id": "gp_hit_vfx_particles",
+   "feature": [
+    "hud.hit_vfx"
+   ],
+   "group": "view_fx",
+   "kind": "dropdown",
+   "name": "particles",
+   "tooltip": "The particles of the hit burst.",
+   "multi": true,
+   "default": [
+    "Shards"
+   ],
+   "items": [
+    "Glow",
+    "Shards",
+    "Shine",
+    "Star"
+   ],
+   "feature_names": [
+    "Hit VFX"
+   ]
+  },
+  {
+   "id": "gp_hit_vfx_color",
+   "feature": [
+    "hud.hit_vfx"
+   ],
+   "group": "view_fx",
+   "kind": "colorpicker",
+   "name": "vfx colour",
+   "tooltip": "The colour of the hit burst.",
+   "default": "#FF627F",
+   "alpha": 1,
+   "feature_names": [
+    "Hit VFX"
+   ]
+  },
+  {
+   "id": "gp_hit_vfx_rate",
+   "feature": [
+    "hud.hit_vfx"
+   ],
+   "group": "view_fx",
+   "kind": "slider",
+   "name": "vfx rate",
+   "tooltip": "How many particles the hit burst has.",
+   "default": 40,
+   "min": 10,
+   "max": 100,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Hit VFX"
+   ]
+  },
+  {
+   "id": "gp_hit_vfx_lifetime",
+   "feature": [
+    "hud.hit_vfx"
+   ],
+   "group": "view_fx",
+   "kind": "slider",
+   "name": "vfx lifetime",
+   "tooltip": "How long the particles of the hit burst live.",
+   "default": 0.3,
+   "min": 0.1,
+   "max": 1,
+   "interval": 0.1,
+   "suffix": "s",
+   "feature_names": [
+    "Hit VFX"
+   ]
+  },
+  {
+   "id": "gp_bullet_impacts",
+   "feature": [
+    "hud.bullet_impacts"
+   ],
+   "group": "view_fx",
+   "kind": "toggle",
+   "name": "bullet impacts",
+   "tooltip": "Shows where the bullets of the other players hit.",
+   "default": false,
+   "feature_names": [
+    "Bullet impact effect"
+   ]
+  },
+  {
+   "id": "gp_bullet_material",
+   "feature": [
+    "hud.bullet_impacts"
+   ],
+   "group": "view_fx",
+   "kind": "dropdown",
+   "name": "impact material",
+   "tooltip": "The material of the mark a bullet leaves.",
+   "multi": false,
+   "default": "ForceField",
+   "items": [
+    "ForceField",
+    "Glass",
+    "Neon",
+    "SmoothPlastic"
+   ],
+   "feature_names": [
+    "Bullet impact effect"
+   ]
+  },
+  {
+   "id": "gp_bullet_color",
+   "feature": [
+    "hud.bullet_impacts"
+   ],
+   "group": "view_fx",
+   "kind": "colorpicker",
+   "name": "impact colour",
+   "tooltip": "The colour of the mark a bullet leaves.",
+   "default": "#FF627F",
+   "alpha": 1,
+   "feature_names": [
+    "Bullet impact effect"
+   ]
+  },
+  {
+   "id": "gp_bullet_lifetime",
+   "feature": [
+    "hud.bullet_impacts"
+   ],
+   "group": "view_fx",
+   "kind": "slider",
+   "name": "impact lifetime",
+   "tooltip": "How long the mark of a bullet stays.",
+   "default": 1.5,
+   "min": 0.1,
+   "max": 10,
+   "interval": 0.1,
+   "suffix": "s",
+   "feature_names": [
+    "Bullet impact effect"
+   ]
+  },
+  {
+   "id": "gp_hit_logs",
+   "feature": [
+    "hud.hit_logs"
+   ],
+   "group": "view_fx",
+   "kind": "toggle",
+   "name": "hit logs",
+   "tooltip": "Writes every hit in the corner of the screen.",
+   "default": false,
+   "feature_names": [
+    "Hit logs"
+   ]
+  },
+  {
+   "id": "gp_hitsound",
+   "feature": [
+    "hud.hitsound"
+   ],
+   "group": "view_fx",
+   "kind": "toggle",
+   "name": "hit sound",
+   "tooltip": "Plays a tone when a shot hits.",
+   "default": false,
+   "feature_names": [
+    "Custom hit and gun sounds"
+   ]
+  },
+  {
+   "id": "gp_hitsound_volume",
+   "feature": [
+    "hud.hitsound"
+   ],
+   "group": "view_fx",
+   "kind": "slider",
+   "name": "hit sound volume",
+   "tooltip": "How loud the hit sound is.",
+   "default": 0.4,
+   "min": 0,
+   "max": 1,
+   "interval": 0.05,
+   "suffix": "",
+   "feature_names": [
+    "Custom hit and gun sounds"
+   ]
+  },
+  {
+   "id": "gp_skybox",
+   "feature": [
+    "world.skybox"
+   ],
+   "group": "world_lighting",
+   "kind": "dropdown",
+   "name": "skybox",
+   "tooltip": "The sky that is drawn behind the map.",
+   "multi": false,
+   "default": "None",
+   "items": [
+    "None",
+    "Default",
+    "Nebula",
+    "Blue Nebula",
+    "Setting Hills",
+    "Blue Aurora",
+    "Red Aurora",
+    "Pink Vision",
+    "Twilight",
+    "Distopia",
+    "Peaceful"
+   ],
+   "feature_names": [
+    "Custom skybox"
+   ]
+  },
+  {
+   "id": "gp_world_time",
+   "feature": [
+    "world.time"
+   ],
+   "group": "world_lighting",
+   "kind": "toggle",
+   "name": "time of day",
+   "tooltip": "Locks the time of the day.",
+   "default": false,
+   "feature_names": [
+    "Time of day"
+   ]
+  },
+  {
+   "id": "gp_world_time_value",
+   "feature": [
+    "world.time"
+   ],
+   "group": "world_lighting",
+   "kind": "slider",
+   "name": "clock time",
+   "tooltip": "The hour of the day.",
+   "default": 14,
+   "min": 0,
+   "max": 24,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Time of day"
+   ]
+  },
+  {
+   "id": "gp_world_brightness",
+   "feature": [
+    "world.brightness"
+   ],
+   "group": "world_lighting",
+   "kind": "toggle",
+   "name": "brightness",
+   "tooltip": "Overrides the brightness of the lighting.",
+   "default": false,
+   "feature_names": [
+    "Brightness override"
+   ]
+  },
+  {
+   "id": "gp_world_brightness_value",
+   "feature": [
+    "world.brightness"
+   ],
+   "group": "world_lighting",
+   "kind": "slider",
+   "name": "brightness value",
+   "tooltip": "The brightness of the lighting.",
+   "default": 2,
+   "min": 0,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Brightness override"
+   ]
+  },
+  {
+   "id": "gp_world_ambient",
+   "feature": [
+    "world.ambient"
+   ],
+   "group": "world_lighting",
+   "kind": "toggle",
+   "name": "ambient",
+   "tooltip": "Overrides the ambient light of the lighting.",
+   "default": false,
+   "feature_names": [
+    "Ambient override"
+   ]
+  },
+  {
+   "id": "gp_world_ambient_color",
+   "feature": [
+    "world.ambient"
+   ],
+   "group": "world_lighting",
+   "kind": "colorpicker",
+   "name": "ambient colour",
+   "tooltip": "The colour of the ambient light.",
+   "default": "#78788C",
+   "alpha": 1,
+   "feature_names": [
+    "Ambient override"
+   ]
+  },
+  {
+   "id": "gp_world_fog",
+   "feature": [
+    "world.fog"
+   ],
+   "group": "world_lighting",
+   "kind": "toggle",
+   "name": "fog",
+   "tooltip": "Overrides the fog of the atmosphere.",
+   "default": false,
+   "feature_names": [
+    "Fog override"
+   ]
+  },
+  {
+   "id": "gp_world_fog_density",
+   "feature": [
+    "world.fog"
+   ],
+   "group": "world_lighting",
+   "kind": "slider",
+   "name": "fog density",
+   "tooltip": "How thick the fog is.",
+   "default": 0.3,
+   "min": 0,
+   "max": 1,
+   "interval": 0.01,
+   "suffix": "",
+   "feature_names": [
+    "Fog override"
+   ]
+  },
+  {
+   "id": "gp_world_fog_color",
+   "feature": [
+    "world.fog"
+   ],
+   "group": "world_lighting",
+   "kind": "colorpicker",
+   "name": "fog colour",
+   "tooltip": "The colour of the fog.",
+   "default": "#B4B4C8",
+   "alpha": 1,
+   "feature_names": [
+    "Fog override"
+   ]
+  },
+  {
+   "id": "gp_world_bloom",
+   "feature": [
+    "world.bloom"
+   ],
+   "group": "world_lighting",
+   "kind": "toggle",
+   "name": "bloom",
+   "tooltip": "Overrides the bloom effect of the lighting.",
+   "default": false,
+   "feature_names": [
+    "Bloom override"
+   ]
+  },
+  {
+   "id": "gp_world_bloom_intensity",
+   "feature": [
+    "world.bloom"
+   ],
+   "group": "world_lighting",
+   "kind": "slider",
+   "name": "bloom intensity",
+   "tooltip": "How strong the bloom is.",
+   "default": 1,
+   "min": 0,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Bloom override"
+   ]
+  },
+  {
+   "id": "gp_world_bloom_size",
+   "feature": [
+    "world.bloom"
+   ],
+   "group": "world_lighting",
+   "kind": "slider",
+   "name": "bloom size",
+   "tooltip": "How wide the bloom is.",
+   "default": 24,
+   "min": 0,
+   "max": 100,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Bloom override"
+   ]
+  },
+  {
+   "id": "gp_world_bloom_threshold",
+   "feature": [
+    "world.bloom"
+   ],
+   "group": "world_lighting",
+   "kind": "slider",
+   "name": "bloom threshold",
+   "tooltip": "How bright a pixel has to be before it blooms.",
+   "default": 1,
+   "min": 0,
+   "max": 3,
+   "interval": 0.05,
+   "suffix": "",
+   "feature_names": [
+    "Bloom override"
+   ]
+  },
+  {
+   "id": "gp_override_glare",
+   "feature": [
+    "world.glare"
+   ],
+   "group": "world_lighting",
+   "kind": "toggle",
+   "name": "override glare",
+   "tooltip": "Changes how strong the glare of the lighting is.",
+   "default": false,
+   "feature_names": [
+    "Glare override"
+   ]
+  },
+  {
+   "id": "gp_glare",
+   "feature": [
+    "world.glare"
+   ],
+   "group": "world_lighting",
+   "kind": "slider",
+   "name": "glare",
+   "tooltip": "How strong the glare of the lighting is.",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "interval": 0.01,
+   "suffix": "",
+   "feature_names": [
+    "Glare override"
+   ]
+  },
+  {
+   "id": "gp_override_haze",
+   "feature": [
+    "world.haze"
+   ],
+   "group": "world_lighting",
+   "kind": "toggle",
+   "name": "override haze",
+   "tooltip": "Changes how strong the haze of the lighting is.",
+   "default": false,
+   "feature_names": [
+    "Haze override"
+   ]
+  },
+  {
+   "id": "gp_haze",
+   "feature": [
+    "world.haze"
+   ],
+   "group": "world_lighting",
+   "kind": "slider",
+   "name": "haze",
+   "tooltip": "How strong the haze of the lighting is.",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "interval": 0.01,
+   "suffix": "",
+   "feature_names": [
+    "Haze override"
+   ]
+  },
+  {
+   "id": "gp_world_shadows",
+   "feature": [
+    "world.shadows"
+   ],
+   "group": "world_lighting",
+   "kind": "toggle",
+   "name": "remove shadows",
+   "tooltip": "Removes the shadows of the lighting.",
+   "default": false,
+   "feature_names": [
+    "Remove shadows"
+   ]
+  },
+  {
+   "id": "gp_world_grass",
+   "feature": [
+    "world.grass"
+   ],
+   "group": "world_terrain",
+   "kind": "toggle",
+   "name": "remove grass",
+   "tooltip": "Hides the grass of the map.",
+   "default": false,
+   "feature_names": [
+    "Remove grass"
+   ]
+  },
+  {
+   "id": "gp_world_foliage",
+   "feature": [
+    "world.foliage"
+   ],
+   "group": "world_terrain",
+   "kind": "toggle",
+   "name": "remove foliage",
+   "tooltip": "Hides the leaves and the trees of the map.",
+   "default": false,
+   "feature_names": [
+    "Remove foliage and leaves"
+   ]
+  },
+  {
+   "id": "gp_no_clouds",
+   "feature": [
+    "world.clouds"
+   ],
+   "group": "world_terrain",
+   "kind": "toggle",
+   "name": "remove clouds",
+   "tooltip": "Hides the clouds over the map.",
+   "default": false,
+   "feature_names": [
+    "Remove clouds"
+   ]
+  },
+  {
+   "id": "gp_potato",
+   "feature": [
+    "world.potato"
+   ],
+   "group": "world_terrain",
+   "kind": "toggle",
+   "name": "extreme potato mode",
+   "tooltip": "Turns the map into a flat, grey block.",
+   "default": false,
+   "feature_names": [
+    "Extreme potato mode"
+   ]
+  },
+  {
+   "id": "gp_terrain_colours",
+   "feature": [
+    "world.terrain"
+   ],
+   "group": "world_terrain",
+   "kind": "toggle",
+   "name": "terrain colours",
+   "tooltip": "Repaints the ground of the map.",
+   "default": false,
+   "feature_names": [
+    "Terrain colours"
+   ]
+  },
+  {
+   "id": "gp_terrain_grass",
+   "feature": [
+    "world.terrain"
+   ],
+   "group": "world_terrain",
+   "kind": "colorpicker",
+   "name": "grass colour",
+   "tooltip": "The colour of the grass.",
+   "default": "#6AA84F",
+   "alpha": 1,
+   "feature_names": [
+    "Terrain colours"
+   ]
+  },
+  {
+   "id": "gp_terrain_ground",
+   "feature": [
+    "world.terrain"
+   ],
+   "group": "world_terrain",
+   "kind": "colorpicker",
+   "name": "ground colour",
+   "tooltip": "The colour of the ground.",
+   "default": "#CDC5A1",
+   "alpha": 1,
+   "feature_names": [
+    "Terrain colours"
+   ]
+  },
+  {
+   "id": "gp_terrain_leafy",
+   "feature": [
+    "world.terrain"
+   ],
+   "group": "world_terrain",
+   "kind": "colorpicker",
+   "name": "leafy grass colour",
+   "tooltip": "The colour of the leafy grass.",
+   "default": "#6F9C47",
+   "alpha": 1,
+   "feature_names": [
+    "Terrain colours"
+   ]
+  },
+  {
+   "id": "gp_terrain_rock",
+   "feature": [
+    "world.terrain"
+   ],
+   "group": "world_terrain",
+   "kind": "colorpicker",
+   "name": "rock colour",
+   "tooltip": "The colour of the rock.",
+   "default": "#88817F",
+   "alpha": 1,
+   "feature_names": [
+    "Terrain colours"
+   ]
+  },
+  {
+   "id": "gp_terrain_sand",
+   "feature": [
+    "world.terrain"
+   ],
+   "group": "world_terrain",
+   "kind": "colorpicker",
+   "name": "sand colour",
+   "tooltip": "The colour of the sand.",
+   "default": "#DBCFA3",
+   "alpha": 1,
+   "feature_names": [
+    "Terrain colours"
    ]
   },
   {
@@ -3244,7 +3877,7 @@ const DATA = {
    "feature": [
     "view.screen_removals"
    ],
-   "group": "view",
+   "group": "hud",
    "kind": "toggle",
    "name": "screen effect removal",
    "tooltip": "Hides the effects the game draws over the picture.",
@@ -3258,7 +3891,7 @@ const DATA = {
    "feature": [
     "view.screen_removals"
    ],
-   "group": "view",
+   "group": "hud",
    "kind": "dropdown",
    "name": "removals",
    "tooltip": "The effects that are taken off the screen.",
@@ -3284,7 +3917,7 @@ const DATA = {
    "feature": [
     "view.whiz"
    ],
-   "group": "view",
+   "group": "hud",
    "kind": "toggle",
    "name": "override whiz volume",
    "tooltip": "Changes how loud the whiz of the game is.",
@@ -3298,7 +3931,7 @@ const DATA = {
    "feature": [
     "view.whiz"
    ],
-   "group": "view",
+   "group": "hud",
    "kind": "slider",
    "name": "whiz volume",
    "tooltip": "How loud the whiz of the game is.",
@@ -3309,694 +3942,6 @@ const DATA = {
    "suffix": "",
    "feature_names": [
     "Whiz volume override"
-   ]
-  },
-  {
-   "id": "gp_look_indicator",
-   "feature": [
-    "view.look_indicator"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "look indicator",
-   "tooltip": "Shows how far the other players are looking away from you.",
-   "default": false,
-   "feature_names": [
-    "Look indicator"
-   ]
-  },
-  {
-   "id": "gp_look_threshold",
-   "feature": [
-    "view.look_indicator"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "look threshold",
-   "tooltip": "How close the player has to look at you before it is listed.",
-   "default": 85,
-   "min": 75,
-   "max": 100,
-   "interval": 1,
-   "suffix": "%",
-   "feature_names": [
-    "Look indicator"
-   ]
-  },
-  {
-   "id": "gp_look_text_color",
-   "feature": [
-    "view.look_indicator"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "look text colour",
-   "tooltip": "The colour of the look indicator.",
-   "default": "#FF627F",
-   "alpha": 1,
-   "feature_names": [
-    "Look indicator"
-   ]
-  },
-  {
-   "id": "gp_look_outline_color",
-   "feature": [
-    "view.look_indicator"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "look outline colour",
-   "tooltip": "The colour of the outline around the look indicator.",
-   "default": "#000000",
-   "alpha": 1,
-   "feature_names": [
-    "Look indicator"
-   ]
-  },
-  {
-   "id": "gp_visualize_pitch",
-   "feature": [
-    "view.visualize_pitch"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "visualise pitch",
-   "tooltip": "Shows the pitch of the character as it is reported to the server.",
-   "default": false,
-   "feature_names": [
-    "Visualise pitch"
-   ]
-  },
-  {
-   "id": "gp_hit_effect",
-   "feature": [
-    "view.hit_effect"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "hit and kill effect",
-   "tooltip": "Bursts sparkles where a shot hit.",
-   "default": false,
-   "feature_names": [
-    "Hit and kill effect"
-   ]
-  },
-  {
-   "id": "gp_hit_effect_amount",
-   "feature": [
-    "view.hit_effect"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "sparkle amount",
-   "tooltip": "How many sparkles the burst has.",
-   "default": 100,
-   "min": 1,
-   "max": 300,
-   "interval": 1,
-   "suffix": "",
-   "feature_names": [
-    "Hit and kill effect"
-   ]
-  },
-  {
-   "id": "gp_world_time",
-   "feature": [
-    "world.time"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "time of day",
-   "tooltip": "Locks the time of the day.",
-   "default": false,
-   "feature_names": [
-    "Time of day"
-   ]
-  },
-  {
-   "id": "gp_world_time_value",
-   "feature": [
-    "world.time"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "clock time",
-   "tooltip": "The hour of the day.",
-   "default": 14,
-   "min": 0,
-   "max": 24,
-   "interval": 1,
-   "suffix": "",
-   "feature_names": [
-    "Time of day"
-   ]
-  },
-  {
-   "id": "gp_world_brightness",
-   "feature": [
-    "world.brightness"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "brightness",
-   "tooltip": "Overrides the brightness of the lighting.",
-   "default": false,
-   "feature_names": [
-    "Brightness override"
-   ]
-  },
-  {
-   "id": "gp_world_brightness_value",
-   "feature": [
-    "world.brightness"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "brightness value",
-   "tooltip": "The brightness of the lighting.",
-   "default": 2,
-   "min": 0,
-   "max": 5,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Brightness override"
-   ]
-  },
-  {
-   "id": "gp_world_fog",
-   "feature": [
-    "world.fog"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "fog",
-   "tooltip": "Overrides the fog of the atmosphere.",
-   "default": false,
-   "feature_names": [
-    "Fog override"
-   ]
-  },
-  {
-   "id": "gp_world_fog_density",
-   "feature": [
-    "world.fog"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "fog density",
-   "tooltip": "How thick the fog is.",
-   "default": 0.3,
-   "min": 0,
-   "max": 1,
-   "interval": 0.01,
-   "suffix": "",
-   "feature_names": [
-    "Fog override"
-   ]
-  },
-  {
-   "id": "gp_world_fog_color",
-   "feature": [
-    "world.fog"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "fog colour",
-   "tooltip": "The colour of the fog.",
-   "default": "#B4B4C8",
-   "alpha": 1,
-   "feature_names": [
-    "Fog override"
-   ]
-  },
-  {
-   "id": "gp_world_ambient",
-   "feature": [
-    "world.ambient"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "ambient",
-   "tooltip": "Overrides the ambient light of the lighting.",
-   "default": false,
-   "feature_names": [
-    "Ambient override"
-   ]
-  },
-  {
-   "id": "gp_world_ambient_color",
-   "feature": [
-    "world.ambient"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "ambient colour",
-   "tooltip": "The colour of the ambient light.",
-   "default": "#78788C",
-   "alpha": 1,
-   "feature_names": [
-    "Ambient override"
-   ]
-  },
-  {
-   "id": "gp_world_grass",
-   "feature": [
-    "world.grass"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "remove grass",
-   "tooltip": "Hides the grass of the map.",
-   "default": false,
-   "feature_names": [
-    "Remove grass"
-   ]
-  },
-  {
-   "id": "gp_world_foliage",
-   "feature": [
-    "world.foliage"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "remove foliage",
-   "tooltip": "Hides the leaves and the trees of the map.",
-   "default": false,
-   "feature_names": [
-    "Remove foliage and leaves"
-   ]
-  },
-  {
-   "id": "gp_world_shadows",
-   "feature": [
-    "world.shadows"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "remove shadows",
-   "tooltip": "Removes the shadows of the lighting.",
-   "default": false,
-   "feature_names": [
-    "Remove shadows"
-   ]
-  },
-  {
-   "id": "gp_world_bloom",
-   "feature": [
-    "world.bloom"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "bloom",
-   "tooltip": "Overrides the bloom effect of the lighting.",
-   "default": false,
-   "feature_names": [
-    "Bloom override"
-   ]
-  },
-  {
-   "id": "gp_world_bloom_intensity",
-   "feature": [
-    "world.bloom"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "bloom intensity",
-   "tooltip": "How strong the bloom is.",
-   "default": 1,
-   "min": 0,
-   "max": 5,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Bloom override"
-   ]
-  },
-  {
-   "id": "gp_world_bloom_size",
-   "feature": [
-    "world.bloom"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "bloom size",
-   "tooltip": "How wide the bloom is.",
-   "default": 24,
-   "min": 0,
-   "max": 100,
-   "interval": 1,
-   "suffix": "",
-   "feature_names": [
-    "Bloom override"
-   ]
-  },
-  {
-   "id": "gp_world_bloom_threshold",
-   "feature": [
-    "world.bloom"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "bloom threshold",
-   "tooltip": "How bright a pixel has to be before it blooms.",
-   "default": 1,
-   "min": 0,
-   "max": 3,
-   "interval": 0.05,
-   "suffix": "",
-   "feature_names": [
-    "Bloom override"
-   ]
-  },
-  {
-   "id": "gp_no_clouds",
-   "feature": [
-    "world.clouds"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "remove clouds",
-   "tooltip": "Hides the clouds over the map.",
-   "default": false,
-   "feature_names": [
-    "Remove clouds"
-   ]
-  },
-  {
-   "id": "gp_skybox",
-   "feature": [
-    "world.skybox"
-   ],
-   "group": "view",
-   "kind": "dropdown",
-   "name": "skybox",
-   "tooltip": "The sky that is drawn behind the map.",
-   "multi": false,
-   "default": "None",
-   "items": [
-    "None",
-    "Default",
-    "Nebula",
-    "Blue Nebula",
-    "Setting Hills",
-    "Blue Aurora",
-    "Red Aurora",
-    "Pink Vision",
-    "Twilight",
-    "Distopia",
-    "Peaceful"
-   ],
-   "feature_names": [
-    "Custom skybox"
-   ]
-  },
-  {
-   "id": "gp_potato",
-   "feature": [
-    "world.potato"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "extreme potato mode",
-   "tooltip": "Turns the map into a flat, grey block.",
-   "default": false,
-   "feature_names": [
-    "Extreme potato mode"
-   ]
-  },
-  {
-   "id": "gp_override_glare",
-   "feature": [
-    "world.glare"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "override glare",
-   "tooltip": "Changes how strong the glare of the lighting is.",
-   "default": false,
-   "feature_names": [
-    "Glare override"
-   ]
-  },
-  {
-   "id": "gp_glare",
-   "feature": [
-    "world.glare"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "glare",
-   "tooltip": "How strong the glare of the lighting is.",
-   "default": 0,
-   "min": 0,
-   "max": 1,
-   "interval": 0.01,
-   "suffix": "",
-   "feature_names": [
-    "Glare override"
-   ]
-  },
-  {
-   "id": "gp_override_haze",
-   "feature": [
-    "world.haze"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "override haze",
-   "tooltip": "Changes how strong the haze of the lighting is.",
-   "default": false,
-   "feature_names": [
-    "Haze override"
-   ]
-  },
-  {
-   "id": "gp_haze",
-   "feature": [
-    "world.haze"
-   ],
-   "group": "view",
-   "kind": "slider",
-   "name": "haze",
-   "tooltip": "How strong the haze of the lighting is.",
-   "default": 0,
-   "min": 0,
-   "max": 1,
-   "interval": 0.01,
-   "suffix": "",
-   "feature_names": [
-    "Haze override"
-   ]
-  },
-  {
-   "id": "gp_terrain_colours",
-   "feature": [
-    "world.terrain"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "terrain colours",
-   "tooltip": "Repaints the ground of the map.",
-   "default": false,
-   "feature_names": [
-    "Terrain colours"
-   ]
-  },
-  {
-   "id": "gp_terrain_grass",
-   "feature": [
-    "world.terrain"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "grass colour",
-   "tooltip": "The colour of the grass.",
-   "default": "#6AA84F",
-   "alpha": 1,
-   "feature_names": [
-    "Terrain colours"
-   ]
-  },
-  {
-   "id": "gp_terrain_ground",
-   "feature": [
-    "world.terrain"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "ground colour",
-   "tooltip": "The colour of the ground.",
-   "default": "#CDC5A1",
-   "alpha": 1,
-   "feature_names": [
-    "Terrain colours"
-   ]
-  },
-  {
-   "id": "gp_terrain_leafy",
-   "feature": [
-    "world.terrain"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "leafy grass colour",
-   "tooltip": "The colour of the leafy grass.",
-   "default": "#6F9C47",
-   "alpha": 1,
-   "feature_names": [
-    "Terrain colours"
-   ]
-  },
-  {
-   "id": "gp_terrain_rock",
-   "feature": [
-    "world.terrain"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "rock colour",
-   "tooltip": "The colour of the rock.",
-   "default": "#88817F",
-   "alpha": 1,
-   "feature_names": [
-    "Terrain colours"
-   ]
-  },
-  {
-   "id": "gp_terrain_sand",
-   "feature": [
-    "world.terrain"
-   ],
-   "group": "view",
-   "kind": "colorpicker",
-   "name": "sand colour",
-   "tooltip": "The colour of the sand.",
-   "default": "#DBCFA3",
-   "alpha": 1,
-   "feature_names": [
-    "Terrain colours"
-   ]
-  },
-  {
-   "id": "gp_show_extractions",
-   "feature": [
-    "world.objects"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "show extractions",
-   "tooltip": "Marks the places where you can leave the map.",
-   "default": false,
-   "feature_names": [
-    "Show extractions and cars"
-   ]
-  },
-  {
-   "id": "gp_show_cars",
-   "feature": [
-    "world.objects"
-   ],
-   "group": "view",
-   "kind": "toggle",
-   "name": "show cars",
-   "tooltip": "Marks the cars that are on the map.",
-   "default": false,
-   "feature_names": [
-    "Show extractions and cars"
-   ]
-  },
-  {
-   "id": "gp_hitmarker",
-   "feature": [
-    "hud.hitmarker"
-   ],
-   "group": "hud",
-   "kind": "toggle",
-   "name": "hitmarker",
-   "tooltip": "Draws a small cross when a shot hits.",
-   "default": false,
-   "feature_names": [
-    "Hitmarker"
-   ]
-  },
-  {
-   "id": "gp_hitmarker_color",
-   "feature": [
-    "hud.hitmarker"
-   ],
-   "group": "hud",
-   "kind": "colorpicker",
-   "name": "hitmarker colour",
-   "tooltip": "The colour of the hitmarker.",
-   "default": "#FFFFFF",
-   "alpha": 1,
-   "feature_names": [
-    "Hitmarker"
-   ]
-  },
-  {
-   "id": "gp_hitmarker_size",
-   "feature": [
-    "hud.hitmarker"
-   ],
-   "group": "hud",
-   "kind": "slider",
-   "name": "hitmarker size",
-   "tooltip": "How big the hitmarker is.",
-   "default": 12,
-   "min": 4,
-   "max": 40,
-   "interval": 1,
-   "suffix": "",
-   "feature_names": [
-    "Hitmarker"
-   ]
-  },
-  {
-   "id": "gp_hit_logs",
-   "feature": [
-    "hud.hit_logs"
-   ],
-   "group": "hud",
-   "kind": "toggle",
-   "name": "hit logs",
-   "tooltip": "Writes every hit in the corner of the screen.",
-   "default": false,
-   "feature_names": [
-    "Hit logs"
-   ]
-  },
-  {
-   "id": "gp_hitsound",
-   "feature": [
-    "hud.hitsound"
-   ],
-   "group": "hud",
-   "kind": "toggle",
-   "name": "hit sound",
-   "tooltip": "Plays a tone when a shot hits.",
-   "default": false,
-   "feature_names": [
-    "Custom hit and gun sounds"
-   ]
-  },
-  {
-   "id": "gp_hitsound_volume",
-   "feature": [
-    "hud.hitsound"
-   ],
-   "group": "hud",
-   "kind": "slider",
-   "name": "hit sound volume",
-   "tooltip": "How loud the hit sound is.",
-   "default": 0.4,
-   "min": 0,
-   "max": 1,
-   "interval": 0.05,
-   "suffix": "",
-   "feature_names": [
-    "Custom hit and gun sounds"
    ]
   },
   {
@@ -4011,162 +3956,6 @@ const DATA = {
    "default": false,
    "feature_names": [
     "Report, join, leave, flare and supply notifications"
-   ]
-  },
-  {
-   "id": "gp_bullet_impacts",
-   "feature": [
-    "hud.bullet_impacts"
-   ],
-   "group": "hud",
-   "kind": "toggle",
-   "name": "bullet impacts",
-   "tooltip": "Shows where the bullets of the other players hit.",
-   "default": false,
-   "feature_names": [
-    "Bullet impact effect"
-   ]
-  },
-  {
-   "id": "gp_bullet_material",
-   "feature": [
-    "hud.bullet_impacts"
-   ],
-   "group": "hud",
-   "kind": "dropdown",
-   "name": "impact material",
-   "tooltip": "The material of the mark a bullet leaves.",
-   "multi": false,
-   "default": "ForceField",
-   "items": [
-    "ForceField",
-    "Glass",
-    "Neon",
-    "SmoothPlastic"
-   ],
-   "feature_names": [
-    "Bullet impact effect"
-   ]
-  },
-  {
-   "id": "gp_bullet_color",
-   "feature": [
-    "hud.bullet_impacts"
-   ],
-   "group": "hud",
-   "kind": "colorpicker",
-   "name": "impact colour",
-   "tooltip": "The colour of the mark a bullet leaves.",
-   "default": "#FF627F",
-   "alpha": 1,
-   "feature_names": [
-    "Bullet impact effect"
-   ]
-  },
-  {
-   "id": "gp_bullet_lifetime",
-   "feature": [
-    "hud.bullet_impacts"
-   ],
-   "group": "hud",
-   "kind": "slider",
-   "name": "impact lifetime",
-   "tooltip": "How long the mark of a bullet stays.",
-   "default": 1.5,
-   "min": 0.1,
-   "max": 10,
-   "interval": 0.1,
-   "suffix": "s",
-   "feature_names": [
-    "Bullet impact effect"
-   ]
-  },
-  {
-   "id": "gp_hit_vfx",
-   "feature": [
-    "hud.hit_vfx"
-   ],
-   "group": "hud",
-   "kind": "toggle",
-   "name": "hit vfx",
-   "tooltip": "Puts a burst of particles where your shot hit.",
-   "default": false,
-   "feature_names": [
-    "Hit VFX"
-   ]
-  },
-  {
-   "id": "gp_hit_vfx_particles",
-   "feature": [
-    "hud.hit_vfx"
-   ],
-   "group": "hud",
-   "kind": "dropdown",
-   "name": "particles",
-   "tooltip": "The particles of the hit burst.",
-   "multi": true,
-   "default": [
-    "Shards"
-   ],
-   "items": [
-    "Glow",
-    "Shards",
-    "Shine",
-    "Star"
-   ],
-   "feature_names": [
-    "Hit VFX"
-   ]
-  },
-  {
-   "id": "gp_hit_vfx_color",
-   "feature": [
-    "hud.hit_vfx"
-   ],
-   "group": "hud",
-   "kind": "colorpicker",
-   "name": "vfx colour",
-   "tooltip": "The colour of the hit burst.",
-   "default": "#FF627F",
-   "alpha": 1,
-   "feature_names": [
-    "Hit VFX"
-   ]
-  },
-  {
-   "id": "gp_hit_vfx_rate",
-   "feature": [
-    "hud.hit_vfx"
-   ],
-   "group": "hud",
-   "kind": "slider",
-   "name": "vfx rate",
-   "tooltip": "How many particles the hit burst has.",
-   "default": 40,
-   "min": 10,
-   "max": 100,
-   "interval": 1,
-   "suffix": "",
-   "feature_names": [
-    "Hit VFX"
-   ]
-  },
-  {
-   "id": "gp_hit_vfx_lifetime",
-   "feature": [
-    "hud.hit_vfx"
-   ],
-   "group": "hud",
-   "kind": "slider",
-   "name": "vfx lifetime",
-   "tooltip": "How long the particles of the hit burst live.",
-   "default": 0.3,
-   "min": 0.1,
-   "max": 1,
-   "interval": 0.1,
-   "suffix": "s",
-   "feature_names": [
-    "Hit VFX"
    ]
   },
   {
@@ -4307,11 +4096,285 @@ const DATA = {
    ]
   },
   {
+   "id": "gp_fly",
+   "feature": [
+    "move.fly"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "fly hack",
+   "tooltip": "Lets you fly while holding the jump button.",
+   "default": false,
+   "feature_names": [
+    "Fly hack"
+   ]
+  },
+  {
+   "id": "gp_fly_horizontal",
+   "feature": [
+    "move.fly"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "fly speed",
+   "tooltip": "How fast you fly sideways.",
+   "default": 60,
+   "min": 5,
+   "max": 300,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Fly hack"
+   ]
+  },
+  {
+   "id": "gp_fly_vertical",
+   "feature": [
+    "move.fly"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "fly vertical speed",
+   "tooltip": "How fast you fly up and down.",
+   "default": 40,
+   "min": 5,
+   "max": 300,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Fly hack"
+   ]
+  },
+  {
+   "id": "gp_fly_multiplier",
+   "feature": [
+    "move.fly"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "fly multiplier",
+   "tooltip": "Scales both fly speeds.",
+   "default": 1,
+   "min": 0.1,
+   "max": 5,
+   "interval": 0.1,
+   "suffix": "x",
+   "feature_names": [
+    "Fly hack"
+   ]
+  },
+  {
+   "id": "gp_speed",
+   "feature": [
+    "move.speed"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "speed hack",
+   "tooltip": "Multiplies the speed of the character.",
+   "default": false,
+   "feature_names": [
+    "Speed hack"
+   ]
+  },
+  {
+   "id": "gp_speed_value",
+   "feature": [
+    "move.speed"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "speed",
+   "tooltip": "The speed of the character.",
+   "default": 32,
+   "min": 16,
+   "max": 200,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Speed hack"
+   ]
+  },
+  {
+   "id": "gp_jump_hack",
+   "feature": [
+    "move.jumphack"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "jump hack",
+   "tooltip": "Raises the jump height of the character.",
+   "default": false,
+   "feature_names": [
+    "Jump hack"
+   ]
+  },
+  {
+   "id": "gp_jump_height",
+   "feature": [
+    "move.jumphack"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "jump height",
+   "tooltip": "How high the character jumps.",
+   "default": 3,
+   "min": 0.1,
+   "max": 20,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Jump hack"
+   ]
+  },
+  {
+   "id": "gp_bunnyhop",
+   "feature": [
+    "move.bunnyhop"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "bunny hop",
+   "tooltip": "Jumps whenever you land.",
+   "default": false,
+   "feature_names": [
+    "Bunny hop"
+   ]
+  },
+  {
+   "id": "gp_long_jump",
+   "feature": [
+    "move.long_jump"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "long jump",
+   "tooltip": "Adds a force in the direction you look at.",
+   "default": false,
+   "feature_names": [
+    "Long jump"
+   ]
+  },
+  {
+   "id": "gp_long_jump_forward",
+   "feature": [
+    "move.long_jump"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "forward force",
+   "tooltip": "How hard the long jump pushes you forward.",
+   "default": 60,
+   "min": 0,
+   "max": 300,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Long jump"
+   ]
+  },
+  {
+   "id": "gp_long_jump_upward",
+   "feature": [
+    "move.long_jump"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "upward force",
+   "tooltip": "How hard the long jump pushes you up.",
+   "default": 45,
+   "min": 0,
+   "max": 300,
+   "interval": 5,
+   "suffix": "",
+   "feature_names": [
+    "Long jump"
+   ]
+  },
+  {
+   "id": "gp_long_jump_cooldown",
+   "feature": [
+    "move.long_jump"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "cooldown",
+   "tooltip": "How long you have to wait between two long jumps.",
+   "default": 1000,
+   "min": 100,
+   "max": 5000,
+   "interval": 50,
+   "suffix": "ms",
+   "feature_names": [
+    "Long jump"
+   ]
+  },
+  {
+   "id": "gp_gravity",
+   "feature": [
+    "move.gravity"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "gravity",
+   "tooltip": "Changes the gravity of the workspace.",
+   "default": false,
+   "feature_names": [
+    "Gravity and slope angle"
+   ]
+  },
+  {
+   "id": "gp_gravity_value",
+   "feature": [
+    "move.gravity"
+   ],
+   "group": "move",
+   "kind": "slider",
+   "name": "gravity value",
+   "tooltip": "The gravity the workspace is set to.",
+   "default": 196.2,
+   "min": 0,
+   "max": 500,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Gravity and slope angle"
+   ]
+  },
+  {
+   "id": "gp_jesus",
+   "feature": [
+    "move.jesus"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "walk on water",
+   "tooltip": "Keeps the character on top of the water.",
+   "default": false,
+   "feature_names": [
+    "Walk on water"
+   ]
+  },
+  {
+   "id": "gp_no_water_physics",
+   "feature": [
+    "move.no_water_physics"
+   ],
+   "group": "move",
+   "kind": "toggle",
+   "name": "no water physics",
+   "tooltip": "Stops the character from swimming in the water.",
+   "default": false,
+   "feature_names": [
+    "No water physics"
+   ]
+  },
+  {
    "id": "gp_freecam",
    "feature": [
     "util.freecam"
    ],
-   "group": "util",
+   "group": "move",
    "kind": "toggle",
    "name": "freecam",
    "tooltip": "Detaches the camera from the character.",
@@ -4325,7 +4388,7 @@ const DATA = {
    "feature": [
     "util.freecam"
    ],
-   "group": "util",
+   "group": "move",
    "kind": "slider",
    "name": "freecam speed",
    "tooltip": "How fast the free camera moves.",
@@ -4339,49 +4402,45 @@ const DATA = {
    ]
   },
   {
-   "id": "gp_tp_kill",
+   "id": "gp_no_fall",
    "feature": [
-    "util.tp_kill"
+    "move.no_fall"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "toggle",
-   "name": "tp kill",
-   "tooltip": "Teleports you to the closest enemy and fires.",
+   "name": "no fall damage",
+   "tooltip": "Removes the damage of a fall.",
    "default": false,
    "feature_names": [
-    "TP kill"
+    "No fall damage"
    ]
   },
   {
-   "id": "gp_tp_kill_charge",
+   "id": "gp_no_drown",
    "feature": [
-    "util.tp_kill"
+    "move.no_drown"
    ],
-   "group": "util",
-   "kind": "slider",
-   "name": "tp kill charge",
-   "tooltip": "How long the teleport is charged before it fires.",
-   "default": 0.25,
-   "min": 0,
-   "max": 2,
-   "interval": 0.05,
-   "suffix": "s",
-   "feature_names": [
-    "TP kill"
-   ]
-  },
-  {
-   "id": "gp_tp_kill_auto_look",
-   "feature": [
-    "util.tp_kill"
-   ],
-   "group": "util",
+   "group": "spoof",
    "kind": "toggle",
-   "name": "tp kill auto look",
-   "tooltip": "Turns the character towards the target while it teleports.",
-   "default": true,
+   "name": "no drowning",
+   "tooltip": "Stops the game from drowning the character.",
+   "default": false,
    "feature_names": [
-    "TP kill"
+    "No drowning"
+   ]
+  },
+  {
+   "id": "gp_floor_clip",
+   "feature": [
+    "desync.floor_clip"
+   ],
+   "group": "spoof",
+   "kind": "toggle",
+   "name": "floor clip",
+   "tooltip": "Lets the character walk through the floor.",
+   "default": false,
+   "feature_names": [
+    "Floor clip"
    ]
   },
   {
@@ -4389,7 +4448,7 @@ const DATA = {
    "feature": [
     "util.position_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "toggle",
    "name": "position spoofer",
    "tooltip": "Reports a position that is different from the real one.",
@@ -4403,7 +4462,7 @@ const DATA = {
    "feature": [
     "util.position_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "slider",
    "name": "offset x",
    "tooltip": "The offset of the reported position on the x axis.",
@@ -4421,7 +4480,7 @@ const DATA = {
    "feature": [
     "util.position_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "slider",
    "name": "offset y",
    "tooltip": "The offset of the reported position on the y axis.",
@@ -4439,7 +4498,7 @@ const DATA = {
    "feature": [
     "util.position_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "slider",
    "name": "offset z",
    "tooltip": "The offset of the reported position on the z axis.",
@@ -4457,7 +4516,7 @@ const DATA = {
    "feature": [
     "util.rotation_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "toggle",
    "name": "rotation spoofer",
    "tooltip": "Reports a rotation that is different from the real one.",
@@ -4471,7 +4530,7 @@ const DATA = {
    "feature": [
     "util.rotation_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "slider",
    "name": "roll",
    "tooltip": "The roll that is reported instead of the real one.",
@@ -4489,7 +4548,7 @@ const DATA = {
    "feature": [
     "util.rotation_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "slider",
    "name": "pitch",
    "tooltip": "The pitch that is reported instead of the real one.",
@@ -4507,7 +4566,7 @@ const DATA = {
    "feature": [
     "util.rotation_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "slider",
    "name": "yaw",
    "tooltip": "The yaw that is reported instead of the real one.",
@@ -4525,7 +4584,7 @@ const DATA = {
    "feature": [
     "util.rotation_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "toggle",
    "name": "spin rotation",
    "tooltip": "Turns the reported rotation around, like the anti aim does.",
@@ -4539,7 +4598,7 @@ const DATA = {
    "feature": [
     "util.rotation_spoofer"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "slider",
    "name": "spin speed",
    "tooltip": "How fast the reported rotation turns.",
@@ -4553,17 +4612,377 @@ const DATA = {
    ]
   },
   {
-   "id": "gp_force_render",
+   "id": "gp_custom_pitch",
    "feature": [
-    "util.force_render"
+    "util.pitch"
    ],
-   "group": "util",
+   "group": "spoof",
    "kind": "toggle",
-   "name": "force render",
-   "tooltip": "Draws the players that the game stopped rendering.",
+   "name": "custom pitch",
+   "tooltip": "Reports the character with a pitch of your own.",
    "default": false,
    "feature_names": [
-    "Force render all players"
+    "Custom pitch"
+   ]
+  },
+  {
+   "id": "gp_pitch_value",
+   "feature": [
+    "util.pitch"
+   ],
+   "group": "spoof",
+   "kind": "slider",
+   "name": "pitch value",
+   "tooltip": "The pitch that is reported to the server.",
+   "default": 0,
+   "min": -0.7,
+   "max": 0.7,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Custom pitch"
+   ]
+  },
+  {
+   "id": "gp_play_animation",
+   "feature": [
+    "util.animation"
+   ],
+   "group": "spoof",
+   "kind": "toggle",
+   "name": "play animation",
+   "tooltip": "Plays an animation of the game on your character.",
+   "default": false,
+   "feature_names": [
+    "Play animation"
+   ]
+  },
+  {
+   "id": "gp_animation_id",
+   "feature": [
+    "util.animation"
+   ],
+   "group": "spoof",
+   "kind": "textbox",
+   "name": "animation id",
+   "tooltip": "The number of the animation asset, without the rbxassetid prefix.",
+   "default": "",
+   "placeholder": "enter animation id",
+   "feature_names": [
+    "Play animation"
+   ]
+  },
+  {
+   "id": "gp_animation_time",
+   "feature": [
+    "util.animation"
+   ],
+   "group": "spoof",
+   "kind": "slider",
+   "name": "time position",
+   "tooltip": "Where in the animation the playback starts.",
+   "default": 0,
+   "min": 0,
+   "max": 15,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Play animation"
+   ]
+  },
+  {
+   "id": "gp_animation_speed",
+   "feature": [
+    "util.animation"
+   ],
+   "group": "spoof",
+   "kind": "slider",
+   "name": "animation speed",
+   "tooltip": "How fast the animation plays.",
+   "default": 0,
+   "min": 0,
+   "max": 10,
+   "interval": 0.1,
+   "suffix": "",
+   "feature_names": [
+    "Play animation"
+   ]
+  },
+  {
+   "id": "gp_reset_character",
+   "feature": [
+    "util.reset_character"
+   ],
+   "group": "spoof",
+   "kind": "button",
+   "name": "reset character",
+   "tooltip": "Resets your character at once. It counts as a death.",
+   "default": null,
+   "feature_names": [
+    "Reset character"
+   ]
+  },
+  {
+   "id": "gp_tp_kill",
+   "feature": [
+    "util.tp_kill"
+   ],
+   "group": "exploits",
+   "kind": "toggle",
+   "name": "tp kill",
+   "tooltip": "Teleports you to the closest enemy and fires.",
+   "default": false,
+   "feature_names": [
+    "TP kill"
+   ]
+  },
+  {
+   "id": "gp_tp_kill_charge",
+   "feature": [
+    "util.tp_kill"
+   ],
+   "group": "exploits",
+   "kind": "slider",
+   "name": "tp kill charge",
+   "tooltip": "How long the teleport is charged before it fires.",
+   "default": 0.25,
+   "min": 0,
+   "max": 2,
+   "interval": 0.05,
+   "suffix": "s",
+   "feature_names": [
+    "TP kill"
+   ]
+  },
+  {
+   "id": "gp_tp_kill_auto_look",
+   "feature": [
+    "util.tp_kill"
+   ],
+   "group": "exploits",
+   "kind": "toggle",
+   "name": "tp kill auto look",
+   "tooltip": "Turns the character towards the target while it teleports.",
+   "default": true,
+   "feature_names": [
+    "TP kill"
+   ]
+  },
+  {
+   "id": "gp_pickup_aura",
+   "feature": [
+    "move.pickup_aura"
+   ],
+   "group": "exploits",
+   "kind": "toggle",
+   "name": "pickup aura",
+   "tooltip": "Pulls the items around you towards you.",
+   "default": false,
+   "feature_names": [
+    "Pickup aura"
+   ]
+  },
+  {
+   "id": "gp_pickup_aura_range",
+   "feature": [
+    "move.pickup_aura"
+   ],
+   "group": "exploits",
+   "kind": "slider",
+   "name": "aura range",
+   "tooltip": "How far the aura reaches.",
+   "default": 12,
+   "min": 2,
+   "max": 60,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Pickup aura"
+   ]
+  },
+  {
+   "id": "gp_multi_use",
+   "feature": [
+    "move.multi_use"
+   ],
+   "group": "exploits",
+   "kind": "toggle",
+   "name": "multi use",
+   "tooltip": "Uses the item in your hand more than once.",
+   "default": false,
+   "feature_names": [
+    "Multi use"
+   ]
+  },
+  {
+   "id": "gp_multi_use_times",
+   "feature": [
+    "move.multi_use"
+   ],
+   "group": "exploits",
+   "kind": "slider",
+   "name": "use times",
+   "tooltip": "How many times the item is used.",
+   "default": 2,
+   "min": 1,
+   "max": 10,
+   "interval": 1,
+   "suffix": "",
+   "feature_names": [
+    "Multi use"
+   ]
+  },
+  {
+   "id": "gp_remove_mines",
+   "feature": [
+    "move.mines"
+   ],
+   "group": "exploits",
+   "kind": "toggle",
+   "name": "remove mines",
+   "tooltip": "Removes the landmines that are lying on the map.",
+   "default": false,
+   "feature_names": [
+    "Remove mines"
+   ]
+  },
+  {
+   "id": "gp_detonation_mode",
+   "feature": [
+    "util.landmines"
+   ],
+   "group": "exploits",
+   "kind": "dropdown",
+   "name": "detonation mode",
+   "tooltip": "Whether every landmine is detonated or only the closest one.",
+   "multi": false,
+   "default": "All",
+   "items": [
+    "All",
+    "One"
+   ],
+   "feature_names": [
+    "Explode landmines"
+   ]
+  },
+  {
+   "id": "gp_explode_mines",
+   "feature": [
+    "util.landmines"
+   ],
+   "group": "exploits",
+   "kind": "button",
+   "name": "explode landmines",
+   "tooltip": "Detonates every landmine that is lying on the map.",
+   "default": null,
+   "feature_names": [
+    "Explode landmines"
+   ]
+  },
+  {
+   "id": "gp_uaz_spawn_type",
+   "feature": [
+    "util.spawn_uaz"
+   ],
+   "group": "exploits",
+   "kind": "dropdown",
+   "name": "uaz spawn type",
+   "tooltip": "Which of the cars of the map is moved to you.",
+   "multi": false,
+   "default": "Nearest",
+   "items": [
+    "Farthest",
+    "Nearest",
+    "Random"
+   ],
+   "feature_names": [
+    "Spawn UAZ"
+   ]
+  },
+  {
+   "id": "gp_spawn_uaz",
+   "feature": [
+    "util.spawn_uaz"
+   ],
+   "group": "exploits",
+   "kind": "button",
+   "name": "spawn uaz",
+   "tooltip": "Moves the closest car of the map to your position.",
+   "default": null,
+   "feature_names": [
+    "Spawn UAZ"
+   ]
+  },
+  {
+   "id": "gp_traders",
+   "feature": [
+    "item.traders"
+   ],
+   "group": "exploits",
+   "kind": "dropdown",
+   "name": "traders",
+   "tooltip": "The traders the buttons work with.",
+   "multi": true,
+   "default": [
+    "Blaze",
+    "Mihkel",
+    "Nurse",
+    "Seryozha"
+   ],
+   "items": [
+    "Anna",
+    "Blaze",
+    "Boss",
+    "Designer",
+    "Jake",
+    "Mihkel",
+    "Nurse",
+    "Seryozha"
+   ],
+   "feature_names": [
+    "Traders"
+   ]
+  },
+  {
+   "id": "gp_teleport_traders",
+   "feature": [
+    "item.traders"
+   ],
+   "group": "exploits",
+   "kind": "button",
+   "name": "teleport traders",
+   "tooltip": "Brings the chosen traders to you.",
+   "default": null,
+   "feature_names": [
+    "Traders"
+   ]
+  },
+  {
+   "id": "gp_unlock_traders",
+   "feature": [
+    "item.traders"
+   ],
+   "group": "exploits",
+   "kind": "button",
+   "name": "unlock traders",
+   "tooltip": "Unlocks the traders that are behind a quest.",
+   "default": null,
+   "feature_names": [
+    "Traders"
+   ]
+  },
+  {
+   "id": "gp_unlock_skins",
+   "feature": [
+    "item.skins"
+   ],
+   "group": "exploits",
+   "kind": "toggle",
+   "name": "unlock all skins",
+   "tooltip": "Unlocks every skin of the game on the client.",
+   "default": false,
+   "feature_names": [
+    "Unlock all skins"
    ]
   },
   {
@@ -4571,13 +4990,27 @@ const DATA = {
    "feature": [
     "item.sort"
    ],
-   "group": "util",
+   "group": "exploits",
    "kind": "toggle",
    "name": "sort inventory",
    "tooltip": "Sorts the items in your inventory.",
    "default": false,
    "feature_names": [
     "Sort inventory and vault"
+   ]
+  },
+  {
+   "id": "gp_force_render",
+   "feature": [
+    "util.force_render"
+   ],
+   "group": "exploits",
+   "kind": "toggle",
+   "name": "force render",
+   "tooltip": "Draws the players that the game stopped rendering.",
+   "default": false,
+   "feature_names": [
+    "Force render all players"
    ]
   },
   {
@@ -4606,103 +5039,6 @@ const DATA = {
    "default": false,
    "feature_names": [
     "Mod and cheater detector"
-   ]
-  },
-  {
-   "id": "gp_play_animation",
-   "feature": [
-    "util.animation"
-   ],
-   "group": "util",
-   "kind": "toggle",
-   "name": "play animation",
-   "tooltip": "Plays an animation of the game on your character.",
-   "default": false,
-   "feature_names": [
-    "Play animation"
-   ]
-  },
-  {
-   "id": "gp_animation_id",
-   "feature": [
-    "util.animation"
-   ],
-   "group": "util",
-   "kind": "textbox",
-   "name": "animation id",
-   "tooltip": "The number of the animation asset, without the rbxassetid prefix.",
-   "default": "",
-   "placeholder": "enter animation id",
-   "feature_names": [
-    "Play animation"
-   ]
-  },
-  {
-   "id": "gp_animation_time",
-   "feature": [
-    "util.animation"
-   ],
-   "group": "util",
-   "kind": "slider",
-   "name": "time position",
-   "tooltip": "Where in the animation the playback starts.",
-   "default": 0,
-   "min": 0,
-   "max": 15,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Play animation"
-   ]
-  },
-  {
-   "id": "gp_animation_speed",
-   "feature": [
-    "util.animation"
-   ],
-   "group": "util",
-   "kind": "slider",
-   "name": "animation speed",
-   "tooltip": "How fast the animation plays.",
-   "default": 0,
-   "min": 0,
-   "max": 10,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Play animation"
-   ]
-  },
-  {
-   "id": "gp_custom_pitch",
-   "feature": [
-    "util.pitch"
-   ],
-   "group": "util",
-   "kind": "toggle",
-   "name": "custom pitch",
-   "tooltip": "Reports the character with a pitch of your own.",
-   "default": false,
-   "feature_names": [
-    "Custom pitch"
-   ]
-  },
-  {
-   "id": "gp_pitch_value",
-   "feature": [
-    "util.pitch"
-   ],
-   "group": "util",
-   "kind": "slider",
-   "name": "pitch value",
-   "tooltip": "The pitch that is reported to the server.",
-   "default": 0,
-   "min": -0.7,
-   "max": 0.7,
-   "interval": 0.1,
-   "suffix": "",
-   "feature_names": [
-    "Custom pitch"
    ]
   },
   {
@@ -4753,159 +5089,6 @@ const DATA = {
    "mode": "hold",
    "feature_names": [
     "Trash talk"
-   ]
-  },
-  {
-   "id": "gp_reset_character",
-   "feature": [
-    "util.reset_character"
-   ],
-   "group": "util",
-   "kind": "button",
-   "name": "reset character",
-   "tooltip": "Resets your character at once. It counts as a death.",
-   "default": null,
-   "feature_names": [
-    "Reset character"
-   ]
-  },
-  {
-   "id": "gp_detonation_mode",
-   "feature": [
-    "util.landmines"
-   ],
-   "group": "util",
-   "kind": "dropdown",
-   "name": "detonation mode",
-   "tooltip": "Whether every landmine is detonated or only the closest one.",
-   "multi": false,
-   "default": "All",
-   "items": [
-    "All",
-    "One"
-   ],
-   "feature_names": [
-    "Explode landmines"
-   ]
-  },
-  {
-   "id": "gp_explode_mines",
-   "feature": [
-    "util.landmines"
-   ],
-   "group": "util",
-   "kind": "button",
-   "name": "explode landmines",
-   "tooltip": "Detonates every landmine that is lying on the map.",
-   "default": null,
-   "feature_names": [
-    "Explode landmines"
-   ]
-  },
-  {
-   "id": "gp_uaz_spawn_type",
-   "feature": [
-    "util.spawn_uaz"
-   ],
-   "group": "util",
-   "kind": "dropdown",
-   "name": "uaz spawn type",
-   "tooltip": "Which of the cars of the map is moved to you.",
-   "multi": false,
-   "default": "Nearest",
-   "items": [
-    "Farthest",
-    "Nearest",
-    "Random"
-   ],
-   "feature_names": [
-    "Spawn UAZ"
-   ]
-  },
-  {
-   "id": "gp_spawn_uaz",
-   "feature": [
-    "util.spawn_uaz"
-   ],
-   "group": "util",
-   "kind": "button",
-   "name": "spawn uaz",
-   "tooltip": "Moves the closest car of the map to your position.",
-   "default": null,
-   "feature_names": [
-    "Spawn UAZ"
-   ]
-  },
-  {
-   "id": "gp_unlock_skins",
-   "feature": [
-    "item.skins"
-   ],
-   "group": "util",
-   "kind": "toggle",
-   "name": "unlock all skins",
-   "tooltip": "Unlocks every skin of the game on the client.",
-   "default": false,
-   "feature_names": [
-    "Unlock all skins"
-   ]
-  },
-  {
-   "id": "gp_traders",
-   "feature": [
-    "item.traders"
-   ],
-   "group": "util",
-   "kind": "dropdown",
-   "name": "traders",
-   "tooltip": "The traders the buttons work with.",
-   "multi": true,
-   "default": [
-    "Blaze",
-    "Mihkel",
-    "Nurse",
-    "Seryozha"
-   ],
-   "items": [
-    "Anna",
-    "Blaze",
-    "Boss",
-    "Designer",
-    "Jake",
-    "Mihkel",
-    "Nurse",
-    "Seryozha"
-   ],
-   "feature_names": [
-    "Traders"
-   ]
-  },
-  {
-   "id": "gp_teleport_traders",
-   "feature": [
-    "item.traders"
-   ],
-   "group": "util",
-   "kind": "button",
-   "name": "teleport traders",
-   "tooltip": "Brings the chosen traders to you.",
-   "default": null,
-   "feature_names": [
-    "Traders"
-   ]
-  },
-  {
-   "id": "gp_unlock_traders",
-   "feature": [
-    "item.traders"
-   ],
-   "group": "util",
-   "kind": "button",
-   "name": "unlock traders",
-   "tooltip": "Unlocks the traders that are behind a quest.",
-   "default": null,
-   "feature_names": [
-    "Traders"
    ]
   }
  ],
@@ -5945,8 +6128,8 @@ const DATA = {
    "toggle": 140,
    "dropdown": 20,
    "slider": 85,
-   "colorpicker": 29,
    "keybind": 3,
+   "colorpicker": 29,
    "textbox": 1,
    "button": 5
   }
@@ -6147,13 +6330,13 @@ function renderItem(row){
   return node;
 }
 
-function renderSection(section, rows, key){
+function renderSection(section, rows){
   const s = el('div','section');
   s.dataset.group = section.id;
+  s.dataset.tab = section.tab || 'combat';
   const head = el('div','shead');
   head.appendChild(el('span','mark'));
   head.appendChild(el('span','name',section.name));
-  if (key) head.appendChild(el('span','key','[' + key + ']'));
   head.appendChild(el('span','badge', rows.length + ' items'));
   s.appendChild(head);
   const body = el('div','sbody');
@@ -6162,33 +6345,24 @@ function renderSection(section, rows, key){
   return s;
 }
 
-/* ------------------------------------------------------- the quick tabs */
-// the tab opens with the first group, the way it does in the menu
-const STATE = { group: DATA.groups.length ? DATA.groups[0].id : 'all' };
+/* ----------------------------------------------------------- the 5 tabs */
+const STATE = { tab: (DATA.tabs && DATA.tabs.length) ? DATA.tabs[0].id : 'combat' };
 
-function renderQuickTabs(){
-  const box = document.getElementById('quicktabs');
+function renderTabs(){
+  const box = document.getElementById('tabs');
+  if (!box) return;
   box.innerHTML = '';
 
-  function tab(group, label, title){
-    const node = el('div','qtab');
-    node.dataset.group = group;
-    node.appendChild(el('span','dot'));
-    node.appendChild(el('span',null,label));
-    if (title) node.title = title;
+  (DATA.tabs || []).forEach(tabInfo => {
+    const node = el('div','tab', tabInfo.name);
+    node.dataset.tab = tabInfo.id;
+    node.title = tabInfo.name + (tabInfo.rows ? (' — ' + tabInfo.rows + ' gameplay rows') : ' — interface & profiles');
     node.addEventListener('click', () => {
-      STATE.group = group;
+      STATE.tab = tabInfo.id;
       applyFilters();
     });
     box.appendChild(node);
-    return node;
-  }
-
-  DATA.groups.forEach(group => {
-    tab(group.id, group.short,
-        group.name + ' — ' + group.rows + ' rows, shortcut [' + group.key + ']');
   });
-  tab('all', 'all', 'show every group');
 }
 
 function render(){
@@ -6197,10 +6371,27 @@ function render(){
   DATA.sections.forEach(section => {
     const rows = DATA.rows.filter(row => row.group === section.id);
     if (!rows.length) return;
-    const group = DATA.groups.filter(g => g.id === section.id)[0];
-    const node = renderSection(section, rows, group ? group.key : null);
+    const node = renderSection(section, rows);
     document.getElementById(section.side === 'right' ? 'colR' : 'colL').appendChild(node);
   });
+  // Preview summary sections for the Settings tab
+  const settingsLeft = el('div','section');
+  settingsLeft.dataset.group = 'settings_ui';
+  settingsLeft.dataset.tab = 'settings';
+  const slHead = el('div','shead');
+  slHead.appendChild(el('span','mark'));
+  slHead.appendChild(el('span','name','theming, interface & keybinds'));
+  settingsLeft.appendChild(slHead);
+  document.getElementById('colL').appendChild(settingsLeft);
+
+  const settingsRight = el('div','section');
+  settingsRight.dataset.group = 'settings_profiles';
+  settingsRight.dataset.tab = 'settings';
+  const srHead = el('div','shead');
+  srHead.appendChild(el('span','mark'));
+  srHead.appendChild(el('span','name','profiles, quick actions & lists'));
+  settingsRight.appendChild(srHead);
+  document.getElementById('colR').appendChild(settingsRight);
 }
 
 function renderStats(){
@@ -6237,15 +6428,19 @@ function renderFeatures(){
 
 function applyFilters(){
   const needle = document.getElementById('search').value.trim().toLowerCase();
-  const group = STATE.group;
+  const activeTab = STATE.tab;
   let shown = 0;
 
   document.querySelectorAll('.section').forEach(section => {
-    const inGroup = group === 'all' || section.dataset.group === group;
+    const inTab = needle ? (section.dataset.tab !== 'settings') : (section.dataset.tab === activeTab);
+    if (section.dataset.tab === 'settings' && !needle) {
+      section.classList.toggle('hidden', activeTab !== 'settings');
+      return;
+    }
     let rows = 0;
     section.querySelectorAll('.grow').forEach(node => {
       const hit = !needle || (node.dataset.search || '').indexOf(needle) !== -1;
-      const show = inGroup && hit;
+      const show = inTab && hit;
       node.classList.toggle('hidden', !show);
       if (show) rows++;
     });
@@ -6253,16 +6448,14 @@ function applyFilters(){
     shown += rows;
   });
 
-  document.querySelectorAll('.qtab').forEach(tab => {
-    tab.classList.toggle('active', tab.dataset.group === group);
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.classList.toggle('active', !needle && tab.dataset.tab === activeTab);
   });
 
   document.getElementById('count').textContent = shown + ' / ' + DATA.totals.rows;
 }
 
 document.getElementById('search').addEventListener('input', () => {
-  // a search reaches every group, so the quick tabs step out of the way
-  if (document.getElementById('search').value.trim() !== '') STATE.group = 'all';
   applyFilters();
 });
 const tagToggle = document.getElementById('showTags');
@@ -6272,7 +6465,7 @@ tagToggle.addEventListener('click', () => {
 });
 
 render();
-renderQuickTabs();
+renderTabs();
 renderStats();
 renderFeatures();
 applyFilters();

@@ -180,7 +180,7 @@ container.id = "stage";
 // the same nodes the page expects, with the markup the page ships
 [
   ["colL", "col"], ["colR", "col"], ["stats", "stats"], ["features", "features"],
-  ["search", ""], ["count", "count"], ["showTags", "toggle on"], ["quicktabs", "quicktabs"],
+  ["search", ""], ["count", "count"], ["showTags", "toggle on"], ["tabs", "tabs"],
 ].forEach((pair) => {
   const node = new Element("div");
   node.id = pair[0];
@@ -234,7 +234,7 @@ if (!failed) {
   check(data.rows.length === 283, "the source has 283 gameplay rows, found " + data.rows.length);
 
   const sections = left.querySelectorAll(".section").length + right.querySelectorAll(".section").length;
-  check(sections === data.sections.length, "the page renders " + sections + " sections");
+  check(sections === data.sections.length + 2, "the page renders " + sections + " sections");
 
   // the sections have to land in the column their side asks for
   const wrongSide = data.sections.filter((section) => {
@@ -245,47 +245,32 @@ if (!failed) {
   check(wrongSide.length === 0,
     "sections on the wrong side: " + wrongSide.map((s) => s.id).join(", "));
 
-  // the quick tabs: one compact button per group and the all button
-  const quicktabs = document.getElementById("quicktabs");
-  const tabs = quicktabs.querySelectorAll(".qtab");
-  check(tabs.length === data.groups.length + 1,
-    "the quick tab strip carries " + tabs.length + " buttons, expected "
-      + (data.groups.length + 1));
-  const tabGroups = tabs.map((t) => t.dataset.group);
-  check(tabGroups.indexOf("all") !== -1, "the quick tabs have no all button");
-  check(data.groups.every((g) => tabGroups.indexOf(g.id) !== -1),
-    "a group is missing from the quick tabs: "
-      + data.groups.filter((g) => tabGroups.indexOf(g.id) === -1).map((g) => g.id).join(", "));
+  // the 5 top-level tabs: Combat, ESP, World Visuals, Misc/Exploits, Settings
+  const tabsNode = document.getElementById("tabs");
+  const tabs = tabsNode.querySelectorAll(".tab");
+  check(tabs.length === 5, "the tab bar carries " + tabs.length + " tabs, expected 5");
+  const tabLabels = tabs.map((t) => t.textContent);
+  ["Combat", "ESP", "World Visuals", "Misc/Exploits", "Settings"].forEach((expected) => {
+    check(tabLabels.indexOf(expected) !== -1, "missing tab: " + expected);
+  });
 
-  // the group headers carry the mark and the shortcut of the group
+  // every section header carries the accent mark
   const heads = left.querySelectorAll(".section").concat(right.querySelectorAll(".section"));
   const missingMark = heads.filter((s) => !s.querySelector(".shead").querySelector(".mark"));
   check(missingMark.length === 0, "a group header is missing its mark");
-  const keys = heads.map((s) => s.querySelector(".shead").querySelector(".key"));
-  check(keys.every((k) => k !== null), "a group header is missing its shortcut");
 
-  // a quick tab opens its group and hides the others
-  const sectionsOf = (id) => heads.filter((s) => s.dataset.group === id);
-  const shownSections = () => heads.filter((s) => !s.classList.contains("hidden"));
-  const first = tabs.filter((t) => t.dataset.group === data.groups[0].id)[0];
-  check(first.classList.contains("active"),
-    "the tab does not open with the first group, like the menu does");
-  check(shownSections().length === 1,
-    "the tab opens " + shownSections().length + " groups, expected 1");
+  // every tab populates BOTH left and right columns simultaneously
+  tabs.forEach((tabBtn) => {
+    tabBtn.click();
+    const leftShown = left.querySelectorAll(".section").filter((s) => !s.classList.contains("hidden")).length;
+    const rightShown = right.querySelectorAll(".section").filter((s) => !s.classList.contains("hidden")).length;
+    check(leftShown > 0 && rightShown > 0,
+      "tab " + tabBtn.textContent + " has empty column (left=" + leftShown + ", right=" + rightShown + ")");
+    check(tabBtn.classList.contains("active"), "clicked tab is not marked active");
+  });
 
-  first.click();
-  check(shownSections().length === 1,
-    "a quick tab shows " + shownSections().length + " groups, expected 1");
-  check(sectionsOf(data.groups[0].id)[0].classList.contains("hidden") === false,
-    "the group of the quick tab is hidden");
-  check(first.classList.contains("active"), "the quick tab is not marked as active");
-
-  // the all button opens every group again
-  const all = tabs.filter((t) => t.dataset.group === "all")[0];
-  all.click();
-  check(shownSections().length === data.sections.length,
-    "the all button shows " + shownSections().length + " groups, expected "
-      + data.sections.length);
+  // switch back to Combat
+  tabs[0].click();
 
   // the search box filters
   const search = document.getElementById("search");
