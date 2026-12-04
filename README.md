@@ -131,21 +131,22 @@ The logo is embedded in `overtonight.lua`, so no second request is needed.
 
 ## The gameplay layer
 
-The `gameplay` tab holds **166 rows** that implement **79** of the 128
-canonical gameplay features of the three uploaded Lucky artifacts. Every tier 1
-feature is in, and every row is a normal setting with a flag, so it is saved
-with the profiles.
+The `gameplay` tab holds **283 rows** that implement **128** of the 128
+canonical gameplay features of the three uploaded Lucky artifacts. Every tier 1,
+tier 2 and tier 3 canonical feature is unified in a single private build, and
+every stateful row is a normal setting with a flag so it is saved with the
+profiles.
 
 | section | what it holds |
 |---|---|
-| aim | silent aim (Tomboy Hook), the target filters and the hit chance (backtrack.tech), the inventory and the target panel (Pin.Reta), the tracer, the snapline and the item finder |
-| gun mods | no recoil, no bob, instant aim, instant bullet, rapid fire, unlocked fire modes, removed obstructions, double tap and the muzzle flash, all through the weapon settings table of the game |
-| desync | anti aim, fake lag, resolve desync, the ghost of the server position, the floor clip and the underground resolver |
-| esp | the boxes, the labels, the health bar, the skeleton, the visible markers, the chams and the object markers |
-| movement | fly, speed, bunny hop, no fall damage, third person, walk on water, long jump, gravity and the pickup aura |
-| world & view | field of view, zoom, crosshair, viewmodel, self chams, viewmodel offset, time of day, brightness, fog, ambient, grass, foliage, shadows and bloom |
-| hud | hitmarker, hit logs, hit sound and the notifiers |
-| utility | freecam, tp kill, position and rotation spoofer, force render and the sorted inventory |
+| aim | silent aim (Tomboy Hook), aim assist and instant equip (backtrack.tech), hitbox lift and crosshair target status (Pin.Reta), target filters, hit chance, inventory viewer, target panel, tracer, snapline and item finder |
+| gun mods | no recoil, no bob, instant aim, instant bullet, instant mosin, rapid fire, rapid knife, sprint animation removal, unlocked fire modes, removed obstructions, double tap and muzzle flash |
+| desync | anti aim, fake lag, resolve desync, underground bind, sky peek, tp peek, sit resolve, server resolver, stream sync, ghost of the server position and floor clip |
+| esp | boxes, labels, health bar, skeleton, visible markers, chams, object esp, desyncing esp, corpse esp, high-kd marker and surrounding player markers |
+| movement | fly, speed, jump hack, bunny hop, no fall damage, instant lean, no drown, water physics removal, landmine removal, multi use, third person, walk on water, long jump, gravity and pickup aura |
+| world & view | field of view, zoom, aspect ratio, crosshair, viewmodel, self chams, custom offset, screen removals, whiz volume, look indicator, pitch visualizer, bullet impacts, skybox, potato mode, terrain colours, lighting, glare, haze, clouds, grass, foliage, extractions and cars |
+| hud | hitmarker, hit effect, hit vfx, hit logs, hit sound, session data, client data spoofer, ui hider and notifiers |
+| utility | freecam, tp kill, position and rotation spoofer, force render, sort inventory, mod and cheater detectors, animation player, custom pitch, trash talk, skin unlocker, character reset, mine detonation, uaz spawn and trader tools |
 
 The behaviour lives in `src/ovx/gameplay_features.lua`, the state, the engine
 adapter, the menu and the hooks in `src/ovx/gameplay.lua`. The weapon settings
@@ -158,7 +159,7 @@ feature and the reasons behind the merge.
 
 ### The quick tabs
 
-166 rows in two columns read as one long list, so the tab opens with a strip of
+283 rows in two columns read as one long list, so the tab opens with a strip of
 **compact quick tabs** on top — one button per group plus an `all` button that
 shows every group again. The buttons carry the small square of the reference
 menus: it is filled while its group is open. Every group header gets the same
@@ -190,10 +191,10 @@ library keeps ownership of the controls.
 
 `preview/gameplay.html` shows the tab as it will look in the menu, with every
 row of the real source, the tooltip of every row and the canonical Lucky
-feature it implements. The toggles, sliders, dropdowns and colour pickers
-work, the quick tabs above the columns open a single group, the search box
-filters the rows and the panel on the right lists all **128** canonical
-features, marking the **79** that are built.
+feature it implements. The toggles, sliders, dropdowns, keybinds, textboxes,
+buttons and colour pickers work, the quick tabs above the columns open a single
+group, the search box filters the rows and the panel on the right lists all
+**128** canonical features, marking all **128** that are built.
 
 The page is generated, not written by hand, so it cannot drift away from the
 menu:
@@ -226,12 +227,12 @@ python3 tools/lucky_comparison.py \
     --out docs/lucky-comparison.md
 ```
 
-Current result: **947** controls compared, **716** with an OverTonight
-equivalent, **231** without one. The OverTonight column is joined against the
-canonical taxonomy, so every control of a canonical feature that the gameplay
-layer implements points at the OverTonight rows that answer it. The **231**
-remaining rows split into **49** canonical features that are documented as
-`not implemented` and the rest is menu chrome, which is not gameplay.
+Current result: **947** controls compared, **851** with an OverTonight
+equivalent, **96** without one. The OverTonight column is joined against the
+canonical taxonomy, so every control of all **128** canonical gameplay features
+points at the OverTonight rows that answer it. All **819** gameplay controls are
+matched; the remaining **96** rows are donor-specific menu chrome, which is not
+gameplay.
 
 ## The Lucky feature taxonomy
 
@@ -246,4 +247,4 @@ python3 tools/lucky_features.py
 ```
 
 Current result: **819** controls, **819** assigned, **0** left over, and
-**79** of the **128** features implemented in OverTonight.
+**128** of the **128** features implemented in OverTonight.

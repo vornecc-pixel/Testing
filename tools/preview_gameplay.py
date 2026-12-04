@@ -91,11 +91,25 @@ def read_settings(source):
             row["interval"] = number(rest, "interval")
             row["suffix"] = value(rest, "suffix")
         elif kind == "dropdown":
-            row["default"] = value(rest, "default")
+            row["multi"] = "multi = true" in rest
+            if row["multi"]:
+                default_match = re.search(r"\bdefault\s*=\s*\{(.*?)\}", rest, re.S)
+                row["default"] = re.findall(r'"([^"]*)"', default_match.group(1)) if default_match else []
+            else:
+                row["default"] = value(rest, "default")
             row["items"] = dropdown_items(rest, source)
         elif kind == "colorpicker":
             row["default"] = colour(rest)
             row["alpha"] = number(rest, "alpha")
+        elif kind == "keybind":
+            key_match = re.search(r"\bdefault\s*=\s*Enum\.(?:KeyCode|UserInputType)\.([A-Za-z0-9_]+)", rest)
+            row["default"] = key_match.group(1) if key_match else "None"
+            row["mode"] = value(rest, "mode") or "hold"
+        elif kind == "textbox":
+            row["default"] = value(rest, "default")
+            row["placeholder"] = value(rest, "placeholder")
+        elif kind == "button":
+            row["default"] = None
         rows.append(row)
     return rows
 

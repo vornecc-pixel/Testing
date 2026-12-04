@@ -157,6 +157,13 @@
   .dd .opts div.sel{ color:var(--accent); }
 
   .sw{ width:13px; height:10px; border-radius:2px; border:1px solid rgba(255,255,255,.18); flex:none; cursor:pointer; }
+  .kb{ font-size:9px; color:#8d8d9c; background:var(--row2); border:1px solid var(--border); padding:0 5px; height:13px; line-height:11px; letter-spacing:.4px; cursor:pointer; }
+  .txt{ padding:3px 8px 4px; }
+  .txt .cap{ font-size:11px; margin-bottom:2px; }
+  .txt input{ width:100%; height:15px; background:var(--row2); border:1px solid var(--border); color:var(--text); font-size:10.5px; padding:0 6px; outline:none; font-family:inherit; }
+  .btnrow{ padding:3px 8px 4px; }
+  .btnrow .act{ height:17px; background:var(--row2); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; gap:5px; font-size:11px; color:var(--text); cursor:pointer; padding:0 6px; }
+  .btnrow .act:hover{ border-color:var(--accent); color:#cfcfd8; }
 
   /* ---------- the side panel ---------- */
   .panel{
@@ -227,8 +234,8 @@
     <div id="features"></div>
     <div class="legend">
       <b>Donors:</b> backtrack.tech v1.7c (gun mods, world), Pin.Reta (targeting, desync),
-      Tomboy Hook (silent aim, ESP). <b>Coverage:</b> the dots mark the features the layer
-      implements; the rest are documented as <b>not implemented</b> in
+      Tomboy Hook (silent aim, ESP). <b>Coverage:</b> all 128 canonical features across the
+      three donors are unified in this menu and documented in
       <code>docs/lucky-feature-shortlist.md</code>.
     </div>
   </div>
@@ -311,25 +318,72 @@ function renderDropdown(row){
   const wrap = el('div','dd');
   wrap.appendChild(el('div','cap',row.name));
   const bar = el('div','bar');
-  const label = el('span',null,row.default || (row.items[0] || '—'));
+  const isMulti = !!row.multi;
+  const chosen = new Set(isMulti ? (Array.isArray(row.default) ? row.default : []) : []);
+  function summary(){
+    if (!isMulti) return row.default || (row.items[0] || '—');
+    const list = row.items.filter(item => chosen.has(item));
+    return list.length ? list.join(', ') : 'none';
+  }
+  const label = el('span',null,summary());
   bar.appendChild(label);
   bar.appendChild(el('span','plus','▾'));
   wrap.appendChild(bar);
   const opts = el('div','opts');
   row.items.forEach(item => {
-    const opt = el('div', item === row.default ? 'sel' : null, item);
+    const active = isMulti ? chosen.has(item) : (item === row.default);
+    const opt = el('div', active ? 'sel' : null, item);
     opt.addEventListener('click', e => {
       e.stopPropagation();
-      label.textContent = item;
-      opts.querySelectorAll('div').forEach(o => o.classList.remove('sel'));
-      opt.classList.add('sel');
-      wrap.classList.remove('open');
+      if (isMulti){
+        if (chosen.has(item)) { chosen.delete(item); opt.classList.remove('sel'); }
+        else { chosen.add(item); opt.classList.add('sel'); }
+        label.textContent = summary();
+      } else {
+        label.textContent = item;
+        opts.querySelectorAll('div').forEach(o => o.classList.remove('sel'));
+        opt.classList.add('sel');
+        wrap.classList.remove('open');
+      }
     });
     opts.appendChild(opt);
   });
   wrap.appendChild(opts);
   bar.addEventListener('click', e => { e.stopPropagation(); wrap.classList.toggle('open'); });
   document.addEventListener('click', () => wrap.classList.remove('open'));
+  return wrap;
+}
+
+function renderKeybind(row){
+  const wrap = el('div','row click');
+  wrap.appendChild(el('div','lbl',row.name));
+  const right = el('div','right');
+  const kb = el('div','kb','[' + (row.default || 'None') + ']');
+  kb.title = (row.mode || 'hold') + ' keybind';
+  right.appendChild(kb);
+  wrap.appendChild(right);
+  return wrap;
+}
+
+function renderTextbox(row){
+  const wrap = el('div','txt');
+  const cap = el('div','cap');
+  cap.appendChild(el('span',null,row.name));
+  wrap.appendChild(cap);
+  const input = el('input');
+  input.type = 'text';
+  input.value = row.default || '';
+  if (row.placeholder) input.placeholder = row.placeholder;
+  wrap.appendChild(input);
+  return wrap;
+}
+
+function renderButton(row){
+  const wrap = el('div','btnrow');
+  const act = el('div','act');
+  const lbl = el('div','lbl',row.name);
+  act.appendChild(lbl);
+  wrap.appendChild(act);
   return wrap;
 }
 
@@ -358,6 +412,9 @@ function renderItem(row){
   if (row.kind === 'toggle') node = renderToggle(row);
   else if (row.kind === 'slider') node = renderSlider(row);
   else if (row.kind === 'dropdown') node = renderDropdown(row);
+  else if (row.kind === 'keybind') node = renderKeybind(row);
+  else if (row.kind === 'textbox') node = renderTextbox(row);
+  else if (row.kind === 'button') node = renderButton(row);
   else node = renderColour(row);
 
   // the canonical feature tag

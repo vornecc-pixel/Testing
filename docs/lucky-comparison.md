@@ -88,6 +88,17 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | aim | inventory viewer | gp_inventory_viewer |
 | gameplay | aim | item finder | gp_item_finder |
 | gameplay | aim | item finder glow | gp_item_finder_glow |
+| gameplay | aim | lift enemy hitboxes | gp_lift_hitbox |
+| gameplay | aim | lift height | gp_lift_height |
+| gameplay | aim | aim assist | gp_aim_assist |
+| gameplay | aim | aim assist method | gp_aim_assist_method |
+| gameplay | aim | aim assist smoothing | gp_aim_assist_smoothing |
+| gameplay | aim | aim assist bind | gp_aim_assist_bind |
+| gameplay | aim | instant equip | gp_instant_equip |
+| gameplay | aim | crosshair target status | gp_crosshair_status |
+| gameplay | aim | status bar width | gp_status_width |
+| gameplay | aim | status bar height | gp_status_height |
+| gameplay | aim | status bar offset | gp_status_offset |
 | gameplay | gun | no recoil | gp_no_recoil |
 | gameplay | gun | no gun bob | gp_no_bob |
 | gameplay | gun | no spread | gp_no_spread |
@@ -99,6 +110,11 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | gun | remove obstructions | gp_remove_obstructions |
 | gameplay | gun | double tap | gp_double_tap |
 | gameplay | gun | remove muzzle flash | gp_remove_muzzle |
+| gameplay | gun | instant lean | gp_instant_lean |
+| gameplay | gun | remove sprint animation | gp_remove_sprint_anim |
+| gameplay | gun | rapid knife | gp_rapid_knife |
+| gameplay | gun | swing rate | gp_swing_rate |
+| gameplay | gun | instant mosin (r7) | gp_instant_mosin |
 | gameplay | desync | anti aim | gp_anti_aim |
 | gameplay | desync | anti aim mode | gp_anti_aim_mode |
 | gameplay | desync | anti aim yaw | gp_anti_aim_yaw |
@@ -113,6 +129,20 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | desync | underground resolver | gp_underground |
 | gameplay | desync | resolver depth | gp_underground_depth |
 | gameplay | desync | resolver timeout | gp_underground_timeout |
+| gameplay | desync | custom position offset | gp_custom_offset |
+| gameplay | desync | offset radius | gp_custom_offset_radius |
+| gameplay | desync | underground bind resolver | gp_ug_resolver |
+| gameplay | desync | bind resolver depth | gp_ug_resolver_depth |
+| gameplay | desync | underground bind | gp_ug_resolver_bind |
+| gameplay | desync | server desync resolver | gp_server_resolver |
+| gameplay | desync | stream sync | gp_stream_sync |
+| gameplay | desync | sit on resolve | gp_sit_resolve |
+| gameplay | desync | sky peek | gp_sky_peek |
+| gameplay | desync | sky peek height | gp_sky_peek_height |
+| gameplay | desync | sky peek timeout | gp_sky_peek_timeout |
+| gameplay | desync | tp peek | gp_tp_peek |
+| gameplay | desync | tp peek height | gp_tp_peek_height |
+| gameplay | desync | tp peek timeout | gp_tp_peek_timeout |
 | gameplay | esp | player esp | gp_esp |
 | gameplay | esp | render distance | gp_esp_distance |
 | gameplay | esp | font | gp_esp_font |
@@ -137,6 +167,21 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | esp | chams colour | gp_chams_color |
 | gameplay | esp | chams intensity | gp_chams_intensity |
 | gameplay | esp | chams saturation | gp_chams_saturation |
+| gameplay | esp | desyncing marker | gp_desyncing |
+| gameplay | esp | desyncing threshold | gp_desyncing_threshold |
+| gameplay | esp | desyncing colour | gp_desyncing_color |
+| gameplay | esp | desyncing outline | gp_desyncing_outline_color |
+| gameplay | esp | corpse esp | gp_corpse |
+| gameplay | esp | corpse name | gp_corpse_name |
+| gameplay | esp | corpse distance | gp_corpse_distance |
+| gameplay | esp | corpse outline | gp_corpse_outline |
+| gameplay | esp | corpse colour | gp_corpse_color |
+| gameplay | esp | corpse outline colour | gp_corpse_outline_color |
+| gameplay | esp | local corpse | gp_corpse_local |
+| gameplay | esp | local corpse colour | gp_corpse_local_color |
+| gameplay | esp | high kd marker | gp_high_kd |
+| gameplay | esp | other player esp | gp_other_esp |
+| gameplay | esp | other esp distance | gp_other_esp_distance |
 | gameplay | move | fly hack | gp_fly |
 | gameplay | move | fly speed | gp_fly_horizontal |
 | gameplay | move | fly vertical speed | gp_fly_vertical |
@@ -156,6 +201,13 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | move | gravity value | gp_gravity_value |
 | gameplay | move | pickup aura | gp_pickup_aura |
 | gameplay | move | aura range | gp_pickup_aura_range |
+| gameplay | move | jump hack | gp_jump_hack |
+| gameplay | move | jump height | gp_jump_height |
+| gameplay | move | no drowning | gp_no_drown |
+| gameplay | move | no water physics | gp_no_water_physics |
+| gameplay | move | multi use | gp_multi_use |
+| gameplay | move | use times | gp_multi_use_times |
+| gameplay | move | remove mines | gp_remove_mines |
 | gameplay | view | fov override | gp_fov |
 | gameplay | view | fov value | gp_fov_value |
 | gameplay | view | crosshair | gp_crosshair |
@@ -174,6 +226,20 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | view | offset z | gp_viewmodel_z |
 | gameplay | view | zoom | gp_zoom |
 | gameplay | view | zoom value | gp_zoom_value |
+| gameplay | view | aspect ratio | gp_aspect_ratio |
+| gameplay | view | vertical ratio | gp_ratio_vertical |
+| gameplay | view | horizontal ratio | gp_ratio_horizontal |
+| gameplay | view | screen effect removal | gp_screen_removals |
+| gameplay | view | removals | gp_remove_elements |
+| gameplay | view | override whiz volume | gp_override_whiz |
+| gameplay | view | whiz volume | gp_whiz_volume |
+| gameplay | view | look indicator | gp_look_indicator |
+| gameplay | view | look threshold | gp_look_threshold |
+| gameplay | view | look text colour | gp_look_text_color |
+| gameplay | view | look outline colour | gp_look_outline_color |
+| gameplay | view | visualise pitch | gp_visualize_pitch |
+| gameplay | view | hit and kill effect | gp_hit_effect |
+| gameplay | view | sparkle amount | gp_hit_effect_amount |
 | gameplay | view | time of day | gp_world_time |
 | gameplay | view | clock time | gp_world_time_value |
 | gameplay | view | brightness | gp_world_brightness |
@@ -190,6 +256,21 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | view | bloom intensity | gp_world_bloom_intensity |
 | gameplay | view | bloom size | gp_world_bloom_size |
 | gameplay | view | bloom threshold | gp_world_bloom_threshold |
+| gameplay | view | remove clouds | gp_no_clouds |
+| gameplay | view | skybox | gp_skybox |
+| gameplay | view | extreme potato mode | gp_potato |
+| gameplay | view | override glare | gp_override_glare |
+| gameplay | view | glare | gp_glare |
+| gameplay | view | override haze | gp_override_haze |
+| gameplay | view | haze | gp_haze |
+| gameplay | view | terrain colours | gp_terrain_colours |
+| gameplay | view | grass colour | gp_terrain_grass |
+| gameplay | view | ground colour | gp_terrain_ground |
+| gameplay | view | leafy grass colour | gp_terrain_leafy |
+| gameplay | view | rock colour | gp_terrain_rock |
+| gameplay | view | sand colour | gp_terrain_sand |
+| gameplay | view | show extractions | gp_show_extractions |
+| gameplay | view | show cars | gp_show_cars |
 | gameplay | hud | hitmarker | gp_hitmarker |
 | gameplay | hud | hitmarker colour | gp_hitmarker_color |
 | gameplay | hud | hitmarker size | gp_hitmarker_size |
@@ -197,6 +278,22 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | hud | hit sound | gp_hitsound |
 | gameplay | hud | hit sound volume | gp_hitsound_volume |
 | gameplay | hud | notifiers | gp_notifiers |
+| gameplay | hud | bullet impacts | gp_bullet_impacts |
+| gameplay | hud | impact material | gp_bullet_material |
+| gameplay | hud | impact colour | gp_bullet_color |
+| gameplay | hud | impact lifetime | gp_bullet_lifetime |
+| gameplay | hud | hit vfx | gp_hit_vfx |
+| gameplay | hud | particles | gp_hit_vfx_particles |
+| gameplay | hud | vfx colour | gp_hit_vfx_color |
+| gameplay | hud | vfx rate | gp_hit_vfx_rate |
+| gameplay | hud | vfx lifetime | gp_hit_vfx_lifetime |
+| gameplay | hud | session data | gp_session_data |
+| gameplay | hud | data elements | gp_data_elements |
+| gameplay | hud | spoof client data | gp_spoof_client_data |
+| gameplay | hud | server info elements | gp_client_info |
+| gameplay | hud | client info removals | gp_client_removals |
+| gameplay | hud | hide ui | gp_hide_ui |
+| gameplay | hud | hide elements | gp_hide_elements |
 | gameplay | util | freecam | gp_freecam |
 | gameplay | util | freecam speed | gp_freecam_speed |
 | gameplay | util | tp kill | gp_tp_kill |
@@ -214,10 +311,30 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | gameplay | util | spin speed | gp_rotation_spin_speed |
 | gameplay | util | force render | gp_force_render |
 | gameplay | util | sort inventory | gp_sort_inventory |
+| gameplay | util | mod detector | gp_mod_detector |
+| gameplay | util | cheater detector | gp_cheat_detector |
+| gameplay | util | play animation | gp_play_animation |
+| gameplay | util | animation id | gp_animation_id |
+| gameplay | util | time position | gp_animation_time |
+| gameplay | util | animation speed | gp_animation_speed |
+| gameplay | util | custom pitch | gp_custom_pitch |
+| gameplay | util | pitch value | gp_pitch_value |
+| gameplay | util | trash talk | gp_trash_talk |
+| gameplay | util | trash talk type | gp_trash_talk_type |
+| gameplay | util | trash talk bind | gp_trash_talk_bind |
+| gameplay | util | reset character | gp_reset_character |
+| gameplay | util | detonation mode | gp_detonation_mode |
+| gameplay | util | explode landmines | gp_explode_mines |
+| gameplay | util | uaz spawn type | gp_uaz_spawn_type |
+| gameplay | util | spawn uaz | gp_spawn_uaz |
+| gameplay | util | unlock all skins | gp_unlock_skins |
+| gameplay | util | traders | gp_traders |
+| gameplay | util | teleport traders | gp_teleport_traders |
+| gameplay | util | unlock traders | gp_unlock_traders |
 
 ## backtrack.tech v1.7c (project_delta)
 
-554 controls, 382 of them have an OverTonight equivalent.
+554 controls, 471 of them have an OverTonight equivalent.
 
 | # | Lucky location | Lucky feature | Lucky behaviour | OverTonight equivalent |
 | --: | --- | --- | --- | --- |
@@ -351,11 +468,11 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 128 | Players › ESP | Render Outline | Toggles **Render Outline**. | gameplay — invisible marker |
 | 129 | Players › ESP | Outline Color | Picks the colour of **Outline Color**. | gameplay — invisible marker |
 | 130 | Players › ESP | Text Color | Picks the colour of **Text Color**. | gameplay — invisible marker |
-| 131 | Players › ESP | Desyncing | Toggles **Desyncing**. | - No Comparison |
-| 132 | Players › ESP | Threshold | Sets the **Threshold** value. | - No Comparison |
-| 133 | Players › ESP | Render Outline | Toggles **Render Outline**. | - No Comparison |
-| 134 | Players › ESP | Outline Color | Picks the colour of **Outline Color**. | - No Comparison |
-| 135 | Players › ESP | Text Color | Picks the colour of **Text Color**. | - No Comparison |
+| 131 | Players › ESP | Desyncing | Toggles **Desyncing**. | gameplay — desyncing marker, desyncing threshold, desyncing colour, desyncing outline |
+| 132 | Players › ESP | Threshold | Sets the **Threshold** value. | gameplay — desyncing marker, desyncing threshold, desyncing colour, desyncing outline |
+| 133 | Players › ESP | Render Outline | Toggles **Render Outline**. | gameplay — desyncing marker, desyncing threshold, desyncing colour, desyncing outline |
+| 134 | Players › ESP | Outline Color | Picks the colour of **Outline Color**. | gameplay — desyncing marker, desyncing threshold, desyncing colour, desyncing outline |
+| 135 | Players › ESP | Text Color | Picks the colour of **Text Color**. | gameplay — desyncing marker, desyncing threshold, desyncing colour, desyncing outline |
 | 136 | Players › ESP | Visible | Toggles **Visible**. | gameplay — visible marker |
 | 137 | Players › ESP | Render Outline | Toggles **Render Outline**. | gameplay — visible marker |
 | 138 | Players › ESP | Outline Color | Picks the colour of **Outline Color**. | gameplay — visible marker |
@@ -386,9 +503,9 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 163 | Combat | Target MI24V Helicopter<br><sub>`target_heli`</sub> | Toggles **Target MI24V Helicopter** (`target_heli`). | gameplay — target ai, target helicopter |
 | 164 | Combat | Target MI24V<br><sub>`target_heli_bind`</sub> | Binds a key to **Target MI24V** (`target_heli_bind`). | - No Comparison |
 | 165 | Combat | Silent Aim<br><sub>`silent_aim_bind`</sub> | Binds a key to **Silent Aim** (`silent_aim_bind`). | - No Comparison |
-| 166 | Combat › Aiming | Aim Assist<br><sub>`aim_assist`</sub> | Toggles **Aim Assist** (`aim_assist`). | - No Comparison |
-| 167 | Combat › Aiming / Aim Assist Options | Method<br><sub>`aim_assist_method`</sub> | Chooses the **Method** option (`aim_assist_method`). | - No Comparison |
-| 168 | Combat | Smoothing<br><sub>`aim_assist_smoothing`</sub> | Sets the **Smoothing** value (`aim_assist_smoothing`). | - No Comparison |
+| 166 | Combat › Aiming | Aim Assist<br><sub>`aim_assist`</sub> | Toggles **Aim Assist** (`aim_assist`). | gameplay — aim assist, aim assist method, aim assist smoothing, aim assist bind |
+| 167 | Combat › Aiming / Aim Assist Options | Method<br><sub>`aim_assist_method`</sub> | Chooses the **Method** option (`aim_assist_method`). | gameplay — aim assist, aim assist method, aim assist smoothing, aim assist bind |
+| 168 | Combat | Smoothing<br><sub>`aim_assist_smoothing`</sub> | Sets the **Smoothing** value (`aim_assist_smoothing`). | gameplay — aim assist, aim assist method, aim assist smoothing, aim assist bind |
 | 169 | Combat | Aim Assist<br><sub>`aim_assist_bind`</sub> | Binds a key to **Aim Assist** (`aim_assist_bind`). | - No Comparison |
 | 170 | Combat › Aiming | Auto Shoot<br><sub>`auto_shoot`</sub> | Toggles **Auto Shoot** (`auto_shoot`). | gameplay — auto shoot, auto shoot delay, shoot on corner shot |
 | 171 | Combat › Aiming / Auto Shoot Options | Delay<br><sub>`auto_shoot_delay`</sub> | Sets the **Delay** value (`auto_shoot_delay`). | gameplay — auto shoot, auto shoot delay, shoot on corner shot |
@@ -477,56 +594,56 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 254 | Combat | Image<br><sub>`hitmarker_image`</sub> | Chooses the **Image** option (`hitmarker_image`). | gameplay — hitmarker, hitmarker colour, hitmarker size |
 | 255 | Combat | Lifetime<br><sub>`hitmarker_lifetime`</sub> | Sets the **Lifetime** value (`hitmarker_lifetime`). | gameplay — hitmarker, hitmarker colour, hitmarker size |
 | 256 | Combat | Instance Color<br><sub>`hitmarker_color`</sub> | Picks the colour of **Instance Color** (`hitmarker_color`). | gameplay — hitmarker, hitmarker colour, hitmarker size |
-| 257 | Combat › Visualization | Bullet Impacts<br><sub>`enable_bullet_impacts`</sub> | Toggles **Bullet Impacts** (`enable_bullet_impacts`). | - No Comparison |
-| 258 | Combat › Visualization / Bullet Impact Options | Material<br><sub>`bullet_impact_material`</sub> | Chooses the **Material** option (`bullet_impact_material`). | - No Comparison |
-| 259 | Combat | Lifetime<br><sub>`bullet_impact_lifetime`</sub> | Sets the **Lifetime** value (`bullet_impact_lifetime`). | - No Comparison |
-| 260 | Combat | Instance Color<br><sub>`bullet_impact_color`</sub> | Picks the colour of **Instance Color** (`bullet_impact_color`). | - No Comparison |
-| 261 | Combat › Visualization | Hit VFX<br><sub>`enable_hit_vfx`</sub> | Toggles **Hit VFX** (`enable_hit_vfx`). | - No Comparison |
-| 262 | Combat › Visualization / Hit VFX Options | Particles<br><sub>`hit_vfx_texture`</sub> | Chooses the **Particles** option (`hit_vfx_texture`). | - No Comparison |
-| 263 | Combat | Rate<br><sub>`hit_vfx_rate`</sub> | Sets the **Rate** value (`hit_vfx_rate`). | - No Comparison |
-| 264 | Combat | Lifetime<br><sub>`hit_vfx_lifetime`</sub> | Sets the **Lifetime** value (`hit_vfx_lifetime`). | - No Comparison |
-| 265 | Combat | VFX Color<br><sub>`hit_vfx_color`</sub> | Picks the colour of **VFX Color** (`hit_vfx_color`). | - No Comparison |
+| 257 | Combat › Visualization | Bullet Impacts<br><sub>`enable_bullet_impacts`</sub> | Toggles **Bullet Impacts** (`enable_bullet_impacts`). | gameplay — bullet impacts, impact material, impact colour, impact lifetime |
+| 258 | Combat › Visualization / Bullet Impact Options | Material<br><sub>`bullet_impact_material`</sub> | Chooses the **Material** option (`bullet_impact_material`). | gameplay — bullet impacts, impact material, impact colour, impact lifetime |
+| 259 | Combat | Lifetime<br><sub>`bullet_impact_lifetime`</sub> | Sets the **Lifetime** value (`bullet_impact_lifetime`). | gameplay — bullet impacts, impact material, impact colour, impact lifetime |
+| 260 | Combat | Instance Color<br><sub>`bullet_impact_color`</sub> | Picks the colour of **Instance Color** (`bullet_impact_color`). | gameplay — bullet impacts, impact material, impact colour, impact lifetime |
+| 261 | Combat › Visualization | Hit VFX<br><sub>`enable_hit_vfx`</sub> | Toggles **Hit VFX** (`enable_hit_vfx`). | gameplay — hit vfx, particles, vfx colour, vfx rate, vfx lifetime |
+| 262 | Combat › Visualization / Hit VFX Options | Particles<br><sub>`hit_vfx_texture`</sub> | Chooses the **Particles** option (`hit_vfx_texture`). | gameplay — hit vfx, particles, vfx colour, vfx rate, vfx lifetime |
+| 263 | Combat | Rate<br><sub>`hit_vfx_rate`</sub> | Sets the **Rate** value (`hit_vfx_rate`). | gameplay — hit vfx, particles, vfx colour, vfx rate, vfx lifetime |
+| 264 | Combat | Lifetime<br><sub>`hit_vfx_lifetime`</sub> | Sets the **Lifetime** value (`hit_vfx_lifetime`). | gameplay — hit vfx, particles, vfx colour, vfx rate, vfx lifetime |
+| 265 | Combat | VFX Color<br><sub>`hit_vfx_color`</sub> | Picks the colour of **VFX Color** (`hit_vfx_color`). | gameplay — hit vfx, particles, vfx colour, vfx rate, vfx lifetime |
 | 266 | Combat › Weapon Modifications | Instant Aim<br><sub>`instant_aim`</sub> | Toggles **Instant Aim** (`instant_aim`). | gameplay — instant aim |
 | 267 | Combat › Weapon Modifications | Instant Bullet<br><sub>`instant_bullet`</sub> | Toggles **Instant Bullet** (`instant_bullet`). | gameplay — instant bullet |
-| 268 | Combat › Weapon Modifications | Instant Equip<br><sub>`instant_equip`</sub> | Toggles **Instant Equip** (`instant_equip`). | - No Comparison |
-| 269 | Combat › Weapon Modifications | Instant Lean<br><sub>`instant_lean`</sub> | Toggles **Instant Lean** (`instant_lean`). | - No Comparison |
+| 268 | Combat › Weapon Modifications | Instant Equip<br><sub>`instant_equip`</sub> | Toggles **Instant Equip** (`instant_equip`). | gameplay — instant equip |
+| 269 | Combat › Weapon Modifications | Instant Lean<br><sub>`instant_lean`</sub> | Toggles **Instant Lean** (`instant_lean`). | gameplay — instant lean |
 | 270 | Combat › Weapon Modifications | No Bobbing<br><sub>`no_bobbing`</sub> | Toggles **No Bobbing** (`no_bobbing`). | gameplay — no gun bob |
 | 271 | Combat › Weapon Modifications | No Recoil<br><sub>`no_recoil`</sub> | Toggles **No Recoil** (`no_recoil`). | gameplay — no recoil |
 | 272 | Combat › Weapon Modifications | No Sway<br><sub>`no_sway`</sub> | Toggles **No Sway** (`no_sway`). | gameplay — no gun bob |
 | 273 | Combat › Weapon Modifications | Remove Muzzle Effects<br><sub>`remove_muzzle_effects`</sub> | Toggles **Remove Muzzle Effects** (`remove_muzzle_effects`). | gameplay — remove muzzle flash |
 | 274 | Combat › Weapon Modifications | Remove Obstructions<br><sub>`remove_obstructions`</sub> | Toggles **Remove Obstructions** (`remove_obstructions`). | gameplay — remove obstructions |
-| 275 | Combat › Weapon Modifications | Remove Sprinting Animation<br><sub>`remove_sprinting_animation`</sub> | Toggles **Remove Sprinting Animation** (`remove_sprinting_animation`). | - No Comparison |
+| 275 | Combat › Weapon Modifications | Remove Sprinting Animation<br><sub>`remove_sprinting_animation`</sub> | Toggles **Remove Sprinting Animation** (`remove_sprinting_animation`). | gameplay — remove sprint animation |
 | 276 | Combat › Weapon Modifications | Remove Spread<br><sub>`remove_spread`</sub> | Toggles **Remove Spread** (`remove_spread`). | gameplay — no spread |
 | 277 | Combat › Weapon Modifications | Unlock Firemodes<br><sub>`unlock_firemodes`</sub> | Toggles **Unlock Firemodes** (`unlock_firemodes`). | gameplay — unlock fire modes |
 | 278 | Combat › Weapon Modifications | Double Tap<br><sub>`double_tap`</sub> | Toggles **Double Tap** (`double_tap`). | gameplay — double tap |
 | 279 | Combat | Double Tap<br><sub>`double_tap_bind`</sub> | Binds a key to **Double Tap** (`double_tap_bind`). | - No Comparison |
 | 280 | Combat › Weapon Modifications | Rapid Fire<br><sub>`rapid_fire`</sub> | Toggles **Rapid Fire** (`rapid_fire`). | gameplay — rapid fire, shots per second |
 | 281 | Combat › Weapon Modifications / Rapid Fire Options | Fire Rate<br><sub>`fire_rate`</sub> | Sets the **Fire Rate** value (`fire_rate`). | gameplay — rapid fire, shots per second |
-| 282 | Combat › Weapon Modifications | Rapid Knife<br><sub>`rapid_knife`</sub> | Toggles **Rapid Knife** (`rapid_knife`). | - No Comparison |
-| 283 | Combat › Weapon Modifications / Rapid Knife Options | Swing Rate<br><sub>`swing_rate`</sub> | Sets the **Swing Rate** value (`swing_rate`). | - No Comparison |
-| 284 | Combat › Other | Server Desync Resolver<br><sub>`server_desync_resolver`</sub> | Toggles **Server Desync Resolver** (`server_desync_resolver`). | - No Comparison |
+| 282 | Combat › Weapon Modifications | Rapid Knife<br><sub>`rapid_knife`</sub> | Toggles **Rapid Knife** (`rapid_knife`). | gameplay — rapid knife, swing rate |
+| 283 | Combat › Weapon Modifications / Rapid Knife Options | Swing Rate<br><sub>`swing_rate`</sub> | Sets the **Swing Rate** value (`swing_rate`). | gameplay — rapid knife, swing rate |
+| 284 | Combat › Other | Server Desync Resolver<br><sub>`server_desync_resolver`</sub> | Toggles **Server Desync Resolver** (`server_desync_resolver`). | gameplay — server desync resolver |
 | 285 | Combat | Server Desync Resolver<br><sub>`server_desync_resolver_bind`</sub> | Binds a key to **Server Desync Resolver** (`server_desync_resolver_bind`). | - No Comparison |
-| 286 | Combat › Other | Stream Sync<br><sub>`stream_sync`</sub> | Toggles **Stream Sync** (`stream_sync`). | - No Comparison |
+| 286 | Combat › Other | Stream Sync<br><sub>`stream_sync`</sub> | Toggles **Stream Sync** (`stream_sync`). | gameplay — stream sync |
 | 287 | Combat | Stream Async<br><sub>`stream_sync_bind`</sub> | Binds a key to **Stream Async** (`stream_sync_bind`). | - No Comparison |
-| 288 | Combat › Other | Sit on Resolve<br><sub>`sit`</sub> | Toggles **Sit on Resolve** (`sit`). | - No Comparison |
+| 288 | Combat › Other | Sit on Resolve<br><sub>`sit`</sub> | Toggles **Sit on Resolve** (`sit`). | gameplay — sit on resolve |
 | 289 | Combat | Sit on Resolve<br><sub>`sit_bind`</sub> | Binds a key to **Sit on Resolve** (`sit_bind`). | - No Comparison |
 | 290 | Combat › Other | Underground Resolver<br><sub>`underground_resolver`</sub> | Toggles **Underground Resolver** (`underground_resolver`). | gameplay — underground resolver, resolver depth, resolver timeout |
 | 291 | Combat › Other / Underground Resolver Options | Depth<br><sub>`underground_resolver_depth`</sub> | Sets the **Depth** value (`underground_resolver_depth`). | gameplay — underground resolver, resolver depth, resolver timeout |
 | 292 | Combat | Timeout<br><sub>`underground_resolver_timeout`</sub> | Sets the **Timeout** value (`underground_resolver_timeout`). | gameplay — underground resolver, resolver depth, resolver timeout |
 | 293 | Combat | Method<br><sub>`underground_resolver_method`</sub> | Chooses the **Method** option (`underground_resolver_method`). | gameplay — underground resolver, resolver depth, resolver timeout |
 | 294 | Combat | Underground Resolver<br><sub>`underground_resolver_bind`</sub> | Binds a key to **Underground Resolver** (`underground_resolver_bind`). | - No Comparison |
-| 295 | Combat › Other | Sky Peek<br><sub>`sky_peek`</sub> | Toggles **Sky Peek** (`sky_peek`). | - No Comparison |
-| 296 | Combat › Other / Sky Peek Options | Height<br><sub>`sky_peek_depth`</sub> | Sets the **Height** value (`sky_peek_depth`). | - No Comparison |
-| 297 | Combat | Timeout<br><sub>`sky_peek_timeout`</sub> | Sets the **Timeout** value (`sky_peek_timeout`). | - No Comparison |
-| 298 | Combat | Method<br><sub>`sky_peek_method`</sub> | Chooses the **Method** option (`sky_peek_method`). | - No Comparison |
+| 295 | Combat › Other | Sky Peek<br><sub>`sky_peek`</sub> | Toggles **Sky Peek** (`sky_peek`). | gameplay — sky peek, sky peek height, sky peek timeout |
+| 296 | Combat › Other / Sky Peek Options | Height<br><sub>`sky_peek_depth`</sub> | Sets the **Height** value (`sky_peek_depth`). | gameplay — sky peek, sky peek height, sky peek timeout |
+| 297 | Combat | Timeout<br><sub>`sky_peek_timeout`</sub> | Sets the **Timeout** value (`sky_peek_timeout`). | gameplay — sky peek, sky peek height, sky peek timeout |
+| 298 | Combat | Method<br><sub>`sky_peek_method`</sub> | Chooses the **Method** option (`sky_peek_method`). | gameplay — sky peek, sky peek height, sky peek timeout |
 | 299 | Combat | Sky Peek<br><sub>`sky_peek_bind`</sub> | Binds a key to **Sky Peek** (`sky_peek_bind`). | - No Comparison |
-| 300 | Combat › Other | TP Peek<br><sub>`tp_peek`</sub> | Toggles **TP Peek** (`tp_peek`). | - No Comparison |
-| 301 | Combat › Other / TP Peek Options | Height<br><sub>`tp_peek_height`</sub> | Sets the **Height** value (`tp_peek_height`). | - No Comparison |
-| 302 | Combat | Timeout<br><sub>`tp_peek_timeout`</sub> | Sets the **Timeout** value (`tp_peek_timeout`). | - No Comparison |
-| 303 | Combat | Method<br><sub>`tp_peek_method`</sub> | Chooses the **Method** option (`tp_peek_method`). | - No Comparison |
+| 300 | Combat › Other | TP Peek<br><sub>`tp_peek`</sub> | Toggles **TP Peek** (`tp_peek`). | gameplay — tp peek, tp peek height, tp peek timeout |
+| 301 | Combat › Other / TP Peek Options | Height<br><sub>`tp_peek_height`</sub> | Sets the **Height** value (`tp_peek_height`). | gameplay — tp peek, tp peek height, tp peek timeout |
+| 302 | Combat | Timeout<br><sub>`tp_peek_timeout`</sub> | Sets the **Timeout** value (`tp_peek_timeout`). | gameplay — tp peek, tp peek height, tp peek timeout |
+| 303 | Combat | Method<br><sub>`tp_peek_method`</sub> | Chooses the **Method** option (`tp_peek_method`). | gameplay — tp peek, tp peek height, tp peek timeout |
 | 304 | Combat | TP Peek<br><sub>`tp_peek_bind`</sub> | Binds a key to **TP Peek** (`tp_peek_bind`). | - No Comparison |
-| 305 | Players | ESP Enabled<br><sub>`other_esp_enabled`</sub> | Toggles **ESP Enabled** (`other_esp_enabled`). | - No Comparison |
-| 306 | Players › ESP Options | Render Distance<br><sub>`other_render_distance`</sub> | Sets the **Render Distance** value (`other_render_distance`). | - No Comparison |
+| 305 | Players | ESP Enabled<br><sub>`other_esp_enabled`</sub> | Toggles **ESP Enabled** (`other_esp_enabled`). | gameplay — other player esp, other esp distance |
+| 306 | Players › ESP Options | Render Distance<br><sub>`other_render_distance`</sub> | Sets the **Render Distance** value (`other_render_distance`). | gameplay — other player esp, other esp distance |
 | 307 | Players | Other ESP<br><sub>`other_esp_enabled_bind`</sub> | Binds a key to **Other ESP** (`other_esp_enabled_bind`). | - No Comparison |
 | 308 | Players | Exits<br><sub>`exit_enabled`</sub> | Toggles **Exits** (`exit_enabled`). | gameplay — object esp |
 | 309 | Players › Exit Options | Render Outline<br><sub>`exit_outline`</sub> | Toggles **Render Outline** (`exit_outline`). | gameplay — object esp |
@@ -544,17 +661,17 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 321 | Players | Distance<br><sub>`vehicle_distance`</sub> | Toggles **Distance** (`vehicle_distance`). | gameplay — object esp |
 | 322 | Players | Font<br><sub>`vehicle_font`</sub> | Chooses the **Font** option (`vehicle_font`). | gameplay — object esp |
 | 323 | Players | Text Color<br><sub>`vehicle_color`</sub> | Picks the colour of **Text Color** (`vehicle_color`). | gameplay — object esp |
-| 324 | Players | Corpses<br><sub>`corpse_enabled`</sub> | Toggles **Corpses** (`corpse_enabled`). | - No Comparison |
-| 325 | Players › Corpse Options | Render Outline<br><sub>`corpse_outline`</sub> | Toggles **Render Outline** (`corpse_outline`). | - No Comparison |
-| 326 | Players | Outline Color<br><sub>`corpse_outline_color`</sub> | Picks the colour of **Outline Color** (`corpse_outline_color`). | - No Comparison |
-| 327 | Players | Icon<br><sub>`body_icon`</sub> | Toggles **Icon** (`body_icon`). | - No Comparison |
-| 328 | Players | Image Color<br><sub>`body_icon_color`</sub> | Picks the colour of **Image Color** (`body_icon_color`). | - No Comparison |
-| 329 | Players | Distance<br><sub>`body_distance`</sub> | Toggles **Distance** (`body_distance`). | - No Comparison |
-| 330 | Players | Local Corpse<br><sub>`highlight_local_corpse`</sub> | Toggles **Local Corpse** (`highlight_local_corpse`). | - No Comparison |
-| 331 | Players | Text Color<br><sub>`self_corpse_color`</sub> | Picks the colour of **Text Color** (`self_corpse_color`). | - No Comparison |
-| 332 | Players | Image Color<br><sub>`self_corpse_icon_color`</sub> | Picks the colour of **Image Color** (`self_corpse_icon_color`). | - No Comparison |
-| 333 | Players | Font<br><sub>`corpse_font`</sub> | Chooses the **Font** option (`corpse_font`). | - No Comparison |
-| 334 | Players | Text Color<br><sub>`body_color`</sub> | Picks the colour of **Text Color** (`body_color`). | - No Comparison |
+| 324 | Players | Corpses<br><sub>`corpse_enabled`</sub> | Toggles **Corpses** (`corpse_enabled`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 325 | Players › Corpse Options | Render Outline<br><sub>`corpse_outline`</sub> | Toggles **Render Outline** (`corpse_outline`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 326 | Players | Outline Color<br><sub>`corpse_outline_color`</sub> | Picks the colour of **Outline Color** (`corpse_outline_color`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 327 | Players | Icon<br><sub>`body_icon`</sub> | Toggles **Icon** (`body_icon`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 328 | Players | Image Color<br><sub>`body_icon_color`</sub> | Picks the colour of **Image Color** (`body_icon_color`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 329 | Players | Distance<br><sub>`body_distance`</sub> | Toggles **Distance** (`body_distance`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 330 | Players | Local Corpse<br><sub>`highlight_local_corpse`</sub> | Toggles **Local Corpse** (`highlight_local_corpse`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 331 | Players | Text Color<br><sub>`self_corpse_color`</sub> | Picks the colour of **Text Color** (`self_corpse_color`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 332 | Players | Image Color<br><sub>`self_corpse_icon_color`</sub> | Picks the colour of **Image Color** (`self_corpse_icon_color`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 333 | Players | Font<br><sub>`corpse_font`</sub> | Chooses the **Font** option (`corpse_font`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 334 | Players | Text Color<br><sub>`body_color`</sub> | Picks the colour of **Text Color** (`body_color`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
 | 335 | Players | Dropped Items<br><sub>`item_enabled`</sub> | Toggles **Dropped Items** (`item_enabled`). | gameplay — object esp |
 | 336 | Players › Dropped Item Options | Render Outline<br><sub>`item_outline`</sub> | Toggles **Render Outline** (`item_outline`). | gameplay — object esp |
 | 337 | Players | Outline Color<br><sub>`item_outline_color`</sub> | Picks the colour of **Outline Color** (`item_outline_color`). | gameplay — object esp |
@@ -593,8 +710,8 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 370 | Misc › Movement | Speedhack<br><sub>`speed_hack`</sub> | Toggles **Speedhack** (`speed_hack`). | gameplay — speed hack, speed |
 | 371 | Misc › Movement / Speedhack Options | Speed<br><sub>`speed_hack_value`</sub> | Sets the **Speed** value (`speed_hack_value`). | gameplay — speed hack, speed |
 | 372 | Misc | Speedhack<br><sub>`speed_hack_bind`</sub> | Binds a key to **Speedhack** (`speed_hack_bind`). | - No Comparison |
-| 373 | Misc › Movement | Jumphack<br><sub>`jump_hack`</sub> | Toggles **Jumphack** (`jump_hack`). | - No Comparison |
-| 374 | Misc › Movement / Jumphack Options | Height<br><sub>`jump_hack_value`</sub> | Sets the **Height** value (`jump_hack_value`). | - No Comparison |
+| 373 | Misc › Movement | Jumphack<br><sub>`jump_hack`</sub> | Toggles **Jumphack** (`jump_hack`). | gameplay — jump hack, jump height |
+| 374 | Misc › Movement / Jumphack Options | Height<br><sub>`jump_hack_value`</sub> | Sets the **Height** value (`jump_hack_value`). | gameplay — jump hack, jump height |
 | 375 | Misc | Jumphack<br><sub>`jump_hack_bind`</sub> | Binds a key to **Jumphack** (`jump_hack_bind`). | - No Comparison |
 | 376 | Misc › Movement | Gravity<br><sub>`gravity`</sub> | Toggles **Gravity** (`gravity`). | gameplay — gravity, gravity value |
 | 377 | Misc › Movement / Gravity Options | Gravity<br><sub>`gravity_value`</sub> | Sets the **Gravity** value (`gravity_value`). | gameplay — gravity, gravity value |
@@ -607,20 +724,20 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 384 | Misc | Remove Fall Damage<br><sub>`remove_fall_damage_bind`</sub> | Binds a key to **Remove Fall Damage** (`remove_fall_damage_bind`). | - No Comparison |
 | 385 | Misc › Local | Jesus<br><sub>`jesus`</sub> | Toggles **Jesus** (`jesus`). | gameplay — walk on water |
 | 386 | Misc | Jesus<br><sub>`jesus_bind`</sub> | Binds a key to **Jesus** (`jesus_bind`). | - No Comparison |
-| 387 | Misc › Local | No Drown<br><sub>`remove_drowning`</sub> | Toggles **No Drown** (`remove_drowning`). | - No Comparison |
+| 387 | Misc › Local | No Drown<br><sub>`remove_drowning`</sub> | Toggles **No Drown** (`remove_drowning`). | gameplay — no drowning |
 | 388 | Misc | No Drown<br><sub>`remove_drowning_bind`</sub> | Binds a key to **No Drown** (`remove_drowning_bind`). | - No Comparison |
-| 389 | Misc › Local | No Water Physics<br><sub>`remove_water_physics`</sub> | Toggles **No Water Physics** (`remove_water_physics`). | - No Comparison |
+| 389 | Misc › Local | No Water Physics<br><sub>`remove_water_physics`</sub> | Toggles **No Water Physics** (`remove_water_physics`). | gameplay — no water physics |
 | 390 | Misc | No Water Physics<br><sub>`remove_water_physics_bind`</sub> | Binds a key to **No Water Physics** (`remove_water_physics_bind`). | - No Comparison |
-| 391 | Misc › Local | Multi Use<br><sub>`multi_use`</sub> | Toggles **Multi Use** (`multi_use`). | - No Comparison |
-| 392 | Misc › Local / Multi Use Options | Times<br><sub>`multi_use_times`</sub> | Sets the **Times** value (`multi_use_times`). | - No Comparison |
+| 391 | Misc › Local | Multi Use<br><sub>`multi_use`</sub> | Toggles **Multi Use** (`multi_use`). | gameplay — multi use, use times |
+| 392 | Misc › Local / Multi Use Options | Times<br><sub>`multi_use_times`</sub> | Sets the **Times** value (`multi_use_times`). | gameplay — multi use, use times |
 | 393 | Misc | Multi Use<br><sub>`multi_use_bind`</sub> | Binds a key to **Multi Use** (`multi_use_bind`). | - No Comparison |
 | 394 | Misc › Local | Pickup Aura<br><sub>`pickup_aura`</sub> | Toggles **Pickup Aura** (`pickup_aura`). | gameplay — pickup aura, aura range |
 | 395 | Misc › Local / Pickup Aura Options | Scan Interval<br><sub>`pickup_aura_interval`</sub> | Sets the **Scan Interval** value (`pickup_aura_interval`). | gameplay — pickup aura, aura range |
 | 396 | Misc | Range<br><sub>`pickup_aura_range`</sub> | Sets the **Range** value (`pickup_aura_range`). | gameplay — pickup aura, aura range |
 | 397 | Misc | Pickup Aura<br><sub>`pickup_aura_bind`</sub> | Binds a key to **Pickup Aura** (`pickup_aura_bind`). | - No Comparison |
-| 398 | Misc › Chat | Trash Talk<br><sub>`trash_talk`</sub> | Toggles **Trash Talk** (`trash_talk`). | - No Comparison |
+| 398 | Misc › Chat | Trash Talk<br><sub>`trash_talk`</sub> | Toggles **Trash Talk** (`trash_talk`). | gameplay — trash talk, trash talk type, trash talk bind |
 | 399 | Misc | Trash Talk<br><sub>`trash_talk_bind`</sub> | Binds a key to **Trash Talk** (`trash_talk_bind`). | - No Comparison |
-| 400 | Misc › Chat | Trash Talk Type<br><sub>`trash_talk_type`</sub> | Chooses the **Trash Talk Type** option (`trash_talk_type`). | - No Comparison |
+| 400 | Misc › Chat | Trash Talk Type<br><sub>`trash_talk_type`</sub> | Chooses the **Trash Talk Type** option (`trash_talk_type`). | gameplay — trash talk, trash talk type, trash talk bind |
 | 401 | Misc › Replication | Position Spoofer<br><sub>`position_spoofer`</sub> | Toggles **Position Spoofer** (`position_spoofer`). | gameplay — position spoofer, offset x, offset y, offset z |
 | 402 | Misc | Position Spoofer<br><sub>`position_spoofer_bind`</sub> | Binds a key to **Position Spoofer** (`position_spoofer_bind`). | - No Comparison |
 | 403 | Misc › Replication | X Offset<br><sub>`offset_x`</sub> | Sets the **X Offset** value (`offset_x`). | gameplay — position spoofer, offset x, offset y, offset z |
@@ -640,14 +757,14 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 417 | Misc › Replication | Roll<br><sub>`rotation_roll`</sub> | Sets the **Roll** value (`rotation_roll`). | gameplay — rotation spoofer, roll, pitch, yaw, spin rotation, spin speed |
 | 418 | Misc › Replication | Pitch<br><sub>`rotation_pitch`</sub> | Sets the **Pitch** value (`rotation_pitch`). | gameplay — rotation spoofer, roll, pitch, yaw, spin rotation, spin speed |
 | 419 | Misc › Replication | Yaw<br><sub>`rotation_yaw`</sub> | Sets the **Yaw** value (`rotation_yaw`). | gameplay — rotation spoofer, roll, pitch, yaw, spin rotation, spin speed |
-| 420 | Misc › Replication | Play Animation<br><sub>`play_animation`</sub> | Toggles **Play Animation** (`play_animation`). | - No Comparison |
-| 421 | Misc › Replication / Animation Options | animation_id<br><sub>`animation_id`</sub> | Takes free text for **animation_id** (`animation_id`). | - No Comparison |
-| 422 | Misc | Time Position<br><sub>`animation_time_position`</sub> | Sets the **Time Position** value (`animation_time_position`). | - No Comparison |
-| 423 | Misc | Speed<br><sub>`spoofer_animation_speed`</sub> | Sets the **Speed** value (`spoofer_animation_speed`). | - No Comparison |
+| 420 | Misc › Replication | Play Animation<br><sub>`play_animation`</sub> | Toggles **Play Animation** (`play_animation`). | gameplay — play animation, animation id, time position, animation speed |
+| 421 | Misc › Replication / Animation Options | animation_id<br><sub>`animation_id`</sub> | Takes free text for **animation_id** (`animation_id`). | gameplay — play animation, animation id, time position, animation speed |
+| 422 | Misc | Time Position<br><sub>`animation_time_position`</sub> | Sets the **Time Position** value (`animation_time_position`). | gameplay — play animation, animation id, time position, animation speed |
+| 423 | Misc | Speed<br><sub>`spoofer_animation_speed`</sub> | Sets the **Speed** value (`spoofer_animation_speed`). | gameplay — play animation, animation id, time position, animation speed |
 | 424 | Misc | Animation<br><sub>`play_animation_bind`</sub> | Binds a key to **Animation** (`play_animation_bind`). | - No Comparison |
-| 425 | Misc › Replication | Custom Pitch<br><sub>`pitch`</sub> | Toggles **Custom Pitch** (`pitch`). | - No Comparison |
+| 425 | Misc › Replication | Custom Pitch<br><sub>`pitch`</sub> | Toggles **Custom Pitch** (`pitch`). | gameplay — custom pitch, pitch value |
 | 426 | Misc | Custom Pitch<br><sub>`pitch_bind`</sub> | Binds a key to **Custom Pitch** (`pitch_bind`). | - No Comparison |
-| 427 | Misc › Replication | pitch_value<br><sub>`pitch_value`</sub> | Sets the **pitch_value** value (`pitch_value`). | - No Comparison |
+| 427 | Misc › Replication | pitch_value<br><sub>`pitch_value`</sub> | Sets the **pitch_value** value (`pitch_value`). | gameplay — custom pitch, pitch value |
 | 428 | Misc › Visualization | Visualize Server Position<br><sub>`server_position_visualizer`</sub> | Toggles **Visualize Server Position** (`server_position_visualizer`). | gameplay — server position, ghost glow, ghost transparency |
 | 429 | Misc › Visualization / Cham Options | Glow Intensity<br><sub>`server_position_glow_intensity`</sub> | Sets the **Glow Intensity** value (`server_position_glow_intensity`). | gameplay — server position, ghost glow, ghost transparency |
 | 430 | Misc | Type<br><sub>`server_position_visualizer_material`</sub> | Chooses the **Type** option (`server_position_visualizer_material`). | gameplay — server position, ghost glow, ghost transparency |
@@ -655,21 +772,21 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 432 | Misc › Visualization | Third Person Only<br><sub>`server_position_third_person_only`</sub> | Toggles **Third Person Only** (`server_position_third_person_only`). | gameplay — server position, ghost glow, ghost transparency |
 | 433 | Misc › Visualization | Tween Position<br><sub>`server_position_tween`</sub> | Toggles **Tween Position** (`server_position_tween`). | gameplay — server position, ghost glow, ghost transparency |
 | 434 | Misc › Visualization | Animate<br><sub>`server_position_animation`</sub> | Toggles **Animate** (`server_position_animation`). | gameplay — server position, ghost glow, ghost transparency |
-| 435 | Misc › Exploits | Reset Character | Runs the **Reset Character** action. | - No Comparison |
-| 436 | Misc › Exploits | Detonation Mode<br><sub>`detonation_mode`</sub> | Chooses the **Detonation Mode** option (`detonation_mode`). | - No Comparison |
-| 437 | Misc › Exploits | Explode Landmines | Runs the **Explode Landmines** action. | - No Comparison |
-| 438 | Misc › Exploits | UAZ Spawn Type<br><sub>`uaz_spawn_type`</sub> | Chooses the **UAZ Spawn Type** option (`uaz_spawn_type`). | - No Comparison |
-| 439 | Misc › Exploits | Spawn UAZ | Runs the **Spawn UAZ** action. | - No Comparison |
-| 440 | Misc › Exploits | Traders<br><sub>`selected_traders`</sub> | Chooses the **Traders** option (`selected_traders`). | - No Comparison |
-| 441 | Misc › Exploits | Teleport Traders | Runs the **Teleport Traders** action. | - No Comparison |
-| 442 | Misc › Exploits | Unlock Traders | Runs the **Unlock Traders** action. | - No Comparison |
+| 435 | Misc › Exploits | Reset Character | Runs the **Reset Character** action. | gameplay — reset character |
+| 436 | Misc › Exploits | Detonation Mode<br><sub>`detonation_mode`</sub> | Chooses the **Detonation Mode** option (`detonation_mode`). | gameplay — detonation mode, explode landmines |
+| 437 | Misc › Exploits | Explode Landmines | Runs the **Explode Landmines** action. | gameplay — detonation mode, explode landmines |
+| 438 | Misc › Exploits | UAZ Spawn Type<br><sub>`uaz_spawn_type`</sub> | Chooses the **UAZ Spawn Type** option (`uaz_spawn_type`). | gameplay — uaz spawn type, spawn uaz |
+| 439 | Misc › Exploits | Spawn UAZ | Runs the **Spawn UAZ** action. | gameplay — uaz spawn type, spawn uaz |
+| 440 | Misc › Exploits | Traders<br><sub>`selected_traders`</sub> | Chooses the **Traders** option (`selected_traders`). | gameplay — traders, teleport traders, unlock traders |
+| 441 | Misc › Exploits | Teleport Traders | Runs the **Teleport Traders** action. | gameplay — traders, teleport traders, unlock traders |
+| 442 | Misc › Exploits | Unlock Traders | Runs the **Unlock Traders** action. | gameplay — traders, teleport traders, unlock traders |
 | 443 | Misc › Exploits | Sort Inventory | Runs the **Sort Inventory** action. | gameplay — sort inventory |
 | 444 | Misc › Exploits | Sort Vault | Runs the **Sort Vault** action. | gameplay — sort inventory |
 | 445 | Visuals › World | Remove Grass<br><sub>`remove_grass`</sub> | Toggles **Remove Grass** (`remove_grass`). | gameplay — remove grass |
 | 446 | Visuals › World | Remove Foliage<br><sub>`remove_foliage`</sub> | Toggles **Remove Foliage** (`remove_foliage`). | gameplay — remove foliage |
 | 447 | Visuals › World | Remove Trees<br><sub>`remove_trees`</sub> | Toggles **Remove Trees** (`remove_trees`). | gameplay — remove foliage |
-| 448 | Visuals › World | (unnamed control) | Toggles **(unnamed)**. | - No Comparison |
-| 449 | Visuals | (unnamed control) | Picks the colour of **(unnamed)**. | - No Comparison |
+| 448 | Visuals › World | (unnamed control) | Toggles **(unnamed)**. | gameplay — terrain colours, grass colour, ground colour, leafy grass colour, rock colour, sand colour |
+| 449 | Visuals | (unnamed control) | Picks the colour of **(unnamed)**. | gameplay — terrain colours, grass colour, ground colour, leafy grass colour, rock colour, sand colour |
 | 450 | Visuals › Lighting | Override Ambient<br><sub>`override_ambient`</sub> | Toggles **Override Ambient** (`override_ambient`). | gameplay — ambient, ambient colour |
 | 451 | Visuals | Ambient Color<br><sub>`ambient_color`</sub> | Picks the colour of **Ambient Color** (`ambient_color`). | gameplay — ambient, ambient colour |
 | 452 | Visuals | Outdoor Ambient Color<br><sub>`outdoor_ambient_color`</sub> | Picks the colour of **Outdoor Ambient Color** (`outdoor_ambient_color`). | gameplay — ambient, ambient colour |
@@ -683,10 +800,10 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 460 | Visuals › Lighting | Override Fog Colors<br><sub>`override_fog_colors`</sub> | Toggles **Override Fog Colors** (`override_fog_colors`). | gameplay — fog, fog density, fog colour |
 | 461 | Visuals | Color<br><sub>`atmosphere_color`</sub> | Picks the colour of **Color** (`atmosphere_color`). | gameplay — fog, fog density, fog colour |
 | 462 | Visuals | Decay<br><sub>`atmosphere_decay`</sub> | Picks the colour of **Decay** (`atmosphere_decay`). | gameplay — fog, fog density, fog colour |
-| 463 | Visuals › Lighting | Override Glare<br><sub>`override_glare`</sub> | Toggles **Override Glare** (`override_glare`). | - No Comparison |
-| 464 | Visuals › Lighting / Glare Options | Glare<br><sub>`glare`</sub> | Sets the **Glare** value (`glare`). | - No Comparison |
-| 465 | Visuals › Lighting | Override Haze<br><sub>`override_haze`</sub> | Toggles **Override Haze** (`override_haze`). | - No Comparison |
-| 466 | Visuals › Lighting / Haze Options | Haze<br><sub>`haze`</sub> | Sets the **Haze** value (`haze`). | - No Comparison |
+| 463 | Visuals › Lighting | Override Glare<br><sub>`override_glare`</sub> | Toggles **Override Glare** (`override_glare`). | gameplay — override glare, glare |
+| 464 | Visuals › Lighting / Glare Options | Glare<br><sub>`glare`</sub> | Sets the **Glare** value (`glare`). | gameplay — override glare, glare |
+| 465 | Visuals › Lighting | Override Haze<br><sub>`override_haze`</sub> | Toggles **Override Haze** (`override_haze`). | gameplay — override haze, haze |
+| 466 | Visuals › Lighting / Haze Options | Haze<br><sub>`haze`</sub> | Sets the **Haze** value (`haze`). | gameplay — override haze, haze |
 | 467 | Visuals › Lighting | Override Bloom<br><sub>`override_bloom`</sub> | Toggles **Override Bloom** (`override_bloom`). | gameplay — bloom, bloom intensity, bloom size, bloom threshold |
 | 468 | Visuals › Lighting / Bloom Options | Intensity<br><sub>`bloom_intensity`</sub> | Sets the **Intensity** value (`bloom_intensity`). | gameplay — bloom, bloom intensity, bloom size, bloom threshold |
 | 469 | Visuals | Size<br><sub>`bloom_size`</sub> | Sets the **Size** value (`bloom_size`). | gameplay — bloom, bloom intensity, bloom size, bloom threshold |
@@ -710,31 +827,31 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 487 | Visuals | Z Offset<br><sub>`viewmodel_z`</sub> | Sets the **Z Offset** value (`viewmodel_z`). | gameplay — viewmodel offset, offset x, offset y, offset z |
 | 488 | Visuals | Third Person<br><sub>`third_person`</sub> | Toggles **Third Person** (`third_person`). | gameplay — third person, third person distance |
 | 489 | Visuals › Third Person Options | Distance<br><sub>`third_person_distance`</sub> | Sets the **Distance** value (`third_person_distance`). | gameplay — third person, third person distance |
-| 490 | Visuals | Visualize Pitch<br><sub>`visualize_pitch`</sub> | Toggles **Visualize Pitch** (`visualize_pitch`). | - No Comparison |
+| 490 | Visuals | Visualize Pitch<br><sub>`visualize_pitch`</sub> | Toggles **Visualize Pitch** (`visualize_pitch`). | gameplay — visualise pitch |
 | 491 | Visuals | Third Person<br><sub>`third_person_bind`</sub> | Binds a key to **Third Person** (`third_person_bind`). | - No Comparison |
 | 492 | Visuals | Self Chams<br><sub>`self_chams`</sub> | Toggles **Self Chams** (`self_chams`). | gameplay — self chams, self chams colour |
 | 493 | Visuals › Self Cham Options | Material<br><sub>`self_chams_material`</sub> | Chooses the **Material** option (`self_chams_material`). | gameplay — self chams, self chams colour |
 | 494 | Visuals | Remove Clothing<br><sub>`self_remove_clothing`</sub> | Toggles **Remove Clothing** (`self_remove_clothing`). | gameplay — self chams, self chams colour |
 | 495 | Visuals | Instance Color<br><sub>`self_chams_color`</sub> | Picks the colour of **Instance Color** (`self_chams_color`). | gameplay — self chams, self chams colour |
-| 496 | Visuals | Aspect Ratio<br><sub>`aspect_ratio`</sub> | Toggles **Aspect Ratio** (`aspect_ratio`). | - No Comparison |
-| 497 | Visuals › Aspect Ratio Options | Vertical<br><sub>`ratio_vertical`</sub> | Sets the **Vertical** value (`ratio_vertical`). | - No Comparison |
-| 498 | Visuals | Horizontal<br><sub>`ratio_horizontal`</sub> | Sets the **Horizontal** value (`ratio_horizontal`). | - No Comparison |
+| 496 | Visuals | Aspect Ratio<br><sub>`aspect_ratio`</sub> | Toggles **Aspect Ratio** (`aspect_ratio`). | gameplay — aspect ratio, vertical ratio, horizontal ratio |
+| 497 | Visuals › Aspect Ratio Options | Vertical<br><sub>`ratio_vertical`</sub> | Sets the **Vertical** value (`ratio_vertical`). | gameplay — aspect ratio, vertical ratio, horizontal ratio |
+| 498 | Visuals | Horizontal<br><sub>`ratio_horizontal`</sub> | Sets the **Horizontal** value (`ratio_horizontal`). | gameplay — aspect ratio, vertical ratio, horizontal ratio |
 | 499 | Visuals | Override FOV<br><sub>`override_fov`</sub> | Toggles **Override FOV** (`override_fov`). | gameplay — fov override, fov value |
 | 500 | Visuals | FOV Value<br><sub>`fov_value`</sub> | Sets the **FOV Value** value (`fov_value`). | gameplay — fov override, fov value |
-| 501 | Visuals | Enable Removals<br><sub>`screen_removals`</sub> | Toggles **Enable Removals** (`screen_removals`). | - No Comparison |
-| 502 | Visuals | Removals<br><sub>`remove_elements`</sub> | Chooses the **Removals** option (`remove_elements`). | - No Comparison |
-| 503 | Visuals | Override Whiz Volume<br><sub>`override_whiz`</sub> | Toggles **Override Whiz Volume** (`override_whiz`). | - No Comparison |
-| 504 | Visuals | whiz_volume<br><sub>`whiz_volume`</sub> | Sets the **whiz_volume** value (`whiz_volume`). | - No Comparison |
-| 505 | Visuals | Look Indicator<br><sub>`look_indicator`</sub> | Toggles **Look Indicator** (`look_indicator`). | - No Comparison |
-| 506 | Visuals | Text Color<br><sub>`look_text_color`</sub> | Picks the colour of **Text Color** (`look_text_color`). | - No Comparison |
-| 507 | Visuals | Outline Color<br><sub>`look_outline_color`</sub> | Picks the colour of **Outline Color** (`look_outline_color`). | - No Comparison |
-| 508 | Visuals | Threshold<br><sub>`look_threshold`</sub> | Sets the **Threshold** value (`look_threshold`). | - No Comparison |
+| 501 | Visuals | Enable Removals<br><sub>`screen_removals`</sub> | Toggles **Enable Removals** (`screen_removals`). | gameplay — screen effect removal, removals |
+| 502 | Visuals | Removals<br><sub>`remove_elements`</sub> | Chooses the **Removals** option (`remove_elements`). | gameplay — screen effect removal, removals |
+| 503 | Visuals | Override Whiz Volume<br><sub>`override_whiz`</sub> | Toggles **Override Whiz Volume** (`override_whiz`). | gameplay — override whiz volume, whiz volume |
+| 504 | Visuals | whiz_volume<br><sub>`whiz_volume`</sub> | Sets the **whiz_volume** value (`whiz_volume`). | gameplay — override whiz volume, whiz volume |
+| 505 | Visuals | Look Indicator<br><sub>`look_indicator`</sub> | Toggles **Look Indicator** (`look_indicator`). | gameplay — look indicator, look threshold, look text colour, look outline colour |
+| 506 | Visuals | Text Color<br><sub>`look_text_color`</sub> | Picks the colour of **Text Color** (`look_text_color`). | gameplay — look indicator, look threshold, look text colour, look outline colour |
+| 507 | Visuals | Outline Color<br><sub>`look_outline_color`</sub> | Picks the colour of **Outline Color** (`look_outline_color`). | gameplay — look indicator, look threshold, look text colour, look outline colour |
+| 508 | Visuals | Threshold<br><sub>`look_threshold`</sub> | Sets the **Threshold** value (`look_threshold`). | gameplay — look indicator, look threshold, look text colour, look outline colour |
 | 509 | Visuals | Session Data<br><sub>`session_data`</sub> | Toggles **Session Data** (`session_data`). | Partial: The status chip itself carries the live data: title, FPS, ping, Place ID and user (`src/ovx/statusbar.lua`). They live in the status chip instead of a separate panel. |
 | 510 | Visuals | Session Data<br><sub>`session_data_bind`</sub> | Binds a key to **Session Data** (`session_data_bind`). | Partial: The status chip itself carries the live data: title, FPS, ping, Place ID and user (`src/ovx/statusbar.lua`). They live in the status chip instead of a separate panel. |
 | 511 | Visuals | Data Elements<br><sub>`data_elements`</sub> | Chooses the **Data Elements** option (`data_elements`). | Partial: The status chip itself carries the live data: title, FPS, ping, Place ID and user (`src/ovx/statusbar.lua`). They live in the status chip instead of a separate panel. |
-| 512 | Visuals | Spoof Client Data<br><sub>`spoof_client_data`</sub> | Toggles **Spoof Client Data** (`spoof_client_data`). | - No Comparison |
-| 513 | Visuals › Data Options | Server Info Elements<br><sub>`client_info_elements`</sub> | Chooses the **Server Info Elements** option (`client_info_elements`). | - No Comparison |
-| 514 | Visuals | Removals<br><sub>`client_info_removals`</sub> | Chooses the **Removals** option (`client_info_removals`). | - No Comparison |
+| 512 | Visuals | Spoof Client Data<br><sub>`spoof_client_data`</sub> | Toggles **Spoof Client Data** (`spoof_client_data`). | gameplay — session data, data elements, spoof client data, server info elements, client info removals, hide ui, hide elements |
+| 513 | Visuals › Data Options | Server Info Elements<br><sub>`client_info_elements`</sub> | Chooses the **Server Info Elements** option (`client_info_elements`). | gameplay — session data, data elements, spoof client data, server info elements, client info removals, hide ui, hide elements |
+| 514 | Visuals | Removals<br><sub>`client_info_removals`</sub> | Chooses the **Removals** option (`client_info_removals`). | gameplay — session data, data elements, spoof client data, server info elements, client info removals, hide ui, hide elements |
 | 515 | Visuals | Hide UI<br><sub>`hide_ui`</sub> | Toggles **Hide UI** (`hide_ui`). | Partial: Misc › tools › **hide the menu** button and the `Insert` toggle-menu keybind hide the window while the status chip keeps working. There is no per element hiding. |
 | 516 | Visuals | Hide UI<br><sub>`hide_ui_bind`</sub> | Binds a key to **Hide UI** (`hide_ui_bind`). | Partial: Misc › tools › **hide the menu** button and the `Insert` toggle-menu keybind hide the window while the status chip keeps working. There is no per element hiding. |
 | 517 | Visuals | Hide Elements<br><sub>`hide_elements`</sub> | Chooses the **Hide Elements** option (`hide_elements`). | Partial: Misc › tools › **hide the menu** button and the `Insert` toggle-menu keybind hide the window while the status chip keeps working. There is no per element hiding. |
@@ -778,7 +895,7 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 
 ## Pin.Reta development build
 
-195 controls, 162 of them have an OverTonight equivalent.
+195 controls, 184 of them have an OverTonight equivalent.
 
 | # | Lucky location | Lucky feature | Lucky behaviour | OverTonight equivalent |
 | --: | --- | --- | --- | --- |
@@ -794,17 +911,17 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 10 | COMBAT › SILENT AIM | wallbang<br><sub>`silentaim_wallbang`</sub> | Toggles **wallbang** (`silentaim_wallbang`). | gameplay — wall check, wallbang |
 | 11 | COMBAT › SILENT AIM | manipulation<br><sub>`silentaim_corner`</sub> | Toggles **manipulation** (`silentaim_corner`). | gameplay — corner shot, corner distance |
 | 12 | COMBAT › SILENT AIM | manipulation distance<br><sub>`silentaim_corner_dist`</sub> | Sets the **manipulation distance** value (`silentaim_corner_dist`). | gameplay — corner shot, corner distance |
-| 13 | COMBAT › SILENT AIM | crosshair target status<br><sub>`silentaim_crosshairstat`</sub> | Toggles **crosshair target status** (`silentaim_crosshairstat`). | - No Comparison |
-| 14 | COMBAT › SILENT AIM | status bar width<br><sub>`silentaim_status_width`</sub> | Sets the **status bar width** value (`silentaim_status_width`). | - No Comparison |
-| 15 | COMBAT › SILENT AIM | status bar height<br><sub>`silentaim_status_height`</sub> | Sets the **status bar height** value (`silentaim_status_height`). | - No Comparison |
-| 16 | COMBAT › SILENT AIM | status bar offset<br><sub>`silentaim_status_offset`</sub> | Sets the **status bar offset** value (`silentaim_status_offset`). | - No Comparison |
+| 13 | COMBAT › SILENT AIM | crosshair target status<br><sub>`silentaim_crosshairstat`</sub> | Toggles **crosshair target status** (`silentaim_crosshairstat`). | gameplay — crosshair target status, status bar width, status bar height, status bar offset |
+| 14 | COMBAT › SILENT AIM | status bar width<br><sub>`silentaim_status_width`</sub> | Sets the **status bar width** value (`silentaim_status_width`). | gameplay — crosshair target status, status bar width, status bar height, status bar offset |
+| 15 | COMBAT › SILENT AIM | status bar height<br><sub>`silentaim_status_height`</sub> | Sets the **status bar height** value (`silentaim_status_height`). | gameplay — crosshair target status, status bar width, status bar height, status bar offset |
+| 16 | COMBAT › SILENT AIM | status bar offset<br><sub>`silentaim_status_offset`</sub> | Sets the **status bar offset** value (`silentaim_status_offset`). | gameplay — crosshair target status, status bar width, status bar height, status bar offset |
 | 17 | COMBAT › SILENT AIM | target AI<br><sub>`silentaim_npcaim`</sub> | Toggles **target AI** (`silentaim_npcaim`). | gameplay — target ai, target helicopter |
 | 18 | COMBAT › SILENT AIM | target heli<br><sub>`silentaim_heliaim`</sub> | Toggles **target heli** (`silentaim_heliaim`). | gameplay — target ai, target helicopter |
 | 19 | COMBAT › SILENT AIM | resolve desync<br><sub>`resolve_desync`</sub> | Toggles **resolve desync** (`resolve_desync`). | gameplay — resolve desync |
 | 20 | COMBAT › SILENT AIM | silentaim_hitreg<br><sub>`silentaim_hitreg`</sub> | Chooses the **silentaim_hitreg** option (`silentaim_hitreg`). | gameplay — hit part, random hit part |
 | 21 | COMBAT › SILENT AIM | randomize hit part<br><sub>`silentaim_random_part`</sub> | Toggles **randomize hit part** (`silentaim_random_part`). | gameplay — random hit part |
-| 22 | COMBAT › SILENT AIM | lift enemy hitboxes<br><sub>`silentaim_lifthitbox`</sub> | Toggles **lift enemy hitboxes** (`silentaim_lifthitbox`). | - No Comparison |
-| 23 | COMBAT › SILENT AIM | lift height<br><sub>`silentaim_lifthitbox_height`</sub> | Sets the **lift height** value (`silentaim_lifthitbox_height`). | - No Comparison |
+| 22 | COMBAT › SILENT AIM | lift enemy hitboxes<br><sub>`silentaim_lifthitbox`</sub> | Toggles **lift enemy hitboxes** (`silentaim_lifthitbox`). | gameplay — lift enemy hitboxes, lift height |
+| 23 | COMBAT › SILENT AIM | lift height<br><sub>`silentaim_lifthitbox_height`</sub> | Sets the **lift height** value (`silentaim_lifthitbox_height`). | gameplay — lift enemy hitboxes, lift height |
 | 24 | COMBAT › TRIGGER BOT | enabled<br><sub>`triggerbot_enabled`</sub> | Toggles **enabled** (`triggerbot_enabled`). | gameplay — auto shoot, auto shoot delay, shoot on corner shot |
 | 25 | COMBAT › TRIGGER BOT | shoot on manipulated<br><sub>`triggerbot_manip`</sub> | Toggles **shoot on manipulated** (`triggerbot_manip`). | gameplay — auto shoot, auto shoot delay, shoot on corner shot |
 | 26 | COMBAT › SILENT AIM | bullet tracer<br><sub>`silentaim_tracer`</sub> | Toggles **bullet tracer** (`silentaim_tracer`). | gameplay — bullet tracer, tracer style, tracer thickness, tracer lifetime, tracer colour, tracer colour 2 |
@@ -812,7 +929,7 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 28 | COMBAT › SILENT AIM | tracer thickness<br><sub>`tracer_thickness`</sub> | Sets the **tracer thickness** value (`tracer_thickness`). | gameplay — bullet tracer, tracer style, tracer thickness, tracer lifetime, tracer colour, tracer colour 2 |
 | 29 | COMBAT › SILENT AIM | tracer lifetime<br><sub>`tracer_lifetime`</sub> | Sets the **tracer lifetime** value (`tracer_lifetime`). | gameplay — bullet tracer, tracer style, tracer thickness, tracer lifetime, tracer colour, tracer colour 2 |
 | 30 | COMBAT › SILENT AIM | use fov<br><sub>`silentaim_fov`</sub> | Toggles **use fov** (`silentaim_fov`). | gameplay — fov check, fov radius |
-| 31 | COMBAT › SILENT AIM | instant equip<br><sub>`instant_equip`</sub> | Toggles **instant equip** (`instant_equip`). | - No Comparison |
+| 31 | COMBAT › SILENT AIM | instant equip<br><sub>`instant_equip`</sub> | Toggles **instant equip** (`instant_equip`). | gameplay — instant equip |
 | 32 | COMBAT › SILENT AIM / DEPENDENCIES | show fov<br><sub>`silentaim_fov_show`</sub> | Toggles **show fov** (`silentaim_fov_show`). | gameplay — fov check, fov radius |
 | 33 | COMBAT › SILENT AIM / DEPENDENCIES | fov outline<br><sub>`silentaim_fov_outline`</sub> | Toggles **fov outline** (`silentaim_fov_outline`). | gameplay — fov check, fov radius |
 | 34 | COMBAT › SILENT AIM / DEPENDENCIES | target fov<br><sub>`silentaim_fov_size`</sub> | Sets the **target fov** value (`silentaim_fov_size`). | gameplay — fov check, fov radius |
@@ -853,11 +970,11 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 69 | VISUALS › PLAYER ESP | chams visible check<br><sub>`espchamsvisibleonly`</sub> | Toggles **chams visible check** (`espchamsvisibleonly`). | gameplay — chams, chams style, chams colour, chams intensity, chams saturation |
 | 70 | VISUALS › PLAYER ESP | chams transparency<br><sub>`espchamstransparency`</sub> | Sets the **chams transparency** value (`espchamstransparency`). | gameplay — chams, chams style, chams colour, chams intensity, chams saturation |
 | 71 | VISUALS › PLAYER ESP | chams material<br><sub>`espchams_material`</sub> | Chooses the **chams material** option (`espchams_material`). | gameplay — chams, chams style, chams colour, chams intensity, chams saturation |
-| 72 | VISUALS › PLAYER ESP | highlight high kd (>5)<br><sub>`esp_high_kd_marker`</sub> | Toggles **highlight high kd (>5)** (`esp_high_kd_marker`). | - No Comparison |
-| 73 | VISUALS › CORPSE ESP | enable esp<br><sub>`corpseespswitch`</sub> | Toggles **enable esp** (`corpseespswitch`). | - No Comparison |
-| 74 | VISUALS › CORPSE ESP | show name<br><sub>`corpseespname`</sub> | Toggles **show name** (`corpseespname`). | - No Comparison |
-| 75 | VISUALS › CORPSE ESP | show distance<br><sub>`corpseespdist`</sub> | Toggles **show distance** (`corpseespdist`). | - No Comparison |
-| 76 | VISUALS › CORPSE ESP | outline (name + distance)<br><sub>`corpseespoutline`</sub> | Toggles **outline (name + distance)** (`corpseespoutline`). | - No Comparison |
+| 72 | VISUALS › PLAYER ESP | highlight high kd (>5)<br><sub>`esp_high_kd_marker`</sub> | Toggles **highlight high kd (>5)** (`esp_high_kd_marker`). | gameplay — high kd marker |
+| 73 | VISUALS › CORPSE ESP | enable esp<br><sub>`corpseespswitch`</sub> | Toggles **enable esp** (`corpseespswitch`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 74 | VISUALS › CORPSE ESP | show name<br><sub>`corpseespname`</sub> | Toggles **show name** (`corpseespname`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 75 | VISUALS › CORPSE ESP | show distance<br><sub>`corpseespdist`</sub> | Toggles **show distance** (`corpseespdist`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 76 | VISUALS › CORPSE ESP | outline (name + distance)<br><sub>`corpseespoutline`</sub> | Toggles **outline (name + distance)** (`corpseespoutline`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
 | 77 | VISUALS › CROSSHAIR | cursorfont<br><sub>`cursorfont`</sub> | Chooses the **cursorfont** option (`cursorfont`). | gameplay — crosshair, crosshair style, crosshair size, crosshair thickness, crosshair colour |
 | 78 | VISUALS › CROSSHAIR | enable crosshair<br><sub>`crosshairenable`</sub> | Toggles **enable crosshair** (`crosshairenable`). | gameplay — crosshair, crosshair style, crosshair size, crosshair thickness, crosshair colour |
 | 79 | VISUALS › CROSSHAIR | speed<br><sub>`crosshairspeed`</sub> | Sets the **speed** value (`crosshairspeed`). | gameplay — crosshair, crosshair style, crosshair size, crosshair thickness, crosshair colour |
@@ -884,10 +1001,10 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 100 | VISUALS › OTHER | zoom enabled<br><sub>`zoom_enabled`</sub> | Toggles **zoom enabled** (`zoom_enabled`). | gameplay — zoom, zoom value |
 | 101 | VISUALS › OTHER | zoom size<br><sub>`zoom_size`</sub> | Sets the **zoom size** value (`zoom_size`). | gameplay — zoom, zoom value |
 | 102 | VISUALS › OTHER | fov size<br><sub>`fov_size`</sub> | Sets the **fov size** value (`fov_size`). | gameplay — fov override, fov value |
-| 103 | VISUALS › OTHER | no screen effects<br><sub>`noscreenfx`</sub> | Toggles **no screen effects** (`noscreenfx`). | - No Comparison |
+| 103 | VISUALS › OTHER | no screen effects<br><sub>`noscreenfx`</sub> | Toggles **no screen effects** (`noscreenfx`). | gameplay — screen effect removal, removals |
 | 104 | VISUALS › OTHER | remove muzzle flash<br><sub>`nomuzzleflash`</sub> | Toggles **remove muzzle flash** (`nomuzzleflash`). | gameplay — remove muzzle flash |
-| 105 | VISUALS › OTHER | hit / kill effect (stars)<br><sub>`killeffect`</sub> | Toggles **hit / kill effect (stars)** (`killeffect`). | - No Comparison |
-| 106 | VISUALS › OTHER | hit effect stars amount<br><sub>`killeffect_amount`</sub> | Sets the **hit effect stars amount** value (`killeffect_amount`). | - No Comparison |
+| 105 | VISUALS › OTHER | hit / kill effect (stars)<br><sub>`killeffect`</sub> | Toggles **hit / kill effect (stars)** (`killeffect`). | gameplay — hit and kill effect, sparkle amount |
+| 106 | VISUALS › OTHER | hit effect stars amount<br><sub>`killeffect_amount`</sub> | Sets the **hit effect stars amount** value (`killeffect_amount`). | gameplay — hit and kill effect, sparkle amount |
 | 107 | VISUALS › OTHER | Hit Logs<br><sub>`hitlogs_enabled`</sub> | Toggles **Hit Logs** (`hitlogs_enabled`). | gameplay — hit logs |
 | 108 | VISUALS › OTHER | Hit Logs Font<br><sub>`hitlogs_font`</sub> | Chooses the **Hit Logs Font** option (`hitlogs_font`). | gameplay — hit logs |
 | 109 | VISUALS › OTHER | Hit Logs Text Size<br><sub>`hitlogs_size`</sub> | Sets the **Hit Logs Text Size** value (`hitlogs_size`). | gameplay — hit logs |
@@ -935,7 +1052,7 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 151 | MISC › MISC | gun sound<br><sub>`custom_gunsound_select`</sub> | Chooses the **gun sound** option (`custom_gunsound_select`). | gameplay — hit sound, hit sound volume |
 | 152 | MISC › MISC | gun sound volume<br><sub>`custom_gunsound_vol`</sub> | Sets the **gun sound volume** value (`custom_gunsound_vol`). | gameplay — hit sound, hit sound volume |
 | 153 | MISC › MISC | hitmarker sounds volume<br><sub>`hitmarker_sounds_volume`</sub> | Sets the **hitmarker sounds volume** value (`hitmarker_sounds_volume`). | gameplay — hit sound, hit sound volume |
-| 154 | MISC › MISC | unlock all skins (client)<br><sub>`unlock_all_skins`</sub> | Toggles **unlock all skins (client)** (`unlock_all_skins`). | - No Comparison |
+| 154 | MISC › MISC | unlock all skins (client)<br><sub>`unlock_all_skins`</sub> | Toggles **unlock all skins (client)** (`unlock_all_skins`). | gameplay — unlock all skins |
 | 155 | MISC › FLYHACK | flyhack enabled<br><sub>`flyhack_enabled`</sub> | Toggles **flyhack enabled** (`flyhack_enabled`). | gameplay — fly hack, fly speed, fly vertical speed, fly multiplier |
 | 156 | MISC › FLYHACK | speed<br><sub>`flyhack_speed`</sub> | Sets the **speed** value (`flyhack_speed`). | gameplay — fly hack, fly speed, fly vertical speed, fly multiplier |
 | 157 | MISC › FLYHACK | y speed<br><sub>`flyhack_y_speed`</sub> | Sets the **y speed** value (`flyhack_y_speed`). | gameplay — fly hack, fly speed, fly vertical speed, fly multiplier |
@@ -948,12 +1065,12 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 164 | COMBAT › ANTI AIM | fake lag interval<br><sub>`fake_lag_interval`</sub> | Sets the **fake lag interval** value (`fake_lag_interval`). | gameplay — fake lag, lag interval |
 | 165 | COMBAT › ANTI AIM | visualize server pos<br><sub>`visualize_server_pos`</sub> | Toggles **visualize server pos** (`visualize_server_pos`). | gameplay — server position, ghost glow, ghost transparency |
 | 166 | COMBAT › ANTI AIM | visualize transparency<br><sub>`visualize_transparency`</sub> | Sets the **visualize transparency** value (`visualize_transparency`). | gameplay — server position, ghost glow, ghost transparency |
-| 167 | COMBAT › ANTI AIM | custom position offset<br><sub>`aa_custom_offset`</sub> | Toggles **custom position offset** (`aa_custom_offset`). | - No Comparison |
-| 168 | COMBAT › ANTI AIM | offset radius<br><sub>`aa_custom_offset_radius`</sub> | Sets the **offset radius** value (`aa_custom_offset_radius`). | - No Comparison |
+| 167 | COMBAT › ANTI AIM | custom position offset<br><sub>`aa_custom_offset`</sub> | Toggles **custom position offset** (`aa_custom_offset`). | gameplay — custom position offset, offset radius |
+| 168 | COMBAT › ANTI AIM | offset radius<br><sub>`aa_custom_offset_radius`</sub> | Sets the **offset radius** value (`aa_custom_offset_radius`). | gameplay — custom position offset, offset radius |
 | 169 | COMBAT › ANTI AIM | floor clip<br><sub>`aa_floor_clip`</sub> | Toggles **floor clip** (`aa_floor_clip`). | gameplay — floor clip |
 | 170 | COMBAT › ANTI AIM | floor clip depth<br><sub>`aa_floor_clip_depth`</sub> | Sets the **floor clip depth** value (`aa_floor_clip_depth`). | gameplay — floor clip |
-| 171 | COMBAT › ANTI AIM | ug resolver (hold X)<br><sub>`ug_resolver`</sub> | Toggles **ug resolver (hold X)** (`ug_resolver`). | - No Comparison |
-| 172 | COMBAT › ANTI AIM | ug resolver depth<br><sub>`ug_resolver_depth`</sub> | Sets the **ug resolver depth** value (`ug_resolver_depth`). | - No Comparison |
+| 171 | COMBAT › ANTI AIM | ug resolver (hold X)<br><sub>`ug_resolver`</sub> | Toggles **ug resolver (hold X)** (`ug_resolver`). | gameplay — underground bind resolver, bind resolver depth, underground bind |
+| 172 | COMBAT › ANTI AIM | ug resolver depth<br><sub>`ug_resolver_depth`</sub> | Sets the **ug resolver depth** value (`ug_resolver_depth`). | gameplay — underground bind resolver, bind resolver depth, underground bind |
 | 173 | COMBAT › TP KILL | neon glow size<br><sub>`tpkill_glow_size`</sub> | Sets the **neon glow size** value (`tpkill_glow_size`). | gameplay — tp kill, tp kill charge, tp kill auto look |
 | 174 | COMBAT › TP KILL | show charge bar<br><sub>`tpkill_show_bar`</sub> | Toggles **show charge bar** (`tpkill_show_bar`). | gameplay — tp kill, tp kill charge, tp kill auto look |
 | 175 | COMBAT › TP KILL | auto look at target<br><sub>`tpkill_autolook`</sub> | Toggles **auto look at target** (`tpkill_autolook`). | gameplay — tp kill, tp kill charge, tp kill auto look |
@@ -961,8 +1078,8 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 177 | MISC › MOVEMENT | bunny hop<br><sub>`bunnyhop_enabled`</sub> | Toggles **bunny hop** (`bunnyhop_enabled`). | gameplay — bunny hop |
 | 178 | MISC › MOVEMENT | jump power<br><sub>`bunnyhop_power`</sub> | Sets the **jump power** value (`bunnyhop_power`). | gameplay — bunny hop |
 | 179 | MISC › MOVEMENT | no fall damage<br><sub>`no_fall`</sub> | Toggles **no fall damage** (`no_fall`). | gameplay — no fall damage |
-| 180 | MISC › DETECTOR | mod detector<br><sub>`mod_detector`</sub> | Toggles **mod detector** (`mod_detector`). | - No Comparison |
-| 181 | MISC › DETECTOR | cheater detector (requires mod detector)<br><sub>`cheat_detector`</sub> | Toggles **cheater detector (requires mod detector)** (`cheat_detector`). | - No Comparison |
+| 180 | MISC › DETECTOR | mod detector<br><sub>`mod_detector`</sub> | Toggles **mod detector** (`mod_detector`). | gameplay — mod detector, cheater detector |
+| 181 | MISC › DETECTOR | cheater detector (requires mod detector)<br><sub>`cheat_detector`</sub> | Toggles **cheater detector (requires mod detector)** (`cheat_detector`). | gameplay — mod detector, cheater detector |
 | 182 | VISUALS › FREECAM | show distance esp<br><sub>`freecam_show_distance`</sub> | Toggles **show distance esp** (`freecam_show_distance`). | gameplay — freecam, freecam speed |
 | 183 | VISUALS › FREECAM | Vis-Check From Real Character<br><sub>`freecam_vis_original`</sub> | Toggles **Vis-Check From Real Character** (`freecam_vis_original`). | gameplay — freecam, freecam speed |
 | 184 | VISUALS › FREECAM | freecam speed<br><sub>`freecam_speed`</sub> | Sets the **freecam speed** value (`freecam_speed`). | gameplay — freecam, freecam speed |
@@ -980,7 +1097,7 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 
 ## Tomboy Hook
 
-198 controls, 172 of them have an OverTonight equivalent.
+198 controls, 196 of them have an OverTonight equivalent.
 
 | # | Lucky location | Lucky feature | Lucky behaviour | OverTonight equivalent |
 | --: | --- | --- | --- | --- |
@@ -1014,7 +1131,7 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 28 | Combat › Options | Tracer Style<br><sub>`sa_tracer_style`</sub> | Chooses the **Tracer Style** option (`sa_tracer_style`). | gameplay — bullet tracer, tracer style, tracer thickness, tracer lifetime, tracer colour, tracer colour 2 |
 | 29 | Combat › Options | Tracer Thickness<br><sub>`sa_tracer_thick`</sub> | Sets the **Tracer Thickness** value (`sa_tracer_thick`). | gameplay — bullet tracer, tracer style, tracer thickness, tracer lifetime, tracer colour, tracer colour 2 |
 | 30 | Combat › Options | Tracer Lifetime<br><sub>`sa_tracer_life`</sub> | Sets the **Tracer Lifetime** value (`sa_tracer_life`). | gameplay — bullet tracer, tracer style, tracer thickness, tracer lifetime, tracer colour, tracer colour 2 |
-| 31 | Combat › Options | Instant Equip<br><sub>`instant_equip`</sub> | Toggles **Instant Equip** (`instant_equip`). | - No Comparison |
+| 31 | Combat › Options | Instant Equip<br><sub>`instant_equip`</sub> | Toggles **Instant Equip** (`instant_equip`). | gameplay — instant equip |
 | 32 | Combat › Options | Auto Shoot Packet<br><sub>`autoshoot_packet`</sub> | Toggles **Auto Shoot Packet** (`autoshoot_packet`). | gameplay — auto shoot, auto shoot delay, shoot on corner shot |
 | 33 | Combat › Options | Packet Prediction<br><sub>`packetpred_tog`</sub> | Toggles **Packet Prediction** (`packetpred_tog`). | gameplay — packet prediction, hitscan, shoot speed |
 | 34 | Combat › Options | Hitscan<br><sub>`packetscan_tog`</sub> | Toggles **Hitscan** (`packetscan_tog`). | gameplay — packet prediction, hitscan, shoot speed |
@@ -1028,7 +1145,7 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 42 | Combat › Gun Mods | Force Auto<br><sub>`gm_forceauto`</sub> | Toggles **Force Auto** (`gm_forceauto`). | gameplay — unlock fire modes |
 | 43 | Combat › Gun Mods | Rapid Fire<br><sub>`gm_rapidfire`</sub> | Toggles **Rapid Fire** (`gm_rapidfire`). | gameplay — rapid fire, shots per second |
 | 44 | Combat › Gun Mods | Rapid Fire Delay<br><sub>`gm_rapidfire_delay`</sub> | Sets the **Rapid Fire Delay** value (`gm_rapidfire_delay`). | gameplay — rapid fire, shots per second |
-| 45 | Combat › Gun Mods | Instant Mosin (R7)<br><sub>`gm_rapidr7`</sub> | Toggles **Instant Mosin (R7)** (`gm_rapidr7`). | - No Comparison |
+| 45 | Combat › Gun Mods | Instant Mosin (R7)<br><sub>`gm_rapidr7`</sub> | Toggles **Instant Mosin (R7)** (`gm_rapidr7`). | gameplay — instant mosin (r7) |
 | 46 | Combat › Gun Mods | No Recoil<br><sub>`gm_norecoil`</sub> | Toggles **No Recoil** (`gm_norecoil`). | gameplay — no recoil |
 | 47 | Combat › Anti Aim | Enabled<br><sub>`aa_enabled`</sub> | Toggles **Enabled** (`aa_enabled`). | gameplay — anti aim, anti aim mode, anti aim yaw, anti aim pitch |
 | 48 | Combat › Anti Aim | Mode<br><sub>`aa_mode`</sub> | Chooses the **Mode** option (`aa_mode`). | gameplay — anti aim, anti aim mode, anti aim yaw, anti aim pitch |
@@ -1039,12 +1156,12 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 53 | Combat › Anti Aim | Resolve Desync<br><sub>`resolve_desync_tog`</sub> | Toggles **Resolve Desync** (`resolve_desync_tog`). | gameplay — resolve desync |
 | 54 | Combat › Options | Visualize Server Pos<br><sub>`vis_server_pos`</sub> | Toggles **Visualize Server Pos** (`vis_server_pos`). | gameplay — server position, ghost glow, ghost transparency |
 | 55 | Combat › Options | Visualize Transparency<br><sub>`vis_server_trans`</sub> | Sets the **Visualize Transparency** value (`vis_server_trans`). | gameplay — server position, ghost glow, ghost transparency |
-| 56 | Combat › Options | Custom Offset<br><sub>`aa_cust_offset`</sub> | Toggles **Custom Offset** (`aa_cust_offset`). | - No Comparison |
-| 57 | Combat › Options | Offset Radius<br><sub>`aa_cust_rad`</sub> | Sets the **Offset Radius** value (`aa_cust_rad`). | - No Comparison |
+| 56 | Combat › Options | Custom Offset<br><sub>`aa_cust_offset`</sub> | Toggles **Custom Offset** (`aa_cust_offset`). | gameplay — custom position offset, offset radius |
+| 57 | Combat › Options | Offset Radius<br><sub>`aa_cust_rad`</sub> | Sets the **Offset Radius** value (`aa_cust_rad`). | gameplay — custom position offset, offset radius |
 | 58 | Combat › Options | Floor Clip<br><sub>`aa_floor_clip`</sub> | Toggles **Floor Clip** (`aa_floor_clip`). | gameplay — floor clip |
 | 59 | Combat › Options | Floor Clip Depth<br><sub>`aa_floor_depth`</sub> | Sets the **Floor Clip Depth** value (`aa_floor_depth`). | gameplay — floor clip |
-| 60 | Combat › Options | UG Resolver (Hold X)<br><sub>`ug_resolver_tog`</sub> | Toggles **UG Resolver (Hold X)** (`ug_resolver_tog`). | - No Comparison |
-| 61 | Combat › Options | UG Resolver Depth<br><sub>`ug_resolver_d`</sub> | Sets the **UG Resolver Depth** value (`ug_resolver_d`). | - No Comparison |
+| 60 | Combat › Options | UG Resolver (Hold X)<br><sub>`ug_resolver_tog`</sub> | Toggles **UG Resolver (Hold X)** (`ug_resolver_tog`). | gameplay — underground bind resolver, bind resolver depth, underground bind |
+| 61 | Combat › Options | UG Resolver Depth<br><sub>`ug_resolver_d`</sub> | Sets the **UG Resolver Depth** value (`ug_resolver_d`). | gameplay — underground bind resolver, bind resolver depth, underground bind |
 | 62 | Combat › TP Kill | TP Kill<br><sub>`tpkill_on`</sub> | Toggles **TP Kill** (`tpkill_on`). | gameplay — tp kill, tp kill charge, tp kill auto look |
 | 63 | Combat › TP Kill | Show Charge Bar<br><sub>`tpkill_bar`</sub> | Toggles **Show Charge Bar** (`tpkill_bar`). | gameplay — tp kill, tp kill charge, tp kill auto look |
 | 64 | Combat › Options | Height Offset<br><sub>`tpkill_h`</sub> | Sets the **Height Offset** value (`tpkill_h`). | gameplay — tp kill, tp kill charge, tp kill auto look |
@@ -1078,10 +1195,10 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 92 | Visuals › Player ESP | Chams Saturation<br><sub>`esp_chams_sat`</sub> | Sets the **Chams Saturation** value (`esp_chams_sat`). | gameplay — chams, chams style, chams colour, chams intensity, chams saturation |
 | 93 | Visuals › Options | Health Bar Thickness<br><sub>`esp_hthick`</sub> | Sets the **Health Bar Thickness** value (`esp_hthick`). | gameplay — health bar, bar thickness, health colour |
 | 94 | Visuals › Options | Health Glow Size<br><sub>`esp_hglowsize`</sub> | Sets the **Health Glow Size** value (`esp_hglowsize`). | gameplay — health bar, bar thickness, health colour |
-| 95 | Visuals › Corpse ESP | Enable<br><sub>`cesp_on`</sub> | Toggles **Enable** (`cesp_on`). | - No Comparison |
-| 96 | Visuals › Corpse ESP | Show Name<br><sub>`cesp_name`</sub> | Toggles **Show Name** (`cesp_name`). | - No Comparison |
-| 97 | Visuals › Corpse ESP | Show Distance<br><sub>`cesp_dist`</sub> | Toggles **Show Distance** (`cesp_dist`). | - No Comparison |
-| 98 | Visuals › Corpse ESP | Outline<br><sub>`cesp_outline`</sub> | Toggles **Outline** (`cesp_outline`). | - No Comparison |
+| 95 | Visuals › Corpse ESP | Enable<br><sub>`cesp_on`</sub> | Toggles **Enable** (`cesp_on`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 96 | Visuals › Corpse ESP | Show Name<br><sub>`cesp_name`</sub> | Toggles **Show Name** (`cesp_name`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 97 | Visuals › Corpse ESP | Show Distance<br><sub>`cesp_dist`</sub> | Toggles **Show Distance** (`cesp_dist`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 98 | Visuals › Corpse ESP | Outline<br><sub>`cesp_outline`</sub> | Toggles **Outline** (`cesp_outline`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
 | 99 | Misc › Crosshair | Enable<br><sub>`ch_on`</sub> | Toggles **Enable** (`ch_on`). | gameplay — crosshair, crosshair style, crosshair size, crosshair thickness, crosshair colour |
 | 100 | Misc › Crosshair | Speed<br><sub>`ch_speed`</sub> | Sets the **Speed** value (`ch_speed`). | gameplay — crosshair, crosshair style, crosshair size, crosshair thickness, crosshair colour |
 | 101 | Misc › Crosshair | Radius<br><sub>`ch_radius`</sub> | Sets the **Radius** value (`ch_radius`). | gameplay — crosshair, crosshair style, crosshair size, crosshair thickness, crosshair colour |
@@ -1103,21 +1220,21 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 117 | Misc › Lighting | Ambient<br><sub>`w_ambient`</sub> | Toggles **Ambient** (`w_ambient`). | gameplay — ambient, ambient colour |
 | 118 | Misc › Lighting | No Fog<br><sub>`w_nofog`</sub> | Toggles **No Fog** (`w_nofog`). | gameplay — fog, fog density, fog colour |
 | 119 | Misc › Lighting | No Grass<br><sub>`w_nograss`</sub> | Toggles **No Grass** (`w_nograss`). | gameplay — remove grass |
-| 120 | Misc › Lighting | No Clouds<br><sub>`w_noclouds`</sub> | Toggles **No Clouds** (`w_noclouds`). | - No Comparison |
-| 121 | Misc › Lighting | Custom Skybox<br><sub>`w_skybox`</sub> | Chooses the **Custom Skybox** option (`w_skybox`). | - No Comparison |
+| 120 | Misc › Lighting | No Clouds<br><sub>`w_noclouds`</sub> | Toggles **No Clouds** (`w_noclouds`). | gameplay — remove clouds |
+| 121 | Misc › Lighting | Custom Skybox<br><sub>`w_skybox`</sub> | Chooses the **Custom Skybox** option (`w_skybox`). | gameplay — skybox |
 | 122 | Misc › Lighting | No Shadows<br><sub>`w_noshadow`</sub> | Toggles **No Shadows** (`w_noshadow`). | gameplay — remove shadows |
 | 123 | Misc › Lighting | No Leafs<br><sub>`w_noleafs`</sub> | Toggles **No Leafs** (`w_noleafs`). | gameplay — remove foliage |
-| 124 | Misc › Lighting | Extreme Potato Mode<br><sub>`ov_potato`</sub> | Toggles **Extreme Potato Mode** (`ov_potato`). | - No Comparison |
-| 125 | Visuals › Objects | Show Extractions<br><sub>`w_extractions`</sub> | Toggles **Show Extractions** (`w_extractions`). | - No Comparison |
-| 126 | Visuals › Objects | Show Cars<br><sub>`w_caresp`</sub> | Toggles **Show Cars** (`w_caresp`). | - No Comparison |
+| 124 | Misc › Lighting | Extreme Potato Mode<br><sub>`ov_potato`</sub> | Toggles **Extreme Potato Mode** (`ov_potato`). | gameplay — extreme potato mode |
+| 125 | Visuals › Objects | Show Extractions<br><sub>`w_extractions`</sub> | Toggles **Show Extractions** (`w_extractions`). | gameplay — show extractions, show cars |
+| 126 | Visuals › Objects | Show Cars<br><sub>`w_caresp`</sub> | Toggles **Show Cars** (`w_caresp`). | gameplay — show extractions, show cars |
 | 127 | Misc › Camera/Effects | FOV Override<br><sub>`ov_fov`</sub> | Toggles **FOV Override** (`ov_fov`). | gameplay — fov override, fov value |
 | 128 | Misc › Camera/Effects | FOV Size<br><sub>`ov_fovsize`</sub> | Sets the **FOV Size** value (`ov_fovsize`). | gameplay — fov override, fov value |
 | 129 | Misc › Camera/Effects | Zoom<br><sub>`ov_zoom`</sub> | Toggles **Zoom** (`ov_zoom`). | gameplay — zoom, zoom value |
 | 130 | Misc › Camera/Effects | Zoom Size<br><sub>`ov_zoomsize`</sub> | Sets the **Zoom Size** value (`ov_zoomsize`). | gameplay — zoom, zoom value |
-| 131 | Misc › Camera/Effects | No Screen Effects<br><sub>`ov_noscreenfx`</sub> | Toggles **No Screen Effects** (`ov_noscreenfx`). | - No Comparison |
+| 131 | Misc › Camera/Effects | No Screen Effects<br><sub>`ov_noscreenfx`</sub> | Toggles **No Screen Effects** (`ov_noscreenfx`). | gameplay — screen effect removal, removals |
 | 132 | Misc › Camera/Effects | Remove Muzzle Flash<br><sub>`ov_nomuzzle`</sub> | Toggles **Remove Muzzle Flash** (`ov_nomuzzle`). | gameplay — remove muzzle flash |
-| 133 | Misc › Camera/Effects | Hit/Kill Effect<br><sub>`killeffect`</sub> | Toggles **Hit/Kill Effect** (`killeffect`). | - No Comparison |
-| 134 | Misc › Camera/Effects | Hit Effect Stars<br><sub>`killeffect_amount`</sub> | Sets the **Hit Effect Stars** value (`killeffect_amount`). | - No Comparison |
+| 133 | Misc › Camera/Effects | Hit/Kill Effect<br><sub>`killeffect`</sub> | Toggles **Hit/Kill Effect** (`killeffect`). | gameplay — hit and kill effect, sparkle amount |
+| 134 | Misc › Camera/Effects | Hit Effect Stars<br><sub>`killeffect_amount`</sub> | Sets the **Hit Effect Stars** value (`killeffect_amount`). | gameplay — hit and kill effect, sparkle amount |
 | 135 | Misc › Hit Logs | Hit Logs<br><sub>`hl_on`</sub> | Toggles **Hit Logs** (`hl_on`). | gameplay — hit logs |
 | 136 | Misc › Hit Logs | Font<br><sub>`hl_font`</sub> | Chooses the **Font** option (`hl_font`). | gameplay — hit logs |
 | 137 | Misc › Hit Logs | Text Size<br><sub>`hl_size`</sub> | Sets the **Text Size** value (`hl_size`). | gameplay — hit logs |
@@ -1129,7 +1246,7 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 143 | Visuals › Chams | Arm Material<br><sub>`vm_armmat`</sub> | Chooses the **Arm Material** option (`vm_armmat`). | gameplay — viewmodel override, weapon colour, highlight weapon |
 | 144 | Visuals › Chams | Gun Chams<br><sub>`vm_gunchams`</sub> | Toggles **Gun Chams** (`vm_gunchams`). | gameplay — viewmodel override, weapon colour, highlight weapon |
 | 145 | Visuals › Chams | Gun Material<br><sub>`vm_gunmat`</sub> | Chooses the **Gun Material** option (`vm_gunmat`). | gameplay — viewmodel override, weapon colour, highlight weapon |
-| 146 | Visuals › Chams | Unlock All Skins<br><sub>`vm_unlockskins`</sub> | Toggles **Unlock All Skins** (`vm_unlockskins`). | - No Comparison |
+| 146 | Visuals › Chams | Unlock All Skins<br><sub>`vm_unlockskins`</sub> | Toggles **Unlock All Skins** (`vm_unlockskins`). | gameplay — unlock all skins |
 | 147 | Misc › Freecam | Freecam<br><sub>`fc_on`</sub> | Toggles **Freecam** (`fc_on`). | gameplay — freecam, freecam speed |
 | 148 | Misc › Freecam | Speed<br><sub>`fc_speed`</sub> | Sets the **Speed** value (`fc_speed`). | gameplay — freecam, freecam speed |
 | 149 | Misc › Character | Speedhack<br><sub>`mv_speed`</sub> | Toggles **Speedhack** (`mv_speed`). | gameplay — speed hack, speed |
@@ -1138,7 +1255,7 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 152 | Misc › Character | 3P Distance<br><sub>`mv_tpdist`</sub> | Sets the **3P Distance** value (`mv_tpdist`). | gameplay — third person, third person distance |
 | 153 | Misc › Character | No Fall Damage<br><sub>`mv_nofall`</sub> | Toggles **No Fall Damage** (`mv_nofall`). | gameplay — no fall damage |
 | 154 | Misc › Character | Run On Water<br><sub>`mv_water`</sub> | Toggles **Run On Water** (`mv_water`). | gameplay — walk on water |
-| 155 | Misc › Character | Remove Mines<br><sub>`mv_removemines`</sub> | Toggles **Remove Mines** (`mv_removemines`). | - No Comparison |
+| 155 | Misc › Character | Remove Mines<br><sub>`mv_removemines`</sub> | Toggles **Remove Mines** (`mv_removemines`). | gameplay — remove mines |
 | 156 | Misc › Fly Hack | Fly Hack<br><sub>`fly_on`</sub> | Toggles **Fly Hack** (`fly_on`). | gameplay — fly hack, fly speed, fly vertical speed, fly multiplier |
 | 157 | Misc › Fly Hack | Speed<br><sub>`fly_speed`</sub> | Sets the **Speed** value (`fly_speed`). | gameplay — fly hack, fly speed, fly vertical speed, fly multiplier |
 | 158 | Misc › Fly Hack | Y Speed<br><sub>`fly_yspeed`</sub> | Sets the **Y Speed** value (`fly_yspeed`). | gameplay — fly hack, fly speed, fly vertical speed, fly multiplier |
@@ -1150,8 +1267,8 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 164 | Misc › Custom Sounds | Gun Sound<br><sub>`snd_gs_pick`</sub> | Chooses the **Gun Sound** option (`snd_gs_pick`). | gameplay — hit sound, hit sound volume |
 | 165 | Misc › Custom Sounds | Gun Volume<br><sub>`snd_gs_vol`</sub> | Sets the **Gun Volume** value (`snd_gs_vol`). | gameplay — hit sound, hit sound volume |
 | 166 | Misc › Custom Sounds | Test Gun Sound<br><sub>`snd_gs_test`</sub> | Runs the **Test Gun Sound** action. | gameplay — hit sound, hit sound volume |
-| 167 | Misc › Detection | Mod Detector<br><sub>`det_mod`</sub> | Toggles **Mod Detector** (`det_mod`). | - No Comparison |
-| 168 | Misc › Detection | Cheater Detector<br><sub>`det_cheat`</sub> | Toggles **Cheater Detector** (`det_cheat`). | - No Comparison |
+| 167 | Misc › Detection | Mod Detector<br><sub>`det_mod`</sub> | Toggles **Mod Detector** (`det_mod`). | gameplay — mod detector, cheater detector |
+| 168 | Misc › Detection | Cheater Detector<br><sub>`det_cheat`</sub> | Toggles **Cheater Detector** (`det_cheat`). | gameplay — mod detector, cheater detector |
 | 169 | Settings › Settings | Menu Keybind<br><sub>`MenuKeybind`</sub> | Labels **Menu Keybind** (`MenuKeybind`). | Combat › keybinds › **toggle menu** keybind (`ovx_bind_menu`, default `Insert`) shows or hides the whole window. |
 | 170 | Combat › Options | Tracer Pulse<br><sub>`sa_tracer_color2`</sub> | Labels **Tracer Pulse** (`sa_tracer_color2`). | gameplay — bullet tracer, tracer style, tracer thickness, tracer lifetime, tracer colour, tracer colour 2 |
 | 171 | Visuals › Options | Health Top<br><sub>`esp_htop`</sub> | Labels **Health Top** (`esp_htop`). | gameplay — health bar, bar thickness, health colour |
@@ -1173,8 +1290,8 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 | 187 | Visuals › Player ESP | esp_chams_occ_col<br><sub>`esp_chams_occ_col`</sub> | Picks the colour of **esp_chams_occ_col** (`esp_chams_occ_col`). | gameplay — chams, chams style, chams colour, chams intensity, chams saturation |
 | 188 | Visuals › Options | esp_htop<br><sub>`esp_htop`</sub> | Picks the colour of **esp_htop** (`esp_htop`). | gameplay — health bar, bar thickness, health colour |
 | 189 | Visuals › Options | esp_hbottom<br><sub>`esp_hbottom`</sub> | Picks the colour of **esp_hbottom** (`esp_hbottom`). | gameplay — health bar, bar thickness, health colour |
-| 190 | Visuals › Corpse ESP | cesp_col<br><sub>`cesp_col`</sub> | Picks the colour of **cesp_col** (`cesp_col`). | - No Comparison |
-| 191 | Visuals › Corpse ESP | cesp_outcol<br><sub>`cesp_outcol`</sub> | Picks the colour of **cesp_outcol** (`cesp_outcol`). | - No Comparison |
+| 190 | Visuals › Corpse ESP | cesp_col<br><sub>`cesp_col`</sub> | Picks the colour of **cesp_col** (`cesp_col`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
+| 191 | Visuals › Corpse ESP | cesp_outcol<br><sub>`cesp_outcol`</sub> | Picks the colour of **cesp_outcol** (`cesp_outcol`). | gameplay — corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, local corpse, local corpse colour |
 | 192 | Misc › Crosshair | ch_col<br><sub>`ch_col`</sub> | Picks the colour of **ch_col** (`ch_col`). | gameplay — crosshair, crosshair style, crosshair size, crosshair thickness, crosshair colour |
 | 193 | Misc › Item Finder | inv_finder_col<br><sub>`inv_finder_col`</sub> | Picks the colour of **inv_finder_col** (`inv_finder_col`). | gameplay — item finder, item finder glow |
 | 194 | Misc › Lighting | w_ambcol1<br><sub>`w_ambcol1`</sub> | Picks the colour of **w_ambcol1** (`w_ambcol1`). | gameplay — ambient, ambient colour |
@@ -1186,66 +1303,12 @@ Sources: the three files uploaded for this task, parsed with `tools/extract_uplo
 ## Totals
 
 * Controls compared: **947**
-* With an OverTonight equivalent: **716**
-* Without one (`- No Comparison`): **231**
+* With an OverTonight equivalent: **851**
+* Without one (`- No Comparison`): **96**
 
 ## Shortlist of gaps (every `- No Comparison` row, grouped)
 
-Every row above that still says `- No Comparison` is one of two things: a canonical feature that exists in the taxonomy but is **not implemented** in OverTonight yet, or an interface control that is **menu chrome** rather than gameplay. The gameplay layer covers 79 of the 128 canonical features; the rest are listed here so the next round can be chosen from real gaps.
-
-### Canonical features that are not implemented yet
-
-| Canonical feature | Name | Lucky controls |
-| --- | --- | --- |
-| `aim.assist` | Aim assist | `Aim Assist`, `Method`, `Smoothing` |
-| `aim.crosshair_status` | Crosshair target status | `crosshair target status`, `status bar width`, `status bar height`, `status bar offset` |
-| `aim.instant_equip` | Instant equip | `Instant Equip`, `instant equip` |
-| `aim.lift` | Lift enemy hitboxes | `lift enemy hitboxes`, `lift height` |
-| `desync.custom_offset` | Custom position offset | `custom position offset`, `offset radius`, `Custom Offset`, `Offset Radius` |
-| `desync.server_resolver` | Server desync resolver | `Server Desync Resolver` |
-| `desync.sit` | Sit on resolve | `Sit on Resolve` |
-| `desync.sky_peek` | Sky peek | `Sky Peek`, `Height`, `Timeout`, `Method` |
-| `desync.stream_sync` | Stream sync / stream async | `Stream Sync` |
-| `desync.tp_peek` | TP peek | `TP Peek`, `Height`, `Timeout`, `Method` |
-| `desync.ug_resolver` | Underground resolver | `ug resolver (hold X)`, `ug resolver depth`, `UG Resolver (Hold X)`, `UG Resolver Depth` |
-| `esp.corpse` | Corpse ESP | `Corpses`, `Render Outline`, `Outline Color`, `Icon`, `Image Color`, `Distance`, `Local Corpse`, `Text Color`, `Font`, `enable esp`, `show name`, `show distance`, `outline (name + distance)`, `Enable`, `Show Name`, `Show Distance`, `Outline`, `cesp_col`, `cesp_outcol` |
-| `esp.desyncing` | Desyncing marker | `Desyncing`, `Threshold`, `Render Outline`, `Outline Color`, `Text Color` |
-| `esp.high_kd` | High KD marker | `highlight high kd (>5)` |
-| `esp.others` | Other ESP preview | `ESP Enabled`, `Render Distance` |
-| `gun.instant_lean` | Instant lean | `Instant Lean` |
-| `gun.instant_mosin` | Instant Mosin (R7) | `Instant Mosin (R7)` |
-| `gun.rapid_knife` | Rapid knife | `Rapid Knife`, `Swing Rate` |
-| `gun.sprint_anim` | Remove sprinting animation | `Remove Sprinting Animation` |
-| `hud.bullet_impacts` | Bullet impact effect | `Bullet Impacts`, `Material`, `Lifetime`, `Instance Color` |
-| `hud.hit_vfx` | Hit VFX | `Hit VFX`, `Particles`, `Rate`, `Lifetime`, `VFX Color` |
-| `hud.session_data` | Session data and client data spoofing | `Spoof Client Data`, `Server Info Elements`, `Removals` |
-| `item.skins` | Unlock all skins | `unlock all skins (client)`, `Unlock All Skins` |
-| `item.traders` | Traders | `Traders`, `Teleport Traders`, `Unlock Traders` |
-| `move.jumphack` | Jump hack | `Jumphack`, `Height` |
-| `move.mines` | Remove mines | `Remove Mines` |
-| `move.multi_use` | Multi use | `Multi Use`, `Times` |
-| `move.no_drown` | No drowning | `No Drown` |
-| `move.no_water_physics` | No water physics | `No Water Physics` |
-| `util.animation` | Play animation | `Play Animation`, `animation_id`, `Time Position`, `Speed` |
-| `util.detector` | Mod and cheater detector | `mod detector`, `cheater detector (requires mod detector)`, `Mod Detector`, `Cheater Detector` |
-| `util.landmines` | Explode landmines | `Detonation Mode`, `Explode Landmines` |
-| `util.pitch` | Custom pitch | `Custom Pitch`, `pitch_value` |
-| `util.reset_character` | Reset character | `Reset Character` |
-| `util.spawn_uaz` | Spawn UAZ | `UAZ Spawn Type`, `Spawn UAZ` |
-| `util.trash_talk` | Trash talk | `Trash Talk`, `Trash Talk Type` |
-| `view.aspect` | Aspect ratio | `Aspect Ratio`, `Vertical`, `Horizontal` |
-| `view.hit_effect` | Hit and kill effect | `hit / kill effect (stars)`, `hit effect stars amount`, `Hit/Kill Effect`, `Hit Effect Stars` |
-| `view.look_indicator` | Look indicator | `Look Indicator`, `Text Color`, `Outline Color`, `Threshold` |
-| `view.screen_removals` | Screen effect removal | `Enable Removals`, `Removals`, `no screen effects`, `No Screen Effects` |
-| `view.visualize_pitch` | Visualise pitch | `Visualize Pitch` |
-| `view.whiz` | Whiz volume override | `Override Whiz Volume`, `whiz_volume` |
-| `world.clouds` | Remove clouds | `No Clouds` |
-| `world.glare` | Glare override | `Override Glare`, `Glare` |
-| `world.haze` | Haze override | `Override Haze`, `Haze` |
-| `world.objects` | Show extractions and cars | `Show Extractions`, `Show Cars` |
-| `world.potato` | Extreme potato mode | `Extreme Potato Mode` |
-| `world.skybox` | Custom skybox | `Custom Skybox` |
-| `world.terrain` | Terrain colours | `(unnamed control)` |
+Every row above that still says `- No Comparison` is one of two things: a canonical feature that exists in the taxonomy but is **not implemented** in OverTonight yet, or an interface control that is **menu chrome** rather than gameplay. The gameplay layer covers 128 of the 128 canonical features; the rest are listed here so the next round can be chosen from real gaps.
 
 ### Interface controls with no gameplay equivalent
 

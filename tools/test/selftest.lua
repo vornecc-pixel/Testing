@@ -716,7 +716,11 @@ local gameplayCount = 0
 for _ in pairs(gameplayEntries) do
 	gameplayCount = gameplayCount + 1
 end
-check(gameplayCount >= 90, "only " .. gameplayCount .. " gameplay rows were registered")
+check(gameplayCount == 283, "expected 283 gameplay rows, registered " .. gameplayCount)
+check(gameplayEntries["gp_aim_assist_bind"] ~= nil, "the aim assist keybind row is missing")
+check(gameplayEntries["gp_remove_elements"] ~= nil, "the screen removals multi-dropdown row is missing")
+check(gameplayEntries["gp_animation_id"] ~= nil, "the animation id textbox row is missing")
+check(gameplayEntries["gp_reset_character"] ~= nil, "the reset character button row is missing")
 
 -- the defaults of the menu have to reach the state of the layer
 check(OVX.gameplay.settings.gp_silent_aim == false, "the silent aim is on by default")
@@ -836,8 +840,16 @@ attempt("switch every gameplay row on", function()
 			elseif entry.kind == "dropdown" then
 				local items = entry.cfg and entry.cfg.items or {}
 				if type(items) == "table" and items[#items] then
-					entry.restore(items[#items])
+					if entry.cfg and entry.cfg.multi then
+						entry.restore({ items[1], items[#items] })
+					else
+						entry.restore(items[#items])
+					end
 				end
+			elseif entry.kind == "textbox" then
+				entry.restore("12345678")
+			elseif entry.kind == "button" and entry.cfg and type(entry.cfg.callback) == "function" then
+				entry.cfg.callback()
 			end
 		end
 	end

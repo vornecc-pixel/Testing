@@ -1,7 +1,7 @@
 --[[
 OVX gameplay menu — the compact quick tabs.
 
-The gameplay layer carries 166 rows spread over eight groups. Left in a
+The gameplay layer carries 283 rows spread over eight groups. Left in a
 plain two column layout they read as one long, undifferentiated list, so
 the tab gets a strip of compact buttons on top: every button shows one
 group and hides the others. The strip is drawn with the same geometry the

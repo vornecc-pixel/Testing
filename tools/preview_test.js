@@ -231,7 +231,7 @@ if (!failed) {
   const rendered = left.querySelectorAll(".grow").length + right.querySelectorAll(".grow").length;
   check(rendered === data.rows.length,
     "the page renders " + rendered + " rows, the source has " + data.rows.length);
-  check(data.rows.length === 166, "the source has 166 gameplay rows, found " + data.rows.length);
+  check(data.rows.length === 283, "the source has 283 gameplay rows, found " + data.rows.length);
 
   const sections = left.querySelectorAll(".section").length + right.querySelectorAll(".section").length;
   check(sections === data.sections.length, "the page renders " + sections + " sections");

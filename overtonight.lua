@@ -1294,6 +1294,11 @@ return function(ctx)
 			return function(value)
 				cfg.set(value)
 			end
+		elseif kind == "button" then
+			-- a button has no value, it runs an action instead
+			return function()
+				return false
+			end
 		end
 		return function(value)
 			cfg.set(value)
@@ -1372,7 +1377,9 @@ return function(ctx)
 			local cfg = original(self, props)
 
 			entry.cfg = cfg
-			entry.flag = cfg.flag
+			-- a button has no flag of its own, it keeps the one it was
+			-- given, so it can be found like every other row
+			entry.flag = cfg.flag or props.flag
 			entry.name = props.name or cfg.name or kind
 			entry.instance = cfg.instance
 			entry.default = captureDefault(kind, cfg)
@@ -2645,6 +2652,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
 
 return function(ctx)
 	local OVX = ctx.ovx
@@ -2678,6 +2686,41 @@ return function(ctx)
 		hits = {},
 		hitmarkerUntil = 0,
 		reportHooked = false,
+		-- the state of the features that came in with the last round
+		equipCamera = nil,
+		recoilOriginal = {},
+		ugBase = nil,
+		skyPeek = nil,
+		tpPeek = nil,
+		resolverSitting = false,
+		streamRequested = {},
+		streamAt = 0,
+		detectorAt = 0,
+		modWarned = {},
+		cheatWarned = {},
+		animationId = nil,
+		animationTrack = nil,
+		animationObject = nil,
+		waistPart = nil,
+		waistOriginal = nil,
+		trashTalking = false,
+		trashLast = nil,
+		terrainOriginal = {},
+		skybox = nil,
+		skyCreated = nil,
+		potatoParts = {},
+		mines = {},
+		jumpHeight = nil,
+		waterPhysicsDisabled = false,
+		drownHooked = false,
+		multiUseHooked = false,
+		multiUseBusy = false,
+		screenRemovalsApplied = false,
+		whizOriginal = {},
+		uiHidden = {},
+		spoofApplied = false,
+		hitVfxTexture = nil,
+		lastHealth = nil,
 	}
 
 	-- A few helpers are used before they are written, so they are
@@ -3443,6 +3486,10 @@ return function(ctx)
 			highlight = Instance.new("Highlight")
 			highlight.Name = "OVXGlow"
 			highlight.Adornee = adornee
+			-- a highlight is only drawn when it is in the tree
+			pcall(function()
+				highlight.Parent = adornee
+			end)
 			state.highlights[adornee] = highlight
 		end
 		highlight.FillColor = fill
@@ -4048,6 +4095,25 @@ return function(ctx)
 		else
 			state.spoofRotationReal = nil
 		end
+
+		-- The custom offset reports the character at another place than it
+		-- really is. The offset turns around the character, so the server
+		-- never sees the same position twice.
+		if G.gp_custom_offset then
+			local real = state.offsetReal or root.CFrame
+			state.offsetReal = real
+			local radius = G.gp_custom_offset_radius or 10
+			local angle = (now() * 0.7) % (math.pi * 2)
+			local offset = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+			local ok, cf = pcall(function()
+				return CFrame.new(real.Position + offset) * real.Rotation
+			end)
+			if ok and cf then
+				root.CFrame = cf
+			end
+		else
+			state.offsetReal = nil
+		end
 	end
 
 	-- The fall damage is taken away by putting the health back after a fall.
@@ -4154,6 +4220,2054 @@ return function(ctx)
 		end)
 	end
 
+	--------------------------------------------------- the features of the gaps
+	-- Everything the three artifacts did that the first round of the
+	-- gameplay layer did not have yet. The rows of the menu carry the
+	-- canonical feature they belong to, so every one of them is written
+	-- the same way: a row switches a part of the game on, and the part is
+	-- put back when the row is switched off again.
+
+	-- The names of the folders the map keeps its bodies in.
+	local CORPSE_FOLDERS = { "Bodies", "DeadBodies", "Corpses", "DroppedItems", "dropped_items" }
+
+	-- The skyboxes of Tomboy Hook, the only artifact that ships them.
+	local SKYBOXES = {
+		Default = {
+			SkyboxLf = "rbxassetid://148943339",
+			SkyboxBk = "rbxassetid://148943390",
+			SkyboxDn = "rbxassetid://148943362",
+			SkyboxFt = "rbxassetid://148943404",
+			SkyboxRt = "rbxassetid://148943379",
+			SkyboxUp = "rbxassetid://148943410",
+		},
+		Nebula = {
+			SkyboxLf = "rbxassetid://159454286",
+			SkyboxBk = "rbxassetid://159454299",
+			SkyboxDn = "rbxassetid://159454296",
+			SkyboxFt = "rbxassetid://159454293",
+			SkyboxRt = "rbxassetid://159454300",
+			SkyboxUp = "rbxassetid://159454288",
+		},
+		["Blue Nebula"] = {
+			SkyboxBk = "rbxassetid://79187608916257",
+			SkyboxDn = "rbxassetid://79187608916257",
+			SkyboxFt = "rbxassetid://135345543970829",
+			SkyboxLf = "rbxassetid://130684897818024",
+			SkyboxRt = "rbxassetid://134117814265945",
+			SkyboxUp = "rbxassetid://128019898265074",
+		},
+		["Setting Hills"] = {
+			SkyboxLf = "rbxassetid://264909758",
+			SkyboxBk = "rbxassetid://264908339",
+			SkyboxDn = "rbxassetid://264907909",
+			SkyboxFt = "rbxassetid://264909420",
+			SkyboxRt = "rbxassetid://264908886",
+			SkyboxUp = "rbxassetid://264907379",
+		},
+		["Blue Aurora"] = {
+			SkyboxBk = "rbxassetid://12064107",
+			SkyboxDn = "rbxassetid://12064152",
+			SkyboxFt = "rbxassetid://12064121",
+			SkyboxLf = "rbxassetid://12063984",
+			SkyboxRt = "rbxassetid://12064115",
+			SkyboxUp = "rbxassetid://12064131",
+		},
+		["Red Aurora"] = {
+			SkyboxBk = "rbxassetid://401664839",
+			SkyboxDn = "rbxassetid://401664862",
+			SkyboxFt = "rbxassetid://401664960",
+			SkyboxLf = "rbxassetid://401664901",
+			SkyboxRt = "rbxassetid://401664936",
+			SkyboxUp = "rbxassetid://401664960",
+		},
+		["Pink Vision"] = {
+			SkyboxBk = "rbxassetid://6593929026",
+			SkyboxDn = "rbxassetid://6593930140",
+			SkyboxFt = "rbxassetid://6593931249",
+			SkyboxLf = "rbxassetid://6593932587",
+			SkyboxRt = "rbxassetid://6593933789",
+			SkyboxUp = "rbxassetid://6593935319",
+		},
+		Twilight = {
+			SkyboxBk = "rbxassetid://570557514",
+			SkyboxDn = "rbxassetid://570557775",
+			SkyboxFt = "rbxassetid://570557559",
+			SkyboxLf = "rbxassetid://570557620",
+			SkyboxRt = "rbxassetid://570557672",
+			SkyboxUp = "rbxassetid://570557727",
+		},
+		Distopia = {
+			SkyboxBk = "rbxassetid://2240134413",
+			SkyboxDn = "rbxassetid://2240136039",
+			SkyboxFt = "rbxassetid://2240130790",
+			SkyboxLf = "rbxassetid://2240133550",
+			SkyboxRt = "rbxassetid://2240132643",
+			SkyboxUp = "rbxassetid://2240135222",
+		},
+		Peaceful = {
+			SkyboxBk = "rbxassetid://73252679982122",
+			SkyboxDn = "rbxassetid://101074061181553",
+			SkyboxFt = "rbxassetid://112572775732134",
+			SkyboxLf = "rbxassetid://126931573973019",
+			SkyboxRt = "rbxassetid://135908172504233",
+			SkyboxUp = "rbxassetid://124514468649717",
+		},
+	}
+
+	-- The lines of the trash talk, one list per kind.
+	local TRASH_TALK = {
+		Backtrack = {
+			"Forgot to set ur delay to 200ms? Nice backtrack bud.",
+			"ur backtrack isnt delayed enough for me",
+			"not even csgo gamesense backtrack is saving you",
+			"Imagine still being backtrack-less in 2025.",
+			"No backtrack, No talk",
+			"all that backtrack, still cant top frag",
+		},
+		Casual = {
+			"backtrack is just like that.",
+			"oops, missed me again",
+			"chasing shadows is my cardio",
+			"you tried!",
+			"my fake angles are a lifestyle",
+			"just vibin here, dont mind me",
+		},
+		Exploit = {
+			"u cant hit my fake angles",
+			"keep dumping my fakes",
+			"youre chasing shadows again",
+			"that shot was for decoration",
+			"fake angles too strong",
+			"try hitting the real server now",
+		},
+		Passive = {
+			"oh wow, you actually hit that? good for you",
+			"must be nice having all that time to practice.",
+			"wow, that was definitely a strategy.",
+			"huh, interesting choice, bold even.",
+			"well, at least you tried, right?",
+			"that is certainly one way to do it.",
+		},
+	}
+
+	-- The parts of the body the mod detector looks at.
+	local BODY_PARTS = {
+		Head = true,
+		UpperTorso = true,
+		LowerTorso = true,
+		LeftFoot = true,
+		LeftHand = true,
+		LeftLowerArm = true,
+		LeftLowerLeg = true,
+		LeftUpperArm = true,
+		LeftUpperLeg = true,
+		RightFoot = true,
+		RightHand = true,
+		RightLowerArm = true,
+		RightLowerLeg = true,
+		RightUpperArm = true,
+		RightUpperLeg = true,
+	}
+
+	-- The material of the mark a bullet leaves, the game only knows a few.
+	local function materialOf(name)
+		local material = Enum.Material and Enum.Material[name]
+		return material or Enum.Material.SmoothPlastic
+	end
+
+	-- The status of a player of the map, the folder the game keeps it in.
+	local function statusOf(player)
+		local players = ReplicatedStorage:FindFirstChild("Players")
+		local holder = players and player and players:FindFirstChild(player.Name)
+		return holder and holder:FindFirstChild("Status")
+	end
+
+	-- The position the server has verified for a player.
+	local function verifiedPos(player)
+		local status = statusOf(player)
+		local uac = status and status:FindFirstChild("UAC")
+		local verified = uac and uac:GetAttribute("LastVerifiedPos")
+		if type(verified) == "Vector3" then
+			return verified
+		end
+		return nil
+	end
+
+	-- The kills and the deaths of a player, the game keeps them in the
+	-- journey of the player.
+	local function statisticsOf(player)
+		local status = statusOf(player)
+		local journey = status and status:FindFirstChild("Journey")
+		local wipe = journey and journey:FindFirstChild("WipeStatistics")
+		if wipe then
+			return wipe:GetAttribute("Kills") or 0, wipe:GetAttribute("Deaths") or 0
+		end
+		local leaderstats = player and player:FindFirstChild("leaderstats")
+		local kills = leaderstats and leaderstats:FindFirstChild("Kills")
+		local deaths = leaderstats and leaderstats:FindFirstChild("Deaths")
+		return (kills and kills.Value) or 0, (deaths and deaths.Value) or 0
+	end
+
+	------------------------------------------------------------------- aim
+	-- The aim assist pulls the aim towards the closest enemy. The camera
+	-- is moved itself or the mouse is pushed over the screen.
+	local function updateAimAssist(api)
+		local G = api.G
+		local gp = api.gp
+		local helpers = api.helpers
+
+		if not G.gp_aim_assist then
+			return
+		end
+		if not helpers.bindReady("gp_aim_assist_bind") then
+			return
+		end
+
+		local camera = gp.camera
+		if not camera then
+			return
+		end
+
+		local entry = gp.target and gp.target.entry or helpers.acquireTarget()
+		if not entry or not entry.root then
+			return
+		end
+
+		local smoothing = math.max(0.01, math.min(1, (G.gp_aim_assist_smoothing or 20) / 100))
+
+		if G.gp_aim_assist_method == "Mouse" then
+			local screen = helpers.worldToScreen(entry.root.Position)
+			if not screen then
+				return
+			end
+			local mouse = UserInputService:GetMouseLocation()
+			local dx = screen.x - mouse.x
+			local dy = screen.y - mouse.y
+			if type(mousemoverel) == "function" then
+				pcall(mousemoverel, dx * smoothing, dy * smoothing)
+			end
+		else
+			local position = camera.CFrame.Position
+			local ok, wanted = pcall(function()
+				return CFrame.new(position, entry.root.Position)
+			end)
+			if not ok or not wanted then
+				return
+			end
+			local ok2, blended = pcall(function()
+				return camera.CFrame:Lerp(wanted, smoothing)
+			end)
+			if ok2 and blended then
+				camera.CFrame = blended
+			end
+		end
+	end
+
+	-- The bar below the crosshair that shows how good the shot is.
+	local function updateCrosshairStatus(api)
+		local G = api.G
+		local gp = api.gp
+		local helpers = api.helpers
+
+		if not G.gp_crosshair_status then
+			return
+		end
+
+		local entry = gp.target and gp.target.entry
+		if not entry or not entry.part then
+			return
+		end
+
+		local camera = gp.camera
+		local viewport = camera and camera.ViewportSize
+		local centre
+		if viewport and viewport.X and viewport.Y then
+			centre = Vector2.new(viewport.X / 2, viewport.Y / 2)
+		else
+			local mouse = UserInputService:GetMouseLocation()
+			centre = Vector2.new(mouse.x, mouse.y)
+		end
+
+		local width = G.gp_status_width or 100
+		local height = G.gp_status_height or 6
+		local offset = G.gp_status_offset or 32
+
+		local color = Color3.new(0, 0, 0)
+		local ratio = 1
+
+		if helpers.isVisible(entry.part) then
+			color = Color3.new(0, 1, 0)
+		elseif G.gp_manipulation and entry.shotPosition then
+			local manipulated = helpers.distance(entry.shotPosition, camera.CFrame.Position)
+			if manipulated <= 5 then
+				color = Color3.new(0, 1, 0)
+			else
+				local blend = math.max(0, math.min(1, (manipulated - 5) / 10))
+				ratio = 1 - blend
+				color = Color3.new(blend, 1, 0)
+			end
+		end
+
+		-- the bar sits below the kill bar of the game
+		local corner = Vector2.new(centre.x - width / 2, centre.y + 20 + 6 + offset)
+		api.draw.box(corner, Vector2.new(width * ratio, height), color, true)
+	end
+
+	-- The instant equip skips the animation of the weapon that is drawn.
+	local function updateInstantEquip(api)
+		local G = api.G
+		local gp = api.gp
+
+		local camera = gp.camera
+		if not camera then
+			return
+		end
+
+		if state.equipCamera ~= camera then
+			state.equipCamera = camera
+			if camera.ChildAdded then
+				OVX.connect(camera.ChildAdded, function(child)
+					if not api.G.gp_instant_equip then
+						return
+					end
+					if not child:IsA("Model") then
+						return
+					end
+					local humanoid = child:FindFirstChildOfClass("Humanoid")
+					local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+					if not animator or type(animator.GetPlayingAnimationTracks) ~= "function" then
+						return
+					end
+					for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+						local animation = track.Animation
+						if animation and animation.Name == "Equip" then
+							pcall(function()
+								track:AdjustSpeed(15)
+								track.TimePosition = track.Length - 0.01
+							end)
+						end
+					end
+				end)
+			end
+		end
+	end
+
+	------------------------------------------------------------------- gun
+	-- The sprint animation of the weapon is switched off.
+	local function updateSprintAnimation(api)
+		local G = api.G
+
+		if not G.gp_remove_sprint_anim then
+			return
+		end
+
+		local player = Players.LocalPlayer
+		local status = statusOf(player)
+		local variables = status and status:FindFirstChild("GameplayVariables")
+		local sprinting = variables and variables:FindFirstChild("Sprinting")
+		if sprinting then
+			pcall(function()
+				sprinting.Value = false
+			end)
+		end
+	end
+
+	-- The stab animation of the knife plays faster.
+	local function updateRapidKnife(api)
+		local G = api.G
+		local gp = api.gp
+
+		if not G.gp_rapid_knife then
+			return
+		end
+
+		local character = gp.character
+		if not character then
+			return
+		end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+		if not animator or type(animator.GetPlayingAnimationTracks) ~= "function" then
+			return
+		end
+		for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+			local animation = track.Animation
+			local name = animation and animation.Name
+			if name == "Use" or name == "UseAlt" or name == "Stab" then
+				pcall(function()
+					track:AdjustSpeed(G.gp_swing_rate or 1)
+				end)
+			end
+		end
+	end
+
+	-- The recoil of every rifle of the game is taken away.
+	local function updateInstantMosin(api)
+		local G = api.G
+
+		local ammoTypes = ReplicatedStorage:FindFirstChild("AmmoTypes")
+		if not ammoTypes then
+			return
+		end
+
+		if not G.gp_instant_mosin then
+			for ammo, value in pairs(state.recoilOriginal) do
+				pcall(function()
+					ammo:SetAttribute("RecoilStrength", value)
+				end)
+			end
+			state.recoilOriginal = {}
+			return
+		end
+
+		for _, ammo in ipairs(ammoTypes:GetChildren()) do
+			if state.recoilOriginal[ammo] == nil then
+				state.recoilOriginal[ammo] = ammo:GetAttribute("RecoilStrength")
+			end
+			pcall(function()
+				ammo:SetAttribute("RecoilStrength", 1)
+			end)
+		end
+	end
+
+	---------------------------------------------------------------- desync
+	-- The character sits down while a resolver moves it.
+	local function setSit(api, sitting)
+		local humanoid = api.gp.humanoid
+		if not humanoid then
+			return
+		end
+		pcall(function()
+			humanoid.Sit = sitting
+		end)
+	end
+
+	-- The resolvers: the underground bind, the sky peek and the tp peek.
+	local function updateResolvers(api)
+		local G = api.G
+		local gp = api.gp
+		local helpers = api.helpers
+
+		local root = gp.root
+		if not root then
+			return
+		end
+
+		-- the character is held under the map while the bind is held
+		local underground = G.gp_ug_resolver and helpers.bindReady("gp_ug_resolver_bind")
+		if underground then
+			if not state.ugBase then
+				state.ugBase = root.CFrame
+			end
+			local depth = G.gp_ug_resolver_depth or 30
+			local base = state.ugBase
+			local position = Vector3.new(root.Position.X, base.Position.Y - depth, root.Position.Z)
+			local ok, cf = pcall(function()
+				return CFrame.new(position)
+			end)
+			if ok and cf then
+				root.CFrame = cf
+			end
+		else
+			state.ugBase = nil
+		end
+
+		-- the sky peek lifts the character into the air
+		local shouldSit = false
+		if G.gp_sky_peek then
+			if not state.skyPeek then
+				state.skyPeek = {
+					expires = now() + (G.gp_sky_peek_timeout or 5),
+					base = root.CFrame,
+				}
+			end
+			if now() < state.skyPeek.expires then
+				local height = G.gp_sky_peek_height or 20
+				local base = state.skyPeek.base
+				local position = Vector3.new(base.Position.X, base.Position.Y + height, base.Position.Z)
+				local ok, cf = pcall(function()
+					return CFrame.new(position)
+				end)
+				if ok and cf then
+					root.CFrame = cf
+				end
+				if G.gp_sit_resolve then
+					shouldSit = true
+				end
+			else
+				state.skyPeek = nil
+			end
+		else
+			state.skyPeek = nil
+		end
+
+		-- the tp peek puts the character onto the target
+		if G.gp_tp_peek then
+			local entry = gp.target and gp.target.entry or helpers.acquireTarget()
+			if not state.tpPeek then
+				state.tpPeek = {
+					expires = now() + (G.gp_tp_peek_timeout or 5),
+					base = root.CFrame,
+				}
+			end
+			if entry and entry.root and now() < state.tpPeek.expires then
+				local height = G.gp_tp_peek_height or 5
+				local position = Vector3.new(
+					entry.root.Position.X,
+					entry.root.Position.Y + height,
+					entry.root.Position.Z
+				)
+				local ok, cf = pcall(function()
+					return CFrame.new(position, entry.root.Position)
+				end)
+				if ok and cf then
+					root.CFrame = cf
+				end
+				if G.gp_sit_resolve then
+					shouldSit = true
+				end
+			else
+				state.tpPeek = nil
+			end
+		else
+			state.tpPeek = nil
+		end
+
+		if shouldSit then
+			setSit(api, true)
+			state.resolverSitting = true
+		elseif state.resolverSitting then
+			setSit(api, false)
+			state.resolverSitting = false
+		end
+
+		-- the server resolver puts the character where the server has it
+		if G.gp_server_resolver then
+			local verified = verifiedPos(Players.LocalPlayer)
+			if verified then
+				local ok, cf = pcall(function()
+					return CFrame.new(verified)
+				end)
+				if ok and cf then
+					root.CFrame = cf
+				end
+			end
+		end
+	end
+
+	-- The stream sync asks the game to stream the area around the players
+	-- that are hidden from the client.
+	local function updateStreamSync(api)
+		local G = api.G
+		local gp = api.gp
+		local helpers = api.helpers
+
+		if not G.gp_stream_sync then
+			state.streamRequested = {}
+			state.streamAt = 0
+			return
+		end
+
+		local stamp = now()
+		if state.streamAt and (stamp - state.streamAt) < 0.5 then
+			return
+		end
+		state.streamAt = stamp
+
+		local root = gp.root
+		if not root then
+			return
+		end
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= gp.player then
+				local verified = verifiedPos(player)
+				if verified then
+					local far = helpers.distance(root.Position, verified)
+					if far <= 12000 then
+						local last = state.streamRequested[player]
+						if not last or (stamp - last) > 1.5 then
+							state.streamRequested[player] = stamp
+							pcall(function()
+								gp.player:RequestStreamAroundAsync(verified, 0.5)
+							end)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	------------------------------------------------------------------- esp
+	-- The desyncing marker: the players that are further away from the
+	-- server than they look.
+	local function updateDesyncingEsp(api)
+		local G = api.G
+		local helpers = api.helpers
+
+		if not G.gp_desyncing then
+			return
+		end
+
+		local threshold = G.gp_desyncing_threshold or 3
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= Players.LocalPlayer then
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				local verified = verifiedPos(player)
+				if root and verified then
+					local off = helpers.distance(root.Position, verified)
+					if off >= threshold then
+						local screen = helpers.worldToScreen(root.Position)
+						if screen then
+							api.draw.text(
+								screen,
+								string.format("Desyncing (%.1f)", off),
+								G.gp_desyncing_color,
+								11,
+								nil,
+								nil,
+								G.gp_desyncing_outline_color
+							)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- The bodies of the map.
+	local function corpseList(api)
+		local list = {}
+		local seen = {}
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			local character = player.Character
+			if character and character ~= api.gp.character then
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				if humanoid and humanoid.Health <= 0 and not seen[character] then
+					seen[character] = true
+					list[#list + 1] = { model = character, player = player, own = false }
+				end
+			end
+		end
+
+		for _, name in ipairs(CORPSE_FOLDERS) do
+			local folder = api.helpers.safeFind(Workspace, name)
+			if folder then
+				for _, child in ipairs(folder:GetChildren()) do
+					if child:IsA("Model") and not seen[child] then
+						local humanoid = child:FindFirstChildOfClass("Humanoid")
+						if humanoid then
+							seen[child] = true
+							list[#list + 1] = { model = child, player = nil, own = false }
+						end
+					end
+				end
+			end
+		end
+
+		return list
+	end
+
+	-- The corpse marker of the bodies that are lying on the map.
+	local function updateCorpseEsp(api)
+		local G = api.G
+		local helpers = api.helpers
+
+		if not G.gp_corpse then
+			return
+		end
+
+		for _, corpse in ipairs(corpseList(api)) do
+			local root = corpse.model:FindFirstChild("HumanoidRootPart")
+			local head = corpse.model:FindFirstChild("Head")
+			local anchor = root or head
+			if anchor then
+				local screen = helpers.worldToScreen(anchor.Position)
+				if screen then
+					local color = G.gp_corpse_color
+					if corpse.own and G.gp_corpse_local then
+						color = G.gp_corpse_local_color
+					end
+					local text = ""
+					if G.gp_corpse_name then
+						text = corpse.player and (corpse.player.DisplayName or corpse.player.Name)
+							or corpse.model.Name
+					end
+					if G.gp_corpse_distance and helpers.distance(anchor.Position, api.gp.camera.CFrame.Position) > 0 then
+						local metres = math.floor(helpers.distance(anchor.Position, api.gp.camera.CFrame.Position) * 0.333)
+						text = text ~= "" and (text .. " " .. metres .. "m") or (metres .. "m")
+					end
+					if text ~= "" then
+						local outline = G.gp_corpse_outline and G.gp_corpse_outline_color or nil
+						api.draw.text(screen, text, color, 11, nil, nil, outline)
+					end
+				end
+			end
+		end
+	end
+
+	-- The players with a kill and death ratio that is too good.
+	local function updateHighKd(api)
+		local G = api.G
+		local helpers = api.helpers
+
+		if not G.gp_high_kd then
+			return
+		end
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= Players.LocalPlayer then
+				local kills, deaths = statisticsOf(player)
+				if kills >= 15 and deaths > 0 then
+					local ratio = kills / deaths
+					if ratio > 5 then
+						local character = player.Character
+						local head = character and character:FindFirstChild("Head")
+						if head then
+							local screen = helpers.worldToScreen(head.Position)
+							if screen then
+								api.draw.text(screen, string.format("KD %.1f", ratio), G.gp_desyncing_color, 11)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	-- A small marker on every player that is around you.
+	local function updateOtherEsp(api)
+		local G = api.G
+		local helpers = api.helpers
+
+		if not G.gp_other_esp then
+			return
+		end
+
+		local camera = api.gp.camera
+		if not camera then
+			return
+		end
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= Players.LocalPlayer then
+				local character = player.Character
+				local root = character and character:FindFirstChild("HumanoidRootPart")
+				if root then
+					local far = helpers.distance(camera.CFrame.Position, root.Position)
+					if far <= (G.gp_other_esp_distance or 1300) then
+						local screen = helpers.worldToScreen(root.Position)
+						if screen then
+							api.draw.box(
+								Vector2.new(screen.x - 2, screen.y - 2),
+								Vector2.new(4, 4),
+								G.gp_esp_name_color,
+								true
+							)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	----------------------------------------------------------------- world
+	-- The clouds, the sky, the potato mode, the glare and the haze.
+	local function updateWorldExtras(api)
+		local G = api.G
+		local world = api.world
+
+		-- the clouds over the map
+		local terrain = Workspace:FindFirstChild("Terrain")
+		local clouds = terrain and terrain:FindFirstChildOfClass("Clouds")
+		if clouds then
+			if G.gp_no_clouds then
+				world.remember("clouds", clouds, "Enabled")
+				clouds.Enabled = false
+			else
+				world.restore("clouds", clouds, "Enabled")
+			end
+		end
+
+		-- the sky of the map
+		if G.gp_skybox and G.gp_skybox ~= "None" and state.skybox ~= G.gp_skybox then
+			state.skybox = G.gp_skybox
+			local assets = SKYBOXES[G.gp_skybox]
+			if assets then
+				local sky = Lighting:FindFirstChildOfClass("Sky")
+				if not sky then
+					sky = Instance.new("Sky")
+					sky.Parent = Lighting
+					state.skyCreated = sky
+				end
+				for property, id in pairs(assets) do
+					pcall(function()
+						sky[property] = id
+					end)
+				end
+			end
+		elseif (not G.gp_skybox or G.gp_skybox == "None") and state.skyCreated then
+			pcall(function()
+				state.skyCreated:Destroy()
+			end)
+			state.skyCreated = nil
+			state.skybox = nil
+		end
+
+		-- the extreme potato mode
+		if G.gp_potato then
+			if terrain then
+				world.remember("potatoDecoration", terrain, "Decoration")
+				terrain.Decoration = false
+				world.remember("potatoWaveSize", terrain, "WaterWaveSize")
+				terrain.WaterWaveSize = 0
+				world.remember("potatoWaveSpeed", terrain, "WaterWaveSpeed")
+				terrain.WaterWaveSpeed = 0
+				world.remember("potatoReflectance", terrain, "WaterReflectance")
+				terrain.WaterReflectance = 0
+				world.remember("potatoTransparency", terrain, "WaterTransparency")
+				terrain.WaterTransparency = 0
+			end
+			world.remember("potatoShadows", Lighting, "GlobalShadows")
+			Lighting.GlobalShadows = false
+			world.remember("potatoFog", Lighting, "FogEnd")
+			Lighting.FogEnd = 9e9
+			for _, child in ipairs(Lighting:GetChildren()) do
+				if child:IsA("PostEffect") or child:IsA("Atmosphere") or child:IsA("Sky") or child:IsA("Clouds") then
+					world.remember("potato_" .. child.Name, child, "Enabled")
+					child.Enabled = false
+				end
+			end
+			for _, part in ipairs(workspaceParts()) do
+				if state.potatoParts[part] == nil then
+					state.potatoParts[part] = {
+						material = part.Material,
+						reflectance = part.Reflectance,
+						shadow = part.CastShadow,
+					}
+				end
+				part.Material = materialOf("SmoothPlastic")
+				part.Reflectance = 0
+				part.CastShadow = false
+			end
+		else
+			for part, original in pairs(state.potatoParts) do
+				pcall(function()
+					part.Material = original.material
+					part.Reflectance = original.reflectance
+					part.CastShadow = original.shadow
+				end)
+			end
+			state.potatoParts = {}
+			world.restore("potatoDecoration", terrain, "Decoration")
+			world.restore("potatoWaveSize", terrain, "WaterWaveSize")
+			world.restore("potatoWaveSpeed", terrain, "WaterWaveSpeed")
+			world.restore("potatoReflectance", terrain, "WaterReflectance")
+			world.restore("potatoTransparency", terrain, "WaterTransparency")
+			world.restore("potatoShadows", Lighting, "GlobalShadows")
+			world.restore("potatoFog", Lighting, "FogEnd")
+			for _, child in ipairs(Lighting:GetChildren()) do
+				if child:IsA("PostEffect") or child:IsA("Atmosphere") or child:IsA("Sky") or child:IsA("Clouds") then
+					world.restore("potato_" .. child.Name, child, "Enabled")
+				end
+			end
+		end
+
+		-- the glare and the haze of the lighting
+		local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+		local glareTarget = atmosphere or Lighting
+		local hazeTarget = atmosphere or Lighting
+		if G.gp_override_glare then
+			world.remember("glare", glareTarget, "Glare")
+			glareTarget.Glare = G.gp_glare or 0
+		else
+			world.restore("glare", glareTarget, "Glare")
+		end
+		if G.gp_override_haze then
+			world.remember("haze", hazeTarget, "Haze")
+			hazeTarget.Haze = G.gp_haze or 0
+		else
+			world.restore("haze", hazeTarget, "Haze")
+		end
+
+		-- the colours of the ground
+		if terrain and terrain.SetMaterialColor then
+			local colours = {
+				Grass = G.gp_terrain_grass,
+				Ground = G.gp_terrain_ground,
+				LeafyGrass = G.gp_terrain_leafy,
+				Rock = G.gp_terrain_rock,
+				Sand = G.gp_terrain_sand,
+			}
+			if G.gp_terrain_colours then
+				if next(state.terrainOriginal) == nil then
+					for name in pairs(colours) do
+						local material = Enum.Material and Enum.Material[name]
+						if material and terrain.GetMaterialColor then
+							local ok, colour = pcall(function()
+								return terrain:GetMaterialColor(material)
+							end)
+							if ok and colour then
+								state.terrainOriginal[name] = colour
+							end
+						end
+					end
+				end
+				for name, colour in pairs(colours) do
+					local material = Enum.Material and Enum.Material[name]
+					if material and colour then
+						pcall(function()
+							terrain:SetMaterialColor(material, colour)
+						end)
+					end
+				end
+			elseif next(state.terrainOriginal) ~= nil then
+				for name, original in pairs(state.terrainOriginal) do
+					local material = Enum.Material and Enum.Material[name]
+					if material and original then
+						pcall(function()
+							terrain:SetMaterialColor(material, original)
+						end)
+					end
+				end
+				state.terrainOriginal = {}
+			end
+		end
+	end
+
+	-- The extractions and the cars of the map.
+	local function updateWorldObjects(api)
+		local G = api.G
+		local helpers = api.helpers
+
+		if not G.gp_show_extractions and not G.gp_show_cars then
+			return
+		end
+
+		for _, part in ipairs(workspaceParts()) do
+			local name = part.Name:lower()
+			local isExtraction = name:find("exit") or name:find("extract")
+			local isCar = name:find("car") or name:find("vehicle") or name:find("uaz")
+			if (G.gp_show_extractions and isExtraction) or (G.gp_show_cars and isCar) then
+				applyHighlight(part, Color3.fromRGB(0, 255, 80), Color3.fromRGB(0, 255, 80), 0.6)
+			end
+		end
+	end
+
+	-------------------------------------------------------------- movement
+	-- The jump hack, the drowning, the water and the items.
+	local function updateMovementExtras(api)
+		local G = api.G
+		local gp = api.gp
+
+		local humanoid = gp.humanoid
+		if humanoid then
+			-- the jump height of the character
+			if G.gp_jump_hack then
+				if state.jumpHeight == nil then
+					state.jumpHeight = humanoid.JumpHeight
+				end
+				humanoid.JumpHeight = G.gp_jump_height or 3
+			elseif state.jumpHeight ~= nil then
+				humanoid.JumpHeight = state.jumpHeight
+				state.jumpHeight = nil
+			end
+
+			-- the character does not swim
+			if G.gp_no_water_physics then
+				state.waterPhysicsDisabled = true
+				pcall(function()
+					humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, false)
+				end)
+			elseif state.waterPhysicsDisabled then
+				state.waterPhysicsDisabled = false
+				pcall(function()
+					humanoid:SetStateEnabled(Enum.HumanoidStateType.Swimming, true)
+				end)
+			end
+		end
+
+		-- the drowning is switched off
+		if G.gp_no_drown then
+			local remotes = gp.remotes or {}
+			local drown = remotes.drown
+			if not state.drownHooked and drown and type(hookmetamethod) == "function" then
+				state.drownHooked = true
+				local originalDrown
+				local ok, returned = pcall(hookmetamethod, drown, "FireServer", function(self, ...)
+					if api.G.gp_no_drown then
+						return nil
+					end
+					local invoke = type(originalDrown) == "function" and originalDrown or drown.FireServer
+					return invoke(self, ...)
+				end)
+				if ok and type(returned) == "function" then
+					originalDrown = returned
+				end
+			end
+			-- the water blur of the interface is taken away as well
+			local blur = api.helpers.safeFind(api.gp.player and api.gp.player.PlayerGui, "WaterBlur")
+			if blur then
+				api.world.remember("waterBlur", blur, "Size")
+				blur.Size = UDim2.new(0, 0, 0, 0)
+			end
+		else
+			local blur = api.helpers.safeFind(api.gp.player and api.gp.player.PlayerGui, "WaterBlur")
+			if blur then
+				api.world.restore("waterBlur", blur, "Size")
+			end
+		end
+
+		-- the landmines of the map are taken away
+		if G.gp_remove_mines then
+			for _, part in ipairs(workspaceParts()) do
+				local name = part.Name:lower()
+				if name:find("landmine") or name:find("mine") then
+					if state.mines[part] == nil then
+						state.mines[part] = {
+							transparency = part.Transparency,
+							collide = part.CanCollide,
+						}
+					end
+					if part.Parent then
+						part.Transparency = 1
+						part.CanCollide = false
+					end
+				end
+			end
+		elseif next(state.mines) ~= nil then
+			for part, original in pairs(state.mines) do
+				pcall(function()
+					part.Transparency = original.transparency
+					part.CanCollide = original.collide
+				end)
+			end
+			state.mines = {}
+		end
+	end
+
+	-- The multi use sends the consume remote more than once.
+	local function hookMultiUse(api)
+		if state.multiUseHooked then
+			return
+		end
+
+		local remotes = api.gp.remotes or {}
+		local consume = remotes.consume
+		if not consume or type(hookmetamethod) ~= "function" then
+			return
+		end
+
+		state.multiUseHooked = true
+		local originalConsume
+		local ok, returned = pcall(hookmetamethod, consume, "FireServer", function(self, ...)
+			local invoke = type(originalConsume) == "function" and originalConsume or consume.FireServer
+			if state.multiUseBusy then
+				return invoke(self, ...)
+			end
+			state.multiUseBusy = true
+			local args = { ... }
+			local okCall, result = pcall(invoke, self, unpack(args))
+			if api.G.gp_multi_use then
+				local times = math.max(1, api.G.gp_multi_use_times or 2)
+				for _ = 2, times do
+					pcall(invoke, self, unpack(args))
+				end
+			end
+			state.multiUseBusy = false
+			if okCall then
+				return result
+			end
+			return nil
+		end)
+		if ok and type(returned) == "function" then
+			originalConsume = returned
+		end
+	end
+
+	------------------------------------------------------------------ view
+	-- The picture of the camera is stretched.
+	local function updateAspectRatio(api)
+		local G = api.G
+		local gp = api.gp
+
+		local camera = gp.camera
+		if not camera or not G.gp_aspect_ratio then
+			return
+		end
+
+		local horizontal = (G.gp_ratio_horizontal or 100) / 100
+		local vertical = (G.gp_ratio_vertical or 100) / 100
+
+		local ok, cf = pcall(function()
+			local parts = camera.CFrame:GetComponents()
+			return CFrame.new(
+				parts[1] * horizontal,
+				parts[2] * vertical,
+				parts[3] * horizontal,
+				parts[4], parts[5], parts[6] * vertical,
+				parts[7], parts[8], parts[9] * vertical,
+				parts[10] * horizontal, parts[11], parts[12] * vertical
+			)
+		end)
+		if ok and cf then
+			camera.CFrame = cf
+		end
+	end
+
+	-- The effects the game draws over the picture are taken away.
+	local function updateScreenRemovals(api)
+		local G = api.G
+		local helpers = api.helpers
+
+		if not G.gp_screen_removals and not state.screenRemovalsApplied then
+			return
+		end
+
+		local selected = {}
+		if G.gp_screen_removals then
+			state.screenRemovalsApplied = true
+			for _, name in ipairs(G.gp_remove_elements or {}) do
+				selected[name] = true
+			end
+		else
+			state.screenRemovalsApplied = false
+		end
+
+		local player = Players.LocalPlayer
+		local gui = player and player:FindFirstChildOfClass("PlayerGui")
+		if not gui then
+			return
+		end
+
+		local main = gui:FindFirstChild("MainGui")
+		local frame = main and main:FindFirstChild("MainFrame")
+		local backpack = frame and frame:FindFirstChild("BackpackFrame")
+
+		if backpack then
+			for _, child in ipairs(backpack:GetChildren()) do
+				if child:IsA("Frame") then
+					local background = selected["Inventory Background"]
+					pcall(function()
+						child.BackgroundTransparency = background and 1 or 0.05
+					end)
+					local decor = child:FindFirstChild("Decor")
+					if decor then
+						local decoration = selected["Inventory Decoration"]
+						pcall(function()
+							decor.Visible = not decoration
+						end)
+					end
+				end
+			end
+		end
+
+		local noInset = gui:FindFirstChild("NoInsetGui")
+		local mainFrame = noInset and noInset:FindFirstChild("MainFrame")
+		local effects = mainFrame and mainFrame:FindFirstChild("ScreenEffects")
+		if effects then
+			local helmet = effects:FindFirstChild("HelmetMask")
+			local visor = effects:FindFirstChild("Visor")
+			local mask = effects:FindFirstChild("Mask")
+			local parallax = effects:FindFirstChild("Parallax")
+			local flashbang = effects:FindFirstChild("Flashbang")
+
+			local hideVisor = selected["Visor"]
+			for _, node in ipairs({ helmet, visor, mask }) do
+				if node then
+					pcall(function()
+						node.Visible = not hideVisor
+					end)
+				end
+			end
+
+			if parallax then
+				local inner = parallax:FindFirstChild("Parallax") or parallax
+				pcall(function()
+					inner.Visible = not selected["Parallax"]
+				end)
+			end
+
+			if flashbang then
+				local image = flashbang:FindFirstChild("ImageLabel") or flashbang
+				pcall(function()
+					image.Visible = not selected["Flashbang"]
+				end)
+			end
+
+			if mask then
+				local gp5 = mask:FindFirstChild("GP5")
+				local gasMask = gp5 and gp5:FindFirstChild("GasMask")
+				if gasMask then
+					if selected["Gas Mask"] then
+						pcall(function()
+							if gasMask.IsPlaying then
+								gasMask:Stop()
+							end
+						end)
+					end
+				end
+			end
+		end
+
+		local blur = helpers.safeFind(gui, "InventoryBlur") or helpers.safeFind(Lighting, "InventoryBlur")
+		if blur then
+			pcall(function()
+				blur.Enabled = not selected["Inventory Blur"]
+			end)
+		end
+	end
+
+	-- The whiz of the game is turned down.
+	local function updateWhiz(api)
+		local G = api.G
+
+		if not G.gp_override_whiz then
+			if next(state.whizOriginal) ~= nil then
+				for sound, original in pairs(state.whizOriginal) do
+					pcall(function()
+						sound.Volume = original
+					end)
+				end
+				state.whizOriginal = {}
+			end
+			return
+		end
+
+		local volume = G.gp_whiz_volume or 0.5
+		local player = Players.LocalPlayer
+		local gui = player and player:FindFirstChildOfClass("PlayerGui")
+		local sfx = api.helpers.safeFind(Workspace, "SFX") or (gui and api.helpers.safeFind(gui, "SFX"))
+		local whiz = sfx and sfx:FindFirstChild("Whiz")
+		if not whiz then
+			return
+		end
+
+		for _, child in ipairs(whiz:GetChildren()) do
+			if child:IsA("Sound") then
+				if state.whizOriginal[child] == nil then
+					state.whizOriginal[child] = child.Volume
+				end
+				pcall(function()
+					child.Volume = volume
+				end)
+			end
+		end
+	end
+
+	-- The look indicator lists the players that look at you.
+	local function updateLookIndicator(api)
+		local G = api.G
+		local gp = api.gp
+		local helpers = api.helpers
+
+		if not G.gp_look_indicator then
+			return
+		end
+
+		local character = gp.character
+		local head = character and character:FindFirstChild("Head")
+		if not head then
+			return
+		end
+
+		local threshold = G.gp_look_threshold or 85
+		local list = {}
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= Players.LocalPlayer then
+				local other = player.Character
+				local otherHead = other and other:FindFirstChild("Head")
+				local otherRoot = other and other:FindFirstChild("HumanoidRootPart")
+				if otherHead and otherRoot then
+					local delta = helpers.subtract(otherHead.Position, head.Position)
+					local length = helpers.magnitude(delta)
+					if length > 1 and length < 2000 then
+						local flat = Vector3.new(delta.x, 0, delta.z)
+						local look = otherRoot.CFrame.LookVector
+						local flatLook = Vector3.new(look.x, 0, look.z)
+						local flatLength = helpers.magnitude(flatLook)
+						local ownFlat = helpers.magnitude(flat)
+						if flatLength > 0 and ownFlat > 0 then
+							local alignment = helpers.unit(flatLook)
+							local own = helpers.unit(flat)
+							local percent = math.max(0, math.min(100,
+								(alignment.x * own.x + alignment.z * own.z) * 100
+							))
+							if percent >= threshold then
+								list[#list + 1] = {
+									player = player,
+									percent = percent,
+									metres = length * 0.333,
+								}
+							end
+						end
+					end
+				end
+			end
+		end
+
+		table.sort(list, function(a, b)
+			return a.percent > b.percent
+		end)
+
+		for index, entry in ipairs(list) do
+			local name = entry.player.DisplayName or entry.player.Name
+			api.draw.text(
+				Vector2.new(20, 40 + (index - 1) * 16),
+				string.format("%s  %d%%  %dm", name, math.floor(entry.percent), math.floor(entry.metres)),
+				G.gp_look_text_color,
+				11,
+				nil,
+				nil,
+				G.gp_look_outline_color
+			)
+		end
+	end
+
+	-- The pitch of the character is drawn on the screen.
+	local function updatePitchVisualizer(api)
+		local G = api.G
+		local gp = api.gp
+
+		if not G.gp_visualize_pitch then
+			return
+		end
+
+		local pitch = G.gp_custom_pitch and (G.gp_pitch_value or 0) or 0
+		local attribute = gp.root and gp.root:GetAttribute("UpAngle")
+		if type(attribute) == "number" then
+			pitch = attribute
+		end
+
+		api.draw.text(
+			Vector2.new(20, 20),
+			string.format("pitch %.2f", pitch),
+			G.gp_look_text_color,
+			11
+		)
+	end
+
+	-- The sparkles that burst where a shot hit.
+	local function spawnHitEffect(position, amount)
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.Transparency = 1
+		part.Size = Vector3.new(1, 1, 1)
+		part.Position = position
+		part.Parent = Workspace
+
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Rate = 0
+		emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		emitter.LightEmission = 1
+		emitter.LightInfluence = 0
+		emitter.Parent = part
+
+		pcall(function()
+			emitter.Lifetime = NumberRange.new(1, 2)
+			emitter.Speed = NumberRange.new(15, 40)
+			emitter.SpreadAngle = Vector2.new(360, 360)
+			emitter.Size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1.5),
+				NumberSequenceKeypoint.new(1, 0),
+			})
+			emitter.Color = ColorSequence.new(Color3.new(1, 1, 1))
+			emitter:Emit(amount or 100)
+		end)
+
+		Debris:AddItem(part, 3)
+	end
+
+	-- The mark a bullet leaves where it hit.
+	local function spawnBulletImpact(api, position)
+		local G = api.G
+
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.Shape = Enum.PartType.Ball
+		part.Size = Vector3.new(0.6, 0.6, 0.6)
+		part.Material = materialOf(G.gp_bullet_material or "ForceField")
+		part.Color = G.gp_bullet_color or Color3.fromRGB(255, 98, 127)
+		part.Transparency = 0.35
+		part.Position = position
+		part.Parent = Workspace
+
+		Debris:AddItem(part, G.gp_bullet_lifetime or 1.5)
+	end
+
+	-- The bullets of the game are watched, so the mark of a hit can be
+	-- put where the bullet ended.
+	local function updateBulletImpacts(api)
+		local G = api.G
+		local gp = api.gp
+
+		if not G.gp_bullet_impacts then
+			gp.bullets = {}
+			return
+		end
+
+		local bullets = gp.bullets or {}
+		local alive = {}
+
+		for _, entry in ipairs(bullets) do
+			local bullet = entry.bullet
+			local position = entry.position
+			if bullet and bullet.Parent then
+				pcall(function()
+					if bullet.Position then
+						position = bullet.Position
+					elseif bullet.PrimaryPart and bullet.PrimaryPart.Position then
+						position = bullet.PrimaryPart.Position
+					end
+				end)
+				alive[#alive + 1] = { bullet = bullet, position = position }
+			elseif position then
+				spawnBulletImpact(api, position)
+			end
+		end
+
+		gp.bullets = alive
+	end
+
+	------------------------------------------------------------------- hud
+	-- The burst of particles where your own shot hit.
+	local function updateHitVfx(api)
+		local G = api.G
+
+		if not G.gp_hit_vfx then
+			return
+		end
+
+		local particles = G.gp_hit_vfx_particles or { "Shards" }
+		local selected = {}
+		for _, name in ipairs(particles) do
+			selected[name] = true
+		end
+
+		local textures = {
+			Glow = "rbxasset://textures/particles/smoke_main.dds",
+			Shards = "rbxasset://textures/particles/sparkles_main.dds",
+			Shine = "rbxasset://textures/particles/sparkles_main.dds",
+			Star = "rbxasset://textures/particles/smoke_main.dds",
+		}
+
+		for name, texture in pairs(textures) do
+			if selected[name] then
+				state.hitVfxTexture = texture
+				break
+			end
+		end
+	end
+
+	-- The numbers of the session are drawn on the screen.
+	local function updateSessionData(api)
+		local G = api.G
+
+		local player = Players.LocalPlayer
+		local gui = player and player:FindFirstChildOfClass("PlayerGui")
+
+		-- the interface of the game is hidden when hide ui is active
+		if gui then
+			local map = { ["Main Gui"] = "MainGui", ["Server Info"] = "ServerInfo" }
+			local hideWanted = {}
+			if G.gp_hide_ui then
+				for _, label in ipairs(G.gp_hide_elements or {}) do
+					local target = map[label] or label
+					hideWanted[target] = true
+				end
+			end
+			for _, target in pairs(map) do
+				local node = gui:FindFirstChild(target)
+				if node then
+					if hideWanted[target] then
+						state.uiHidden[target] = true
+						pcall(function()
+							if node:IsA("LayerCollector") then
+								node.Enabled = false
+							else
+								node.Visible = false
+							end
+						end)
+					elseif state.uiHidden[target] then
+						state.uiHidden[target] = nil
+						pcall(function()
+							if node:IsA("LayerCollector") then
+								node.Enabled = true
+							else
+								node.Visible = true
+							end
+						end)
+					end
+				end
+			end
+		end
+
+		-- the server info bar is spoofed and trimmed when spoof client data is on
+		local serverInfo = gui and gui:FindFirstChild("ServerInfo")
+		if serverInfo then
+			local frame = serverInfo:FindFirstChild("Frame") or serverInfo
+			local originalLabel = frame:FindFirstChild("serverInfo")
+			local cloneLabel = frame:FindFirstChild("_serverInfo")
+
+			local spoofSelected = {}
+			for _, item in ipairs(G.gp_client_info or {}) do
+				spoofSelected[item] = true
+			end
+			local removalSelected = {}
+			for _, item in ipairs(G.gp_client_removals or {}) do
+				removalSelected[item] = true
+			end
+
+			local removalNodes = {
+				["Network Data"] = frame:FindFirstChild("DataLabel") or serverInfo:FindFirstChild("Network Data", true),
+				["Client FPS"] = frame:FindFirstChild("clientFPS") or serverInfo:FindFirstChild("Client FPS", true),
+				["Server FPS"] = frame:FindFirstChild("serverFPS") or serverInfo:FindFirstChild("Server FPS", true),
+			}
+
+			if G.gp_spoof_client_data then
+				state.spoofApplied = true
+				if originalLabel then
+					if not cloneLabel then
+						local ok, cloned = pcall(function()
+							local c = originalLabel:Clone()
+							c.Name = "_serverInfo"
+							c.Parent = frame
+							return c
+						end)
+						if ok then
+							cloneLabel = cloned
+						end
+					end
+					if cloneLabel then
+						local text = tostring(originalLabel.Text or "")
+						if spoofSelected["Version"] then
+							text = text:gsub("^[^|]+%s*|", "1.0 |")
+						end
+						if spoofSelected["User ID"] then
+							text = text:gsub("|%s*#%d+", "| #1989")
+						end
+						if spoofSelected["Location"] then
+							text = text:gsub("Server Location:%s*[^|]+", "Server Location: OVX ")
+						end
+						if spoofSelected["Job ID"] then
+							text = text:gsub("|%s*[^|]+%s*$", "| overtonight")
+						end
+						pcall(function()
+							originalLabel.Visible = false
+							cloneLabel.Text = text
+							cloneLabel.Visible = true
+						end)
+					end
+				end
+				for label, node in pairs(removalNodes) do
+					if node then
+						pcall(function()
+							node.Visible = not removalSelected[label]
+						end)
+					end
+				end
+			elseif state.spoofApplied then
+				state.spoofApplied = false
+				if originalLabel then
+					pcall(function()
+						originalLabel.Visible = true
+					end)
+				end
+				if cloneLabel then
+					pcall(function()
+						cloneLabel.Visible = false
+					end)
+				end
+				for _, node in pairs(removalNodes) do
+					if node then
+						pcall(function()
+							node.Visible = true
+						end)
+					end
+				end
+			end
+		end
+
+		if not G.gp_session_data then
+			return
+		end
+
+		local wanted = {}
+		for _, name in ipairs(G.gp_data_elements or {}) do
+			wanted[name] = true
+		end
+
+		local values = {}
+		if wanted["Player Count"] then
+			values[#values + 1] = "players " .. tostring(#Players:GetPlayers())
+		end
+		if wanted["Server Time"] then
+			values[#values + 1] = "time " .. tostring(math.floor(now() * 10) % 100)
+		end
+		if wanted["Weather"] then
+			values[#values + 1] = "weather clear"
+		end
+
+		local kills, deaths = 0, 0
+		local status = statusOf(player)
+		local journey = status and status:FindFirstChild("Journey")
+		local wipe = journey and journey:FindFirstChild("WipeStatistics")
+		if wipe then
+			kills = wipe:GetAttribute("Kills") or 0
+			deaths = wipe:GetAttribute("Deaths") or 0
+		end
+		if wanted["KD"] then
+			values[#values + 1] = "kd " .. string.format("%.2f", deaths > 0 and (kills / deaths) or 0)
+		end
+		if wanted["Kills"] then
+			values[#values + 1] = "kills " .. tostring(kills)
+		end
+		if wanted["Deaths"] then
+			values[#values + 1] = "deaths " .. tostring(deaths)
+		end
+
+		if #values == 0 then
+			return
+		end
+
+		local text = table.concat(values, "   ")
+		api.draw.text(Vector2.new(20, 4), text, G.gp_look_text_color, 11, nil, nil, G.gp_look_outline_color)
+	end
+
+	------------------------------------------------------------------ util
+	-- The detector looks for the players that do not play fair.
+	local function scanPlayers(api)
+		local G = api.G
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			if G.gp_mod_detector and player ~= Players.LocalPlayer and not state.modWarned[player] then
+				local found = false
+
+				-- a premium or an admin account
+				local status = statusOf(player)
+				local variables = status and status:FindFirstChild("GameplayVariables")
+				local premium = variables and variables:GetAttribute("PremiumLevel")
+				if type(premium) == "number" and premium >= 4 then
+					found = true
+				end
+
+				-- a body that cannot be seen
+				local character = player.Character
+				if character then
+					for _, child in ipairs(character:GetChildren()) do
+						if BODY_PARTS[child.Name] and child:IsA("BasePart") and child.Transparency >= 1 then
+							found = true
+							break
+						end
+					end
+				end
+
+				if found then
+					state.modWarned[player] = true
+					OVX.notify("warning", "mod detector", player.Name .. " looks like a mod")
+				end
+			end
+
+			if G.gp_cheat_detector and player ~= Players.LocalPlayer and not state.cheatWarned[player] then
+				local kills, deaths = statisticsOf(player)
+				if deaths <= 0 then
+					deaths = 1
+				end
+				if kills <= 0 then
+					kills = 1
+				end
+				local ratio = kills / deaths
+				if kills >= 15 and ratio >= 5 then
+					state.cheatWarned[player] = true
+					OVX.notify("warning", "cheater detector", player.Name .. " has a kd of " .. string.format("%.1f", ratio))
+				end
+			end
+		end
+	end
+
+	-- The detector runs every three seconds.
+	local function updateDetector(api)
+		local G = api.G
+
+		if not G.gp_mod_detector then
+			state.modWarned = {}
+		end
+		if not G.gp_cheat_detector then
+			state.cheatWarned = {}
+		end
+		if not G.gp_mod_detector and not G.gp_cheat_detector then
+			state.detectorAt = 0
+			return
+		end
+
+		if state.detectorAt == 0 or (now() - state.detectorAt) >= 3 then
+			state.detectorAt = now()
+			pcall(scanPlayers, api)
+		end
+	end
+
+	-- The animation of the game is played on your own character.
+	local function stopAnimation()
+		if state.animationTrack then
+			pcall(function()
+				state.animationTrack:Stop()
+				state.animationTrack:Destroy()
+			end)
+		end
+		if state.animationObject then
+			pcall(function()
+				state.animationObject:Destroy()
+			end)
+		end
+		state.animationTrack = nil
+		state.animationObject = nil
+		state.animationId = nil
+	end
+
+	local function updateAnimation(api)
+		local G = api.G
+		local gp = api.gp
+
+		if not G.gp_play_animation then
+			stopAnimation()
+			return
+		end
+
+		local raw = tostring(G.gp_animation_id or "")
+		local digits = raw:match("^%d+$") or raw:match("rbxassetid://(%d+)")
+		if not digits then
+			stopAnimation()
+			return
+		end
+
+		local character = gp.character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+		if not animator or type(animator.LoadAnimation) ~= "function" then
+			return
+		end
+
+		if state.animationId ~= digits or not state.animationTrack then
+			stopAnimation()
+			local ok, animation = pcall(function()
+				local made = Instance.new("Animation")
+				made.AnimationId = "rbxassetid://" .. digits
+				return made
+			end)
+			if not ok or not animation then
+				return
+			end
+			local ok2, track = pcall(function()
+				return animator:LoadAnimation(animation)
+			end)
+			if not ok2 or not track then
+				return
+			end
+			pcall(function()
+				track.Looped = true
+			end)
+			state.animationObject = animation
+			state.animationTrack = track
+			state.animationId = digits
+		end
+
+		local track = state.animationTrack
+		if not track then
+			return
+		end
+		pcall(function()
+			if not track.IsPlaying then
+				track:Play()
+			end
+		end)
+		pcall(function()
+			track.TimePosition = G.gp_animation_time or 0
+		end)
+		if (G.gp_animation_speed or 0) > 0 then
+			pcall(function()
+				track:AdjustSpeed(G.gp_animation_speed)
+			end)
+		end
+	end
+
+	-- The pitch of the character is reported to the server.
+	local function updateCustomPitch(api)
+		local G = api.G
+		local gp = api.gp
+
+		local character = gp.character
+		local upperTorso = character and character:FindFirstChild("UpperTorso")
+		local waist = upperTorso and upperTorso:FindFirstChild("Waist")
+		if not waist then
+			return
+		end
+
+		if not G.gp_custom_pitch then
+			if state.waistPart == waist and state.waistOriginal ~= nil then
+				pcall(function()
+					waist.C0 = state.waistOriginal
+				end)
+				state.waistPart = nil
+				state.waistOriginal = nil
+			end
+			return
+		end
+
+		if state.waistPart ~= waist then
+			state.waistPart = waist
+			state.waistOriginal = waist.C0
+		end
+
+		pcall(function()
+			waist.C0 = CFrame.Angles(G.gp_pitch_value or 0, 0, 0)
+		end)
+	end
+
+	-- The trash talk says a line in the chat.
+	local function updateTrashTalk(api)
+		local G = api.G
+		local helpers = api.helpers
+
+		if not G.gp_trash_talk then
+			state.trashTalking = false
+			return
+		end
+
+		if not helpers.bindReady("gp_trash_talk_bind") then
+			state.trashTalking = false
+			return
+		end
+		if state.trashTalking then
+			return
+		end
+		state.trashTalking = true
+
+		local list = TRASH_TALK[G.gp_trash_talk_type or "Backtrack"]
+		if not list or #list == 0 then
+			return
+		end
+
+		local line = list[math.random(1, #list)]
+		if line == state.trashLast and #list > 1 then
+			line = list[math.random(1, #list)]
+		end
+		state.trashLast = line
+
+		local chat = game:GetService("TextChatService")
+		local channels = chat and chat:FindFirstChild("TextChannels")
+		local general = channels and channels:FindFirstChild("RBXGeneral")
+		if general and type(general.SendAsync) == "function" then
+			pcall(function()
+				general:SendAsync(line)
+			end)
+			return
+		end
+
+		local legacy = game:GetService("Chat")
+		if legacy and type(legacy.SendMessage) == "function" then
+			pcall(function()
+				legacy:SendMessage(line)
+			end)
+		end
+	end
+
+	-- The skins of the game are unlocked on the client.
+	local function updateSkins(api)
+		local G = api.G
+
+		if not G.gp_unlock_skins then
+			return
+		end
+
+		local own = ReplicatedStorage:FindFirstChild("Players")
+		local holder = own and Players.LocalPlayer and own:FindFirstChild(Players.LocalPlayer.Name)
+		if not holder then
+			return
+		end
+
+		for _, child in ipairs(holder:GetDescendants()) do
+			if child:IsA("Folder") and child.Name:lower():find("skin") then
+				for _, item in ipairs(child:GetChildren()) do
+					pcall(function()
+						item:SetAttribute("Unlocked", true)
+					end)
+				end
+			end
+		end
+	end
+
+	--------------------------------------------------------------- actions
+	-- The buttons of the utility group. They run once, when they are
+	-- pressed, and they always tell the user what they did.
+	local function actionResetCharacter(api)
+		local gp = api.gp
+		local character = gp.character
+		if not character then
+			return
+		end
+		local drowning = character:FindFirstChild("Drowning")
+		if drowning and type(drowning.FireServer) == "function" then
+			pcall(function()
+				drowning:FireServer(250)
+			end)
+		end
+		OVX.notify("info", "reset character", "the character was reset")
+	end
+
+	local function actionExplodeMines(api)
+		local G = api.G
+		local helpers = api.helpers
+
+		local mines = {}
+		for _, part in ipairs(workspaceParts()) do
+			local name = part.Name:lower()
+			if name:find("landmine") or name:find("mine") then
+				mines[#mines + 1] = part
+			end
+		end
+
+		if G.gp_detonation_mode == "One" then
+			local root = api.gp.root
+			local closest = nil
+			local best = math.huge
+			for _, mine in ipairs(mines) do
+				if root then
+					local far = helpers.distance(root.Position, mine.Position)
+					if far < best then
+						best = far
+						closest = mine
+					end
+				end
+			end
+			mines = closest and { closest } or {}
+		end
+
+		for _, mine in ipairs(mines) do
+			pcall(function()
+				local explode = mine:FindFirstChild("Explosion")
+				if not explode then
+					explode = Instance.new("Explosion")
+					explode.Parent = mine
+				end
+				explode:Explode()
+			end)
+		end
+
+		OVX.notify("info", "landmines", tostring(#mines) .. " mines were detonated")
+	end
+
+	local function actionSpawnUaz(api)
+		local G = api.G
+		local helpers = api.helpers
+
+		local root = api.gp.root
+		if not root then
+			return
+		end
+
+		local cars = {}
+		for _, part in ipairs(workspaceParts()) do
+			local name = part.Name:lower()
+			if name:find("uaz") or name:find("car") or name:find("vehicle") then
+				cars[#cars + 1] = part
+			end
+		end
+
+		if #cars == 0 then
+			OVX.notify("warning", "spawn uaz", "there is no car on the map")
+			return
+		end
+
+		table.sort(cars, function(a, b)
+			return helpers.distance(root.Position, a.Position) < helpers.distance(root.Position, b.Position)
+		end)
+
+		local wanted = cars[1]
+		if G.gp_uaz_spawn_type == "Farthest" then
+			wanted = cars[#cars]
+		elseif G.gp_uaz_spawn_type == "Random" then
+			wanted = cars[math.random(1, #cars)]
+		end
+
+		pcall(function()
+			wanted.CFrame = CFrame.new(root.Position + Vector3.new(0, 3, 0))
+		end)
+
+		OVX.notify("info", "spawn uaz", "the car was moved to you")
+	end
+
+	local function traderModels(api)
+		local G = api.G
+		local wanted = {}
+		for _, name in ipairs(G.gp_traders or {}) do
+			wanted[name:lower()] = true
+		end
+
+		local list = {}
+		for _, child in ipairs(Workspace:GetDescendants()) do
+			if child:IsA("Model") then
+				local lower = child.Name:lower()
+				for name in pairs(wanted) do
+					if lower:find(name) then
+						list[#list + 1] = child
+						break
+					end
+				end
+			end
+		end
+		return list
+	end
+
+	local function actionTeleportTraders(api)
+		local root = api.gp.root
+		if not root then
+			return
+		end
+
+		local list = traderModels(api)
+		local count = 0
+		for index, model in ipairs(list) do
+			local angle = (index / math.max(1, #list)) * math.pi * 2
+			local position = root.Position + Vector3.new(math.cos(angle) * 8, 0, math.sin(angle) * 8)
+			pcall(function()
+				model:PivotTo(CFrame.new(position))
+			end)
+			count = count + 1
+		end
+
+		OVX.notify("info", "traders", tostring(count) .. " traders were brought to you")
+	end
+
+	local function actionUnlockTraders(api)
+		local count = 0
+		for _, model in ipairs(traderModels(api)) do
+			pcall(function()
+				model:SetAttribute("Unlocked", true)
+				model:SetAttribute("Locked", false)
+			end)
+			count = count + 1
+		end
+
+		OVX.notify("info", "traders", tostring(count) .. " traders were unlocked")
+	end
+
+	-- The actions the buttons of the menu run.
+	local ACTIONS = {
+		gp_reset_character = actionResetCharacter,
+		gp_explode_mines = actionExplodeMines,
+		gp_spawn_uaz = actionSpawnUaz,
+		gp_teleport_traders = actionTeleportTraders,
+		gp_unlock_traders = actionUnlockTraders,
+	}
+
 	----------------------------------------------------------------- events
 	OVX.on("gameplay:shot", function(target, fired)
 		local G = ctx.ovx.gameplay and ctx.ovx.gameplay.settings or {}
@@ -4180,6 +6294,46 @@ return function(ctx)
 		if G.gp_hitsound then
 			playHitSound({ G = G })
 		end
+		-- the sparkles of the hit and the particles of the hit burst
+		if target and target.part then
+			local position = target.shotPosition or target.part.Position
+			if G.gp_hit_effect then
+				pcall(spawnHitEffect, position, G.gp_hit_effect_amount or 100)
+			end
+			if G.gp_hit_vfx then
+				pcall(function()
+					local part = Instance.new("Part")
+					part.Anchored = true
+					part.CanCollide = false
+					part.CanTouch = false
+					part.Transparency = 1
+					part.Size = Vector3.new(1, 1, 1)
+					part.Position = position
+					part.Parent = Workspace
+
+					local emitter = Instance.new("ParticleEmitter")
+					emitter.Rate = 0
+					emitter.Texture = state.hitVfxTexture
+						or "rbxasset://textures/particles/sparkles_main.dds"
+					emitter.Color = ColorSequence.new(G.gp_hit_vfx_color or Color3.fromRGB(255, 98, 127))
+					emitter.LightEmission = 1
+					emitter.LightInfluence = 0
+					emitter.Parent = part
+
+					pcall(function()
+						emitter.Lifetime = NumberRange.new(0.1, G.gp_hit_vfx_lifetime or 0.3)
+						emitter.Speed = NumberRange.new(5, 15)
+						emitter.Size = NumberSequence.new({
+							NumberSequenceKeypoint.new(0, 1),
+							NumberSequenceKeypoint.new(1, 0),
+						})
+						emitter:Emit(G.gp_hit_vfx_rate or 40)
+					end)
+
+					Debris:AddItem(part, (G.gp_hit_vfx_lifetime or 0.3) + 1)
+				end)
+			end
+		end
 	end)
 
 	------------------------------------------------------------------ mount
@@ -4205,17 +6359,41 @@ return function(ctx)
 			end
 
 			updateAim(api)
+			updateAimAssist(api)
+			updateCrosshairStatus(api)
+			updateInstantEquip(api)
 			updateGun(api)
+			updateSprintAnimation(api)
+			updateRapidKnife(api)
+			updateInstantMosin(api)
 			updateDesync(api)
+			updateResolvers(api)
+			updateStreamSync(api)
 			updateEsp(api)
+			updateDesyncingEsp(api)
+			updateCorpseEsp(api)
+			updateHighKd(api)
+			updateOtherEsp(api)
 			updateServerPosition(api)
 			updateChams(api)
 			updateObjectEsp(api)
 			updateMovement(api)
+			updateMovementExtras(api)
+			hookMultiUse(api)
 			updateCamera(api)
 			updateView(api)
+			updateAspectRatio(api)
+			updateScreenRemovals(api)
+			updateWhiz(api)
+			updateLookIndicator(api)
+			updatePitchVisualizer(api)
 			updateWorld(api)
+			updateWorldExtras(api)
+			updateWorldObjects(api)
 			updateHud(api)
+			updateBulletImpacts(api)
+			updateHitVfx(api)
+			updateSessionData(api)
 			updateTracer(api)
 			updateSnapline(api)
 			updateIndicator(api)
@@ -4227,10 +6405,16 @@ return function(ctx)
 			updateNoFall(api)
 			updateForceRender(api)
 			updateSortInventory(api)
+			updateDetector(api)
+			updateAnimation(api)
+			updateCustomPitch(api)
+			updateTrashTalk(api)
+			updateSkins(api)
 		end,
 		mount = function()
 			return OVX.mountGameplayFeatures()
 		end,
+		actions = ACTIONS,
 		state = state,
 	}
 end
@@ -4239,7 +6423,7 @@ end
 --[[
 OVX gameplay menu — the compact quick tabs.
 
-The gameplay layer carries 166 rows spread over eight groups. Left in a
+The gameplay layer carries 283 rows spread over eight groups. Left in a
 plain two column layout they read as one long, undifferentiated list, so
 the tab gets a strip of compact buttons on top: every button shows one
 group and hides the others. The strip is drawn with the same geometry the
@@ -4712,6 +6896,42 @@ return function(ctx)
 	}
 	local CROSSHAIR_STYLES = { "Cross", "Dot", "T", "Circle" }
 	local ESP_FONTS = { "Gotham", "GothamBold", "Code", "SourceSans", "Arial" }
+	-- The choices of the rows that came in from the artifacts. Every list
+	-- here is the merged version: the donor variants and the donor
+	-- selectors are gone, one list per row is left.
+	local AIM_ASSIST_METHODS = { "Camera", "Mouse" }
+	local UI_REMOVALS = {
+		"Flashbang",
+		"Gas Mask",
+		"Parallax",
+		"Visor",
+		"Inventory Background",
+		"Inventory Blur",
+		"Inventory Decoration",
+	}
+	local SKYBOXES = {
+		"None",
+		"Default",
+		"Nebula",
+		"Blue Nebula",
+		"Setting Hills",
+		"Blue Aurora",
+		"Red Aurora",
+		"Pink Vision",
+		"Twilight",
+		"Distopia",
+		"Peaceful",
+	}
+	local BULLET_MATERIALS = { "ForceField", "Glass", "Neon", "SmoothPlastic" }
+	local HIT_VFX_PARTICLES = { "Glow", "Shards", "Shine", "Star" }
+	local SESSION_DATA_ELEMENTS = { "Player Count", "Server Time", "Weather", "KD", "Kills", "Deaths" }
+	local CLIENT_INFO_ELEMENTS = { "Version", "User ID", "Location", "Job ID" }
+	local CLIENT_INFO_REMOVALS = { "Network Data", "Client FPS", "Server FPS" }
+	local HIDE_ELEMENTS = { "Main Gui", "Server Info" }
+	local TRADERS = { "Anna", "Blaze", "Boss", "Designer", "Jake", "Mihkel", "Nurse", "Seryozha" }
+	local TRASH_TALK_TYPES = { "Backtrack", "Casual", "Exploit", "Passive" }
+	local DETONATION_MODES = { "All", "One" }
+	local UAZ_SPAWN_TYPES = { "Farthest", "Nearest", "Random" }
 	local FONT_MAP = {
 		Gotham = Enum.Font.Gotham,
 		GothamBold = Enum.Font.GothamBold,
@@ -4938,6 +7158,61 @@ return function(ctx)
 			name = "item finder glow", default = 12, min = 0, max = 40, interval = 1,
 			tooltip = "The size of the glow around a wanted item.",
 		},
+		{
+			id = "gp_lift_hitbox", feature = "aim.lift", group = "aim", kind = "toggle",
+			name = "lift enemy hitboxes", default = false,
+			tooltip = "Raises the hitbox the shot goes to, so it lands above the shoulder.",
+		},
+		{
+			id = "gp_lift_height", feature = "aim.lift", group = "aim", kind = "slider",
+			name = "lift height", default = 2, min = 1, max = 10, interval = 1,
+			tooltip = "How far the hitbox is lifted, in studs.",
+		},
+		{
+			id = "gp_aim_assist", feature = "aim.assist", group = "aim", kind = "toggle",
+			name = "aim assist", default = false,
+			tooltip = "Pulls the aim towards the closest enemy.",
+		},
+		{
+			id = "gp_aim_assist_method", feature = "aim.assist", group = "aim", kind = "dropdown",
+			name = "aim assist method", default = "Camera", items = AIM_ASSIST_METHODS,
+			tooltip = "Moves the camera itself or pushes the mouse towards the target.",
+		},
+		{
+			id = "gp_aim_assist_smoothing", feature = "aim.assist", group = "aim", kind = "slider",
+			name = "aim assist smoothing", default = 20, min = 1, max = 100, interval = 1,
+			tooltip = "How soft the pull towards the target is.",
+		},
+		{
+			id = "gp_aim_assist_bind", feature = "aim.assist", group = "aim", kind = "keybind",
+			name = "aim assist bind", default = Enum.KeyCode.X, mode = "hold",
+			tooltip = "The aim assist only works while this key is held.",
+		},
+		{
+			id = "gp_instant_equip", feature = "aim.instant_equip", group = "aim", kind = "toggle",
+			name = "instant equip", default = false,
+			tooltip = "Skips the equip animation of the weapon.",
+		},
+		{
+			id = "gp_crosshair_status", feature = "aim.crosshair_status", group = "aim", kind = "toggle",
+			name = "crosshair target status", default = false,
+			tooltip = "Draws a bar below the crosshair that shows how good the shot is.",
+		},
+		{
+			id = "gp_status_width", feature = "aim.crosshair_status", group = "aim", kind = "slider",
+			name = "status bar width", default = 100, min = 10, max = 300, interval = 5,
+			tooltip = "The width of the status bar, in pixels.",
+		},
+		{
+			id = "gp_status_height", feature = "aim.crosshair_status", group = "aim", kind = "slider",
+			name = "status bar height", default = 6, min = 1, max = 50, interval = 1,
+			tooltip = "The height of the status bar, in pixels.",
+		},
+		{
+			id = "gp_status_offset", feature = "aim.crosshair_status", group = "aim", kind = "slider",
+			name = "status bar offset", default = 32, min = -100, max = 200, interval = 1,
+			tooltip = "How far below the kill bar the status bar sits, in pixels.",
+		},
 
 		-- gun mods -------------------------------------------------------
 		{
@@ -4994,6 +7269,31 @@ return function(ctx)
 			id = "gp_remove_muzzle", feature = "gun.muzzle", group = "gun", kind = "toggle",
 			name = "remove muzzle flash", default = false,
 			tooltip = "Hides the flash of the barrel.",
+		},
+		{
+			id = "gp_instant_lean", feature = "gun.instant_lean", group = "gun", kind = "toggle",
+			name = "instant lean", default = false,
+			tooltip = "Stops the weapon from leaning when you move.",
+		},
+		{
+			id = "gp_remove_sprint_anim", feature = "gun.sprint_anim", group = "gun", kind = "toggle",
+			name = "remove sprint animation", default = false,
+			tooltip = "Stops the sprint animation of the weapon from playing.",
+		},
+		{
+			id = "gp_rapid_knife", feature = "gun.rapid_knife", group = "gun", kind = "toggle",
+			name = "rapid knife", default = false,
+			tooltip = "Speeds the stab animation of the knife up.",
+		},
+		{
+			id = "gp_swing_rate", feature = "gun.rapid_knife", group = "gun", kind = "slider",
+			name = "swing rate", default = 1, min = 1, max = 100, interval = 1,
+			tooltip = "How fast the stab animation plays.",
+		},
+		{
+			id = "gp_instant_mosin", feature = "gun.instant_mosin", group = "gun", kind = "toggle",
+			name = "instant mosin (r7)", default = false,
+			tooltip = "Removes the recoil of every rifle of the game.",
 		},
 
 		-- desync ---------------------------------------------------------
@@ -5066,6 +7366,76 @@ return function(ctx)
 			id = "gp_underground_timeout", feature = "desync.underground", group = "desync", kind = "slider",
 			name = "resolver timeout", default = 250, min = 50, max = 2000, interval = 25, suffix = "ms",
 			tooltip = "How long the character stays below the map.",
+		},
+		{
+			id = "gp_custom_offset", feature = "desync.custom_offset", group = "desync", kind = "toggle",
+			name = "custom position offset", default = false,
+			tooltip = "Reports the character at another place than it really is.",
+		},
+		{
+			id = "gp_custom_offset_radius", feature = "desync.custom_offset", group = "desync", kind = "slider",
+			name = "offset radius", default = 10, min = 1, max = 100, interval = 1,
+			tooltip = "How far the reported position is moved, in studs.",
+		},
+		{
+			id = "gp_ug_resolver", feature = "desync.ug_resolver", group = "desync", kind = "toggle",
+			name = "underground bind resolver", default = false,
+			tooltip = "Holds the character under the map while the bind is held.",
+		},
+		{
+			id = "gp_ug_resolver_depth", feature = "desync.ug_resolver", group = "desync", kind = "slider",
+			name = "bind resolver depth", default = 30, min = 5, max = 100, interval = 1,
+			tooltip = "How far below the map the character is held.",
+		},
+		{
+			id = "gp_ug_resolver_bind", feature = "desync.ug_resolver", group = "desync", kind = "keybind",
+			name = "underground bind", default = Enum.KeyCode.X, mode = "hold",
+			tooltip = "The character only goes under the map while this key is held.",
+		},
+		{
+			id = "gp_server_resolver", feature = "desync.server_resolver", group = "desync", kind = "toggle",
+			name = "server desync resolver", default = false,
+			tooltip = "Follows the position the server knows instead of the one on the screen.",
+		},
+		{
+			id = "gp_stream_sync", feature = "desync.stream_sync", group = "desync", kind = "toggle",
+			name = "stream sync", default = false,
+			tooltip = "Asks the game to stream the area around the players that are hidden.",
+		},
+		{
+			id = "gp_sit_resolve", feature = "desync.sit", group = "desync", kind = "toggle",
+			name = "sit on resolve", default = false,
+			tooltip = "Sits down while a resolver moves the character.",
+		},
+		{
+			id = "gp_sky_peek", feature = "desync.sky_peek", group = "desync", kind = "toggle",
+			name = "sky peek", default = false,
+			tooltip = "Lifts the character into the air to peek over the map.",
+		},
+		{
+			id = "gp_sky_peek_height", feature = "desync.sky_peek", group = "desync", kind = "slider",
+			name = "sky peek height", default = 20, min = 1, max = 200, interval = 1,
+			tooltip = "How high the character is lifted, in studs.",
+		},
+		{
+			id = "gp_sky_peek_timeout", feature = "desync.sky_peek", group = "desync", kind = "slider",
+			name = "sky peek timeout", default = 5, min = 1, max = 60, interval = 1, suffix = "s",
+			tooltip = "How long the character stays in the air.",
+		},
+		{
+			id = "gp_tp_peek", feature = "desync.tp_peek", group = "desync", kind = "toggle",
+			name = "tp peek", default = false,
+			tooltip = "Teleports the character onto the target to peek from there.",
+		},
+		{
+			id = "gp_tp_peek_height", feature = "desync.tp_peek", group = "desync", kind = "slider",
+			name = "tp peek height", default = 5, min = 1, max = 100, interval = 1,
+			tooltip = "How far above the target the character lands, in studs.",
+		},
+		{
+			id = "gp_tp_peek_timeout", feature = "desync.tp_peek", group = "desync", kind = "slider",
+			name = "tp peek timeout", default = 5, min = 1, max = 60, interval = 1, suffix = "s",
+			tooltip = "How long the character stays on the target.",
 		},
 
 		-- esp ------------------------------------------------------------
@@ -5189,6 +7559,81 @@ return function(ctx)
 			name = "chams saturation", default = 1, min = 0, max = 2, interval = 0.1,
 			tooltip = "How colourful the chams are.",
 		},
+		{
+			id = "gp_desyncing", feature = "esp.desyncing", group = "esp", kind = "toggle",
+			name = "desyncing marker", default = false,
+			tooltip = "Marks the players that are further away from the server than they look.",
+		},
+		{
+			id = "gp_desyncing_threshold", feature = "esp.desyncing", group = "esp", kind = "slider",
+			name = "desyncing threshold", default = 3, min = 2, max = 6, interval = 0.1, suffix = "st",
+			tooltip = "How far the player has to be off the server position before it is marked.",
+		},
+		{
+			id = "gp_desyncing_color", feature = "esp.desyncing", group = "esp", kind = "colorpicker",
+			name = "desyncing colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour of the desyncing label.",
+		},
+		{
+			id = "gp_desyncing_outline_color", feature = "esp.desyncing", group = "esp", kind = "colorpicker",
+			name = "desyncing outline", default = Color3.fromRGB(0, 0, 0), alpha = 1,
+			tooltip = "The colour of the outline around the desyncing label.",
+		},
+		{
+			id = "gp_corpse", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "corpse esp", default = false,
+			tooltip = "Marks the bodies that are lying on the map.",
+		},
+		{
+			id = "gp_corpse_name", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "corpse name", default = true,
+			tooltip = "Shows the name of the player the body belongs to.",
+		},
+		{
+			id = "gp_corpse_distance", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "corpse distance", default = true,
+			tooltip = "Shows how far the body is away.",
+		},
+		{
+			id = "gp_corpse_outline", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "corpse outline", default = false,
+			tooltip = "Draws an outline around the name of the body.",
+		},
+		{
+			id = "gp_corpse_color", feature = "esp.corpse", group = "esp", kind = "colorpicker",
+			name = "corpse colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour of the label of the body.",
+		},
+		{
+			id = "gp_corpse_outline_color", feature = "esp.corpse", group = "esp", kind = "colorpicker",
+			name = "corpse outline colour", default = Color3.fromRGB(0, 0, 0), alpha = 1,
+			tooltip = "The colour of the outline around the label of the body.",
+		},
+		{
+			id = "gp_corpse_local", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "local corpse", default = false,
+			tooltip = "Marks your own body in a different colour.",
+		},
+		{
+			id = "gp_corpse_local_color", feature = "esp.corpse", group = "esp", kind = "colorpicker",
+			name = "local corpse colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the label of your own body.",
+		},
+		{
+			id = "gp_high_kd", feature = "esp.high_kd", group = "esp", kind = "toggle",
+			name = "high kd marker", default = false,
+			tooltip = "Marks the players with a kill and death ratio above five.",
+		},
+		{
+			id = "gp_other_esp", feature = "esp.others", group = "esp", kind = "toggle",
+			name = "other player esp", default = false,
+			tooltip = "Shows a small marker on every player that is around you.",
+		},
+		{
+			id = "gp_other_esp_distance", feature = "esp.others", group = "esp", kind = "slider",
+			name = "other esp distance", default = 1300, min = 1, max = 1300, interval = 10,
+			tooltip = "How far the other player esp reaches, in studs.",
+		},
 
 		-- movement -------------------------------------------------------
 		{
@@ -5286,6 +7731,41 @@ return function(ctx)
 			name = "aura range", default = 12, min = 2, max = 60, interval = 1,
 			tooltip = "How far the aura reaches.",
 		},
+		{
+			id = "gp_jump_hack", feature = "move.jumphack", group = "move", kind = "toggle",
+			name = "jump hack", default = false,
+			tooltip = "Raises the jump height of the character.",
+		},
+		{
+			id = "gp_jump_height", feature = "move.jumphack", group = "move", kind = "slider",
+			name = "jump height", default = 3, min = 0.1, max = 20, interval = 0.1,
+			tooltip = "How high the character jumps.",
+		},
+		{
+			id = "gp_no_drown", feature = "move.no_drown", group = "move", kind = "toggle",
+			name = "no drowning", default = false,
+			tooltip = "Stops the game from drowning the character.",
+		},
+		{
+			id = "gp_no_water_physics", feature = "move.no_water_physics", group = "move", kind = "toggle",
+			name = "no water physics", default = false,
+			tooltip = "Stops the character from swimming in the water.",
+		},
+		{
+			id = "gp_multi_use", feature = "move.multi_use", group = "move", kind = "toggle",
+			name = "multi use", default = false,
+			tooltip = "Uses the item in your hand more than once.",
+		},
+		{
+			id = "gp_multi_use_times", feature = "move.multi_use", group = "move", kind = "slider",
+			name = "use times", default = 2, min = 1, max = 10, interval = 1,
+			tooltip = "How many times the item is used.",
+		},
+		{
+			id = "gp_remove_mines", feature = "move.mines", group = "move", kind = "toggle",
+			name = "remove mines", default = false,
+			tooltip = "Removes the landmines that are lying on the map.",
+		},
 
 		-- world and view -------------------------------------------------
 		{
@@ -5379,6 +7859,76 @@ return function(ctx)
 			tooltip = "How far the camera is zoomed in.",
 		},
 		{
+			id = "gp_aspect_ratio", feature = "view.aspect", group = "view", kind = "toggle",
+			name = "aspect ratio", default = false,
+			tooltip = "Stretches the picture of the camera.",
+		},
+		{
+			id = "gp_ratio_vertical", feature = "view.aspect", group = "view", kind = "slider",
+			name = "vertical ratio", default = 100, min = 1, max = 100, interval = 0.1, suffix = "%",
+			tooltip = "How tall the picture of the camera is.",
+		},
+		{
+			id = "gp_ratio_horizontal", feature = "view.aspect", group = "view", kind = "slider",
+			name = "horizontal ratio", default = 100, min = 1, max = 100, interval = 0.1, suffix = "%",
+			tooltip = "How wide the picture of the camera is.",
+		},
+		{
+			id = "gp_screen_removals", feature = "view.screen_removals", group = "view", kind = "toggle",
+			name = "screen effect removal", default = false,
+			tooltip = "Hides the effects the game draws over the picture.",
+		},
+		{
+			id = "gp_remove_elements", feature = "view.screen_removals", group = "view", kind = "dropdown",
+			name = "removals", default = { "Visor" }, items = UI_REMOVALS, multi = true,
+			tooltip = "The effects that are taken off the screen.",
+		},
+		{
+			id = "gp_override_whiz", feature = "view.whiz", group = "view", kind = "toggle",
+			name = "override whiz volume", default = false,
+			tooltip = "Changes how loud the whiz of the game is.",
+		},
+		{
+			id = "gp_whiz_volume", feature = "view.whiz", group = "view", kind = "slider",
+			name = "whiz volume", default = 0.5, min = 0, max = 2, interval = 0.01,
+			tooltip = "How loud the whiz of the game is.",
+		},
+		{
+			id = "gp_look_indicator", feature = "view.look_indicator", group = "view", kind = "toggle",
+			name = "look indicator", default = false,
+			tooltip = "Shows how far the other players are looking away from you.",
+		},
+		{
+			id = "gp_look_threshold", feature = "view.look_indicator", group = "view", kind = "slider",
+			name = "look threshold", default = 85, min = 75, max = 100, interval = 1, suffix = "%",
+			tooltip = "How close the player has to look at you before it is listed.",
+		},
+		{
+			id = "gp_look_text_color", feature = "view.look_indicator", group = "view", kind = "colorpicker",
+			name = "look text colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the look indicator.",
+		},
+		{
+			id = "gp_look_outline_color", feature = "view.look_indicator", group = "view", kind = "colorpicker",
+			name = "look outline colour", default = Color3.fromRGB(0, 0, 0), alpha = 1,
+			tooltip = "The colour of the outline around the look indicator.",
+		},
+		{
+			id = "gp_visualize_pitch", feature = "view.visualize_pitch", group = "view", kind = "toggle",
+			name = "visualise pitch", default = false,
+			tooltip = "Shows the pitch of the character as it is reported to the server.",
+		},
+		{
+			id = "gp_hit_effect", feature = "view.hit_effect", group = "view", kind = "toggle",
+			name = "hit and kill effect", default = false,
+			tooltip = "Bursts sparkles where a shot hit.",
+		},
+		{
+			id = "gp_hit_effect_amount", feature = "view.hit_effect", group = "view", kind = "slider",
+			name = "sparkle amount", default = 100, min = 1, max = 300, interval = 1,
+			tooltip = "How many sparkles the burst has.",
+		},
+		{
 			id = "gp_world_time", feature = "world.time", group = "view", kind = "toggle",
 			name = "time of day", default = false,
 			tooltip = "Locks the time of the day.",
@@ -5458,6 +8008,81 @@ return function(ctx)
 			name = "bloom threshold", default = 1, min = 0, max = 3, interval = 0.05,
 			tooltip = "How bright a pixel has to be before it blooms.",
 		},
+		{
+			id = "gp_no_clouds", feature = "world.clouds", group = "view", kind = "toggle",
+			name = "remove clouds", default = false,
+			tooltip = "Hides the clouds over the map.",
+		},
+		{
+			id = "gp_skybox", feature = "world.skybox", group = "view", kind = "dropdown",
+			name = "skybox", default = "None", items = SKYBOXES,
+			tooltip = "The sky that is drawn behind the map.",
+		},
+		{
+			id = "gp_potato", feature = "world.potato", group = "view", kind = "toggle",
+			name = "extreme potato mode", default = false,
+			tooltip = "Turns the map into a flat, grey block.",
+		},
+		{
+			id = "gp_override_glare", feature = "world.glare", group = "view", kind = "toggle",
+			name = "override glare", default = false,
+			tooltip = "Changes how strong the glare of the lighting is.",
+		},
+		{
+			id = "gp_glare", feature = "world.glare", group = "view", kind = "slider",
+			name = "glare", default = 0, min = 0, max = 1, interval = 0.01,
+			tooltip = "How strong the glare of the lighting is.",
+		},
+		{
+			id = "gp_override_haze", feature = "world.haze", group = "view", kind = "toggle",
+			name = "override haze", default = false,
+			tooltip = "Changes how strong the haze of the lighting is.",
+		},
+		{
+			id = "gp_haze", feature = "world.haze", group = "view", kind = "slider",
+			name = "haze", default = 0, min = 0, max = 1, interval = 0.01,
+			tooltip = "How strong the haze of the lighting is.",
+		},
+		{
+			id = "gp_terrain_colours", feature = "world.terrain", group = "view", kind = "toggle",
+			name = "terrain colours", default = false,
+			tooltip = "Repaints the ground of the map.",
+		},
+		{
+			id = "gp_terrain_grass", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "grass colour", default = Color3.fromRGB(106, 168, 79), alpha = 1,
+			tooltip = "The colour of the grass.",
+		},
+		{
+			id = "gp_terrain_ground", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "ground colour", default = Color3.fromRGB(205, 197, 161), alpha = 1,
+			tooltip = "The colour of the ground.",
+		},
+		{
+			id = "gp_terrain_leafy", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "leafy grass colour", default = Color3.fromRGB(111, 156, 71), alpha = 1,
+			tooltip = "The colour of the leafy grass.",
+		},
+		{
+			id = "gp_terrain_rock", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "rock colour", default = Color3.fromRGB(136, 129, 127), alpha = 1,
+			tooltip = "The colour of the rock.",
+		},
+		{
+			id = "gp_terrain_sand", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "sand colour", default = Color3.fromRGB(219, 207, 163), alpha = 1,
+			tooltip = "The colour of the sand.",
+		},
+		{
+			id = "gp_show_extractions", feature = "world.objects", group = "view", kind = "toggle",
+			name = "show extractions", default = false,
+			tooltip = "Marks the places where you can leave the map.",
+		},
+		{
+			id = "gp_show_cars", feature = "world.objects", group = "view", kind = "toggle",
+			name = "show cars", default = false,
+			tooltip = "Marks the cars that are on the map.",
+		},
 
 		-- hud -----------------------------------------------------------
 		{
@@ -5494,6 +8119,86 @@ return function(ctx)
 			id = "gp_notifiers", feature = "hud.notifiers", group = "hud", kind = "toggle",
 			name = "notifiers", default = false,
 			tooltip = "Tells you when somebody joins, leaves or reports you.",
+		},
+		{
+			id = "gp_bullet_impacts", feature = "hud.bullet_impacts", group = "hud", kind = "toggle",
+			name = "bullet impacts", default = false,
+			tooltip = "Shows where the bullets of the other players hit.",
+		},
+		{
+			id = "gp_bullet_material", feature = "hud.bullet_impacts", group = "hud", kind = "dropdown",
+			name = "impact material", default = "ForceField", items = BULLET_MATERIALS,
+			tooltip = "The material of the mark a bullet leaves.",
+		},
+		{
+			id = "gp_bullet_color", feature = "hud.bullet_impacts", group = "hud", kind = "colorpicker",
+			name = "impact colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the mark a bullet leaves.",
+		},
+		{
+			id = "gp_bullet_lifetime", feature = "hud.bullet_impacts", group = "hud", kind = "slider",
+			name = "impact lifetime", default = 1.5, min = 0.1, max = 10, interval = 0.1, suffix = "s",
+			tooltip = "How long the mark of a bullet stays.",
+		},
+		{
+			id = "gp_hit_vfx", feature = "hud.hit_vfx", group = "hud", kind = "toggle",
+			name = "hit vfx", default = false,
+			tooltip = "Puts a burst of particles where your shot hit.",
+		},
+		{
+			id = "gp_hit_vfx_particles", feature = "hud.hit_vfx", group = "hud", kind = "dropdown",
+			name = "particles", default = { "Shards" }, items = HIT_VFX_PARTICLES, multi = true,
+			tooltip = "The particles of the hit burst.",
+		},
+		{
+			id = "gp_hit_vfx_color", feature = "hud.hit_vfx", group = "hud", kind = "colorpicker",
+			name = "vfx colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the hit burst.",
+		},
+		{
+			id = "gp_hit_vfx_rate", feature = "hud.hit_vfx", group = "hud", kind = "slider",
+			name = "vfx rate", default = 40, min = 10, max = 100, interval = 1,
+			tooltip = "How many particles the hit burst has.",
+		},
+		{
+			id = "gp_hit_vfx_lifetime", feature = "hud.hit_vfx", group = "hud", kind = "slider",
+			name = "vfx lifetime", default = 0.3, min = 0.1, max = 1, interval = 0.1, suffix = "s",
+			tooltip = "How long the particles of the hit burst live.",
+		},
+		{
+			id = "gp_session_data", feature = "hud.session_data", group = "hud", kind = "toggle",
+			name = "session data", default = false,
+			tooltip = "Shows the numbers of the session next to the screen.",
+		},
+		{
+			id = "gp_data_elements", feature = "hud.session_data", group = "hud", kind = "dropdown",
+			name = "data elements", default = { "KD", "Kills", "Deaths" }, items = SESSION_DATA_ELEMENTS, multi = true,
+			tooltip = "The numbers of the session that are shown.",
+		},
+		{
+			id = "gp_spoof_client_data", feature = "hud.session_data", group = "hud", kind = "toggle",
+			name = "spoof client data", default = false,
+			tooltip = "Shows the data of the server instead of the data of the client.",
+		},
+		{
+			id = "gp_client_info", feature = "hud.session_data", group = "hud", kind = "dropdown",
+			name = "server info elements", default = { "User ID" }, items = CLIENT_INFO_ELEMENTS, multi = true,
+			tooltip = "The parts of the server info that are shown.",
+		},
+		{
+			id = "gp_client_removals", feature = "hud.session_data", group = "hud", kind = "dropdown",
+			name = "client info removals", default = { "Network Data", "Client FPS" }, items = CLIENT_INFO_REMOVALS, multi = true,
+			tooltip = "The parts of the server info that are hidden.",
+		},
+		{
+			id = "gp_hide_ui", feature = "hud.session_data", group = "hud", kind = "toggle",
+			name = "hide ui", default = false,
+			tooltip = "Hides the interface of the game.",
+		},
+		{
+			id = "gp_hide_elements", feature = "hud.session_data", group = "hud", kind = "dropdown",
+			name = "hide elements", default = { "Main Gui", "Server Info" }, items = HIDE_ELEMENTS, multi = true,
+			tooltip = "The parts of the interface that are hidden.",
 		},
 
 		-- utility -------------------------------------------------------
@@ -5582,6 +8287,106 @@ return function(ctx)
 			name = "sort inventory", default = false,
 			tooltip = "Sorts the items in your inventory.",
 		},
+		{
+			id = "gp_mod_detector", feature = "util.detector", group = "util", kind = "toggle",
+			name = "mod detector", default = false,
+			tooltip = "Looks for the players that use a premium or an admin account.",
+		},
+		{
+			id = "gp_cheat_detector", feature = "util.detector", group = "util", kind = "toggle",
+			name = "cheater detector", default = false,
+			tooltip = "Looks for the players with a kill and death ratio that is too good.",
+		},
+		{
+			id = "gp_play_animation", feature = "util.animation", group = "util", kind = "toggle",
+			name = "play animation", default = false,
+			tooltip = "Plays an animation of the game on your character.",
+		},
+		{
+			id = "gp_animation_id", feature = "util.animation", group = "util", kind = "textbox",
+			name = "animation id", default = "", placeholder = "enter animation id",
+			tooltip = "The number of the animation asset, without the rbxassetid prefix.",
+		},
+		{
+			id = "gp_animation_time", feature = "util.animation", group = "util", kind = "slider",
+			name = "time position", default = 0, min = 0, max = 15, interval = 0.1,
+			tooltip = "Where in the animation the playback starts.",
+		},
+		{
+			id = "gp_animation_speed", feature = "util.animation", group = "util", kind = "slider",
+			name = "animation speed", default = 0, min = 0, max = 10, interval = 0.1,
+			tooltip = "How fast the animation plays.",
+		},
+		{
+			id = "gp_custom_pitch", feature = "util.pitch", group = "util", kind = "toggle",
+			name = "custom pitch", default = false,
+			tooltip = "Reports the character with a pitch of your own.",
+		},
+		{
+			id = "gp_pitch_value", feature = "util.pitch", group = "util", kind = "slider",
+			name = "pitch value", default = 0, min = -0.7, max = 0.7, interval = 0.1,
+			tooltip = "The pitch that is reported to the server.",
+		},
+		{
+			id = "gp_trash_talk", feature = "util.trash_talk", group = "util", kind = "toggle",
+			name = "trash talk", default = false,
+			tooltip = "Says a line in the chat.",
+		},
+		{
+			id = "gp_trash_talk_type", feature = "util.trash_talk", group = "util", kind = "dropdown",
+			name = "trash talk type", default = "Backtrack", items = TRASH_TALK_TYPES,
+			tooltip = "The kind of line that is said.",
+		},
+		{
+			id = "gp_trash_talk_bind", feature = "util.trash_talk", group = "util", kind = "keybind",
+			name = "trash talk bind", default = Enum.KeyCode.T, mode = "hold",
+			tooltip = "A line is said while this key is held.",
+		},
+		{
+			id = "gp_reset_character", feature = "util.reset_character", group = "util", kind = "button",
+			name = "reset character",
+			tooltip = "Resets your character at once. It counts as a death.",
+		},
+		{
+			id = "gp_detonation_mode", feature = "util.landmines", group = "util", kind = "dropdown",
+			name = "detonation mode", default = "All", items = DETONATION_MODES,
+			tooltip = "Whether every landmine is detonated or only the closest one.",
+		},
+		{
+			id = "gp_explode_mines", feature = "util.landmines", group = "util", kind = "button",
+			name = "explode landmines",
+			tooltip = "Detonates every landmine that is lying on the map.",
+		},
+		{
+			id = "gp_uaz_spawn_type", feature = "util.spawn_uaz", group = "util", kind = "dropdown",
+			name = "uaz spawn type", default = "Nearest", items = UAZ_SPAWN_TYPES,
+			tooltip = "Which of the cars of the map is moved to you.",
+		},
+		{
+			id = "gp_spawn_uaz", feature = "util.spawn_uaz", group = "util", kind = "button",
+			name = "spawn uaz",
+			tooltip = "Moves the closest car of the map to your position.",
+		},
+		{
+			id = "gp_unlock_skins", feature = "item.skins", group = "util", kind = "toggle",
+			name = "unlock all skins", default = false,
+			tooltip = "Unlocks every skin of the game on the client.",
+		},
+		{
+			id = "gp_traders", feature = "item.traders", group = "util", kind = "dropdown",
+			name = "traders", default = { "Blaze", "Mihkel", "Nurse", "Seryozha" }, items = TRADERS, multi = true,
+			tooltip = "The traders the buttons work with.",
+		},
+		{
+			id = "gp_teleport_traders", feature = "item.traders", group = "util", kind = "button",
+			name = "teleport traders",
+			tooltip = "Brings the chosen traders to you.",
+		},
+		{
+			id = "gp_unlock_traders", feature = "item.traders", group = "util", kind = "button",
+			name = "unlock traders",
+			tooltip = "Unlocks the traders that are behind a quest.",
+		},
 	}
 
 	----------------------------------------------------------------- state
@@ -5621,6 +8426,7 @@ return function(ctx)
 		bulletModule = nil,
 		hooks = {},
 		target = nil,
+		bullets = {},
 	}
 
 	local function safeFind(root, name)
@@ -5889,6 +8695,70 @@ return function(ctx)
 		return false
 	end
 
+	-- The keys that are held down right now. The library reports whether a
+	-- binding is active, but a feature that is held down needs the key
+	-- itself, so the input is watched here as well.
+	local heldKeys = {}
+
+	OVX.connect(UserInputService.InputBegan, function(input)
+		if not input then
+			return
+		end
+		if input.KeyCode ~= nil then
+			heldKeys[input.KeyCode] = true
+		end
+		if input.UserInputType ~= nil then
+			heldKeys[input.UserInputType] = true
+		end
+	end)
+
+	OVX.connect(UserInputService.InputEnded, function(input)
+		if not input then
+			return
+		end
+		if input.KeyCode ~= nil then
+			heldKeys[input.KeyCode] = false
+		end
+		if input.UserInputType ~= nil then
+			heldKeys[input.UserInputType] = false
+		end
+	end)
+
+	-- The key a binding of the gameplay tab is bound to.
+	local function bindKey(id)
+		local value = flags[id]
+		if type(value) == "table" then
+			return value.key
+		end
+		return value
+	end
+
+	-- True while the key of a binding is held down.
+	local function bindHeld(id)
+		local value = flags[id]
+		if type(value) ~= "table" then
+			return false
+		end
+		if value.mode == "hold" and value.active then
+			return true
+		end
+		local key = value.key
+		if key == nil or key == "..." or key == "Unbind" then
+			return false
+		end
+		return heldKeys[key] == true
+	end
+
+	-- True when the feature may run. A binding without a key runs all the
+	-- time, a binding with a key only runs while the key is held down.
+	local function bindReady(id)
+		local key = bindKey(id)
+		if key == nil or key == "..." or key == "Unbind" then
+			return true
+		end
+		return bindHeld(id)
+	end
+
 	---------------------------------------------------------------- drawing
 	-- A single screen gui holds everything the gameplay layer draws. The
 	-- objects are pooled, so the layer does not create instances every
@@ -5995,7 +8865,7 @@ return function(ctx)
 		return nil
 	end
 
-	local function drawText(position, text, color, size, alignment, font)
+	local function drawText(position, text, color, size, alignment, font, outlineColor)
 		local label = takeLabel()
 		label.Text = text
 		label.TextColor3 = color
@@ -6005,6 +8875,12 @@ return function(ctx)
 		label.TextXAlignment = alignment or Enum.TextXAlignment.Left
 		if font then
 			label.Font = FONT_MAP[font] or Enum.Font.Gotham
+		end
+		if outlineColor then
+			label.TextStrokeColor3 = outlineColor
+			label.TextStrokeTransparency = 0
+		else
+			label.TextStrokeTransparency = 1
 		end
 		return label
 	end
@@ -6249,6 +9125,7 @@ return function(ctx)
 				"walkCycle",
 				"sprintCycle",
 				"strafeTilt",
+				"leanAlpha",
 			}) do
 				local spring = rawget(springs, name)
 				if type(spring) == "table" then
@@ -6276,6 +9153,16 @@ return function(ctx)
 				if G.gp_no_bob and name ~= "cameraRecoil" and name ~= "recoilRot" then
 					force = 0
 					speed = 0
+				end
+				if name == "leanAlpha" then
+					-- the instant lean stops the weapon from leaning over
+					if G.gp_instant_lean then
+						force = 25
+						speed = 50
+					else
+						force = defaults.Force
+						speed = defaults.Speed
+					end
 				end
 				spring.Force = force
 				spring.Speed = speed
@@ -6337,7 +9224,13 @@ return function(ctx)
 				if G.gp_silent_aim and gp.target and gp.target.part and chance(G.gp_hitchance) then
 					local part = gp.target.part
 					local origin = gp.aimPart and gp.aimPart.Position or gp.camera.CFrame.Position
-					local direction = unit(subtract(part.Position, origin))
+					-- the lift raises the hitbox the shot goes to, so it
+					-- lands above the shoulder of the target
+					local destination = part.Position
+					if G.gp_lift_hitbox then
+						destination = add(destination, Vector3.new(0, G.gp_lift_height or 2, 0))
+					end
+					local direction = unit(subtract(destination, origin))
 					local oldCFrame = gp.aimPart and gp.aimPart.CFrame
 					if gp.aimPart then
 						local ok, cf = pcall(function()
@@ -6365,6 +9258,24 @@ return function(ctx)
 									os.clock()
 								)
 							end)
+						end
+					end
+
+					-- the bullets of the game are watched, so the mark of a
+					-- hit can be put where the bullet ended
+					if G.gp_bullet_impacts and result[1] then
+						local bullet = result[1]
+						local initial = destination
+						pcall(function()
+							if bullet.Position then
+								initial = bullet.Position
+							elseif bullet.PrimaryPart and bullet.PrimaryPart.Position then
+								initial = bullet.PrimaryPart.Position
+							end
+						end)
+						gp.bullets[#gp.bullets + 1] = { bullet = bullet, position = initial }
+						if #gp.bullets > 64 then
+							table.remove(gp.bullets, 1)
 						end
 					end
 
@@ -6400,12 +9311,24 @@ return function(ctx)
 	------------------------------------------------------------------ mount
 	local mounted = false
 
+	-- The buttons of the gameplay tab do not change a value, they run an
+	-- action. The behaviour module owns the actions, the core only wires
+	-- them to the rows of the menu.
+	local actions = {}
+	-- the api of the last frame, so a button can reach the engine
+	local lastApi = nil
+	-- the api is built further down, it needs the helpers of this file
+	local buildApi
+
 	local function applySetting(setting, value)
 		G[setting.id] = value
-		if setting.id == "gp_no_recoil" or setting.id == "gp_no_bob" then
+		if setting.id == "gp_no_recoil" or setting.id == "gp_no_bob" or setting.id == "gp_instant_lean" then
 			applySprings()
 		end
 		if setting.id == "gp_silent_aim" or setting.id == "gp_rapid_fire" then
+			hookWeaponSettings()
+		end
+		if setting.id == "gp_instant_mosin" or setting.id == "gp_instant_equip" then
 			hookWeaponSettings()
 		end
 	end
@@ -6472,7 +9395,15 @@ return function(ctx)
 			elseif setting.kind == "dropdown" then
 				properties.items = setting.items
 				properties.default = setting.default
+				properties.multi = setting.multi == true
 				properties.callback = function(value)
+					if setting.multi then
+						if type(value) == "string" then
+							value = { value }
+						elseif type(value) ~= "table" then
+							value = {}
+						end
+					end
 					applySetting(setting, value)
 				end
 				section:dropdown(properties)
@@ -6483,6 +9414,32 @@ return function(ctx)
 					applySetting(setting, color)
 				end
 				section:colorpicker(properties)
+			elseif setting.kind == "keybind" then
+				properties.default = setting.default
+				properties.mode = setting.mode or "hold"
+				properties.keybind_name = setting.name
+				properties.callback = function(active)
+					-- the key itself is read from the flags every frame, so
+					-- only the state of the binding is kept here
+					G[setting.id] = active == true
+				end
+				section:keybind(properties)
+			elseif setting.kind == "textbox" then
+				properties.default = setting.default
+				properties.placeholder = setting.placeholder
+				properties.callback = function(text)
+					applySetting(setting, text)
+				end
+				section:textbox(properties)
+			elseif setting.kind == "button" then
+				actions[setting.id] = true
+				properties.callback = function()
+					local action = features and features.actions and features.actions[setting.id]
+					if type(action) == "function" then
+						pcall(action, lastApi)
+					end
+				end
+				section:button(properties)
 			end
 		end
 
@@ -6498,10 +9455,16 @@ return function(ctx)
 		-- first feature is switched on
 		ensureOverlay()
 
+		-- the api is built before the buttons are used, so a button that
+		-- is pressed in the first frame already finds the engine
+		lastApi = lastApi or buildApi()
+
 		OVX.gameplay = {
 			settings = G,
 			definitions = BY_ID,
 			adapter = gp,
+			actions = actions,
+			api = lastApi,
 		}
 
 		if features and type(features.mount) == "function" then
@@ -6512,56 +9475,66 @@ return function(ctx)
 	end
 
 	------------------------------------------------------------------- loop
+	-- The api is built once and kept, so a button that is pressed between
+	-- two frames still finds the engine objects.
+	buildApi = function()
+		return {
+			G = G,
+			gp = gp,
+			OVX = OVX,
+			flags = flags,
+			draw = {
+				line = drawLine,
+				box = drawBox,
+				text = drawText,
+			},
+			helpers = {
+				magnitude = magnitude,
+				subtract = subtract,
+				add = add,
+				scale = scale,
+				unit = unit,
+				distance = distance,
+				chance = chance,
+				isAlive = isAlive,
+				friendly = friendly,
+				collectTargets = collectTargets,
+				sortTargets = sortTargets,
+				acquireTarget = acquireTarget,
+				choosePart = choosePart,
+				targetPart = targetPart,
+				isVisible = isVisible,
+				worldToScreen = worldToScreen,
+				safeFind = safeFind,
+				bindKey = bindKey,
+				bindHeld = bindHeld,
+				bindReady = bindReady,
+			},
+			hooks = {
+				method = hookMethod,
+				weaponSettings = hookWeaponSettings,
+				bullet = hookBullet,
+				springs = hookSprings,
+				remotes = hookRemotes,
+			},
+			world = {
+				defaults = worldDefaults,
+				remember = rememberWorld,
+				restore = restoreWorld,
+			},
+		}
+	end
+
 	local function update()
 		if not OVX.running() then
 			return
 		end
 
 		beginFrame()
+		lastApi = lastApi or buildApi()
 		local ok, err = pcall(function()
 			if features and features.update then
-				features.update({
-					G = G,
-					gp = gp,
-					OVX = OVX,
-					flags = flags,
-					draw = {
-						line = drawLine,
-						box = drawBox,
-						text = drawText,
-					},
-					helpers = {
-						magnitude = magnitude,
-						subtract = subtract,
-						add = add,
-						scale = scale,
-						unit = unit,
-						distance = distance,
-						chance = chance,
-						isAlive = isAlive,
-						friendly = friendly,
-						collectTargets = collectTargets,
-						sortTargets = sortTargets,
-						acquireTarget = acquireTarget,
-						choosePart = choosePart,
-						targetPart = targetPart,
-						isVisible = isVisible,
-						worldToScreen = worldToScreen,
-						safeFind = safeFind,
-					},
-					hooks = {
-						method = hookMethod,
-						weaponSettings = hookWeaponSettings,
-						bullet = hookBullet,
-						springs = hookSprings,
-						remotes = hookRemotes,
-					},
-					world = {
-						defaults = worldDefaults,
-						remember = rememberWorld,
-						restore = restoreWorld,
-					},
-				})
+				features.update(lastApi)
 			end
 		end)
 		if not ok then

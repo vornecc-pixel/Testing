@@ -15,14 +15,17 @@ version should look like. This document is about what was actually built.
 
 | | |
 | --- | --- |
-| Gameplay rows in the menu | **166** |
-| Canonical features implemented | **79 of 128** |
+| Gameplay rows in the menu | **283** |
+| Canonical features implemented | **128 of 128** |
 | Tier 1 features implemented | **32 of 32** |
+| Tier 2 features implemented | **47 of 47** |
+| Tier 3 features implemented | **49 of 49** |
 | Tabs | `gameplay` (aim, gun mods, desync, esp, movement, world & view, hud, utility) |
 | Module | `src/ovx/gameplay.lua` (state, adapter, menu, hooks) and `src/ovx/gameplay_features.lua` (the behaviour) |
 
-Every row of the gameplay tab is a real setting with a flag, so it is saved
-and restored with the profiles like the rest of the menu.
+Every stateful row of the gameplay tab is a real setting with a flag, so it is
+saved and restored with the profiles like the rest of the menu; one-shot
+utility actions sit in the same unified `utility` group as direct buttons.
 
 ---
 
@@ -43,6 +46,10 @@ and restored with the profiles like the rest of the menu.
 | Snapline | snapline, snapline thickness, snapline colour, snapline colour 2 | **backtrack.tech** is the only one with a line from the mouse |
 | Inventory viewer | inventory viewer | **Pin.Reta** shows the full inventory, backtrack the colours |
 | Item finder | item finder, item finder glow | **Pin.Reta** |
+| Lift enemy hitboxes | lift enemy hitboxes, lift height | **Pin.Reta** raises the targeted hitbox point above the shoulder |
+| Aim assist | aim assist, aim assist method, aim assist smoothing, aim assist bind | **backtrack.tech** offers both Camera lerp and Mouse displacement |
+| Instant equip | instant equip | **backtrack.tech** skips the viewmodel Equip track |
+| Crosshair target status | crosshair target status, status bar width, status bar height, status bar offset | **Pin.Reta** draws the shot-quality bar below the crosshair |
 
 The silent aim is the same shape as in Tomboy Hook: the aim part of the view
 model is pointed at the target for the length of the bullet creation and put
@@ -64,6 +71,9 @@ Tomboy Hook does it.
 | Remove obstructions | remove obstructions | **backtrack.tech** |
 | Double tap | double tap | **backtrack.tech** fires the bullet twice |
 | Remove muzzle flash | remove muzzle flash | all three |
+| Remove sprint animation | remove sprint animation | **backtrack.tech** suppresses the sprinting weapon animation state |
+| Rapid knife | rapid knife, swing rate | **backtrack.tech** accelerates melee Use / UseAlt / Stab tracks |
+| Instant mosin / rifle recoil | instant mosin | **Tomboy Hook** zeroes and restores each ammo type's `RecoilStrength` |
 
 The gun mods edit the weapon settings table of the game itself. The table is
 not reachable from the script tree, so it is found the way both backtrack.tech
@@ -79,7 +89,9 @@ are found the same way.
 | Resolve desync | resolve desync | **Tomboy Hook** reads the verified position of the game |
 | Server position | server position, ghost glow, ghost transparency | **backtrack.tech** draws a ghost of the verified position |
 | Floor clip | floor clip | all three |
-| Underground resolver | underground resolver, resolver depth, resolver timeout | **backtrack.tech** is the only one with a depth and a timeout |
+| Underground resolver | underground resolver, resolver depth, resolver timeout, ug resolver, ug resolver bind, ug resolver depth | **backtrack.tech** brings the timed drop, **Tomboy Hook** brings the held depth bind |
+| Sky peek & TP peek | sky peek, sky peek height, sky peek timeout, tp peek, tp peek height, tp peek timeout, sit on resolve | **backtrack.tech** |
+| Server resolver & stream sync | server resolver, stream sync | **backtrack.tech** syncs verified server coordinates and streams hidden players |
 
 ### ESP
 
@@ -93,6 +105,9 @@ are found the same way.
 | Visible and invisible markers | visible marker, invisible marker | **Pin.Reta** |
 | Chams | chams, chams style, chams colour, chams intensity, chams saturation | **Tomboy Hook** has eight styles, backtrack the glow and the highlight |
 | Object ESP | object esp | **Pin.Reta** and backtrack |
+| Desyncing ESP | desyncing esp, desyncing threshold, desyncing colour, desyncing outline | **backtrack.tech** flags players whose verified position diverges from their character |
+| Corpse ESP | corpse esp, corpse name, corpse distance, corpse outline, corpse colour, corpse outline colour, own corpse, own corpse colour | **backtrack.tech** |
+| High-KD & surrounding ESP | high kd marker, other players marker, other esp distance | **Pin.Reta** and **Tomboy Hook** |
 
 ### World, movement, view, hud and utility
 
@@ -124,6 +139,10 @@ are found the same way.
 | Rotation spoofer | rotation spoofer, roll, pitch, yaw, spin rotation, spin speed | **backtrack.tech** |
 | Force render | force render | **Pin.Reta** |
 | Sort inventory | sort inventory | all three |
+| Movement extras | jump hack, jump height, instant lean, no drown, remove water physics, remove landmines, multi use, multi use times | **backtrack.tech** |
+| World & view extras | skybox, extreme potato mode, override glare/haze, no clouds, terrain colours, show extractions/cars, aspect ratio, custom offset, screen removals, override whiz, look indicator, pitch visualizer, bullet impacts | **backtrack.tech** and **Tomboy Hook** |
+| HUD extras | hit effect, hit vfx, session data, spoof client data, hide ui | **backtrack.tech** and **Tomboy Hook** |
+| Utility extras | mod detector, cheater detector, play animation, custom pitch, trash talk, unlock skins, reset character, explode landmines, spawn uaz, teleport/unlock traders | **Pin.Reta** (detectors) and **backtrack.tech** (animations, pitch, chat, skins, world actions) |
 
 ---
 
@@ -149,7 +168,7 @@ agree.
 
 ### The menu
 
-166 rows in two columns are one long list, so the tab is organised with
+283 rows in two columns are one long list, so the tab is organised with
 compact **quick tabs**. `src/ovx/gameplay_menu.lua` builds a strip of small
 buttons on top of the columns: one per group, plus an `all` button that shows
 every group again. Only the group that is open stays visible, the others are
@@ -199,31 +218,23 @@ would make the layer expensive.
 
 ---
 
-## What is not implemented
+## Complete canonical coverage
 
-The remaining **49** canonical features are not in the menu. They are the
-situational ones of the three scripts: the aim assist of backtrack.tech, the
-hitbox lift of Pin.Reta, the sky peek and the tp peek of backtrack.tech, the
-terrain colours, the clouds and the skybox, the extreme potato mode, the
-multi use and the mines, the aspect ratio and the screen removals, the hit
-vfx and the bullet impacts, the session data and the client data spoofing,
-the skins and the traders, the detector, the custom pitch, the trash talk and
-the three exploit buttons.
+All **128** canonical features across Tier 1 (**32**), Tier 2 (**47**) and
+Tier 3 (**49**) are implemented in this single unified build without donor
+variants, feature selectors or comparison modes. For each canonical feature,
+the strongest donor implementation was selected and adapted directly into the
+OVX gameplay engine.
 
-They are listed as `not implemented` in the OverTonight column of
-[`lucky-feature-shortlist.md`](lucky-feature-shortlist.md), so the gap is
-visible instead of hidden. The reason is the same for all of them: they are
-either situational, they need a part of the game that cannot be found
-without the game itself, or they are more dangerous than they are useful.
+Every canonical entry in [`lucky-feature-shortlist.md`](lucky-feature-shortlist.md)
+resolves to concrete OverTonight rows, with **0** `not implemented` gaps left.
 
-The full control matrix in
-[`lucky-comparison.md`](lucky-comparison.md) is joined against the same
-taxonomy, so it agrees with the shortlist by construction. Of the **947**
-controls of the three artifacts, **716** now point at an OverTonight
-equivalent: the **680** gameplay controls that belong to an implemented
-feature, plus the interface controls OverTonight already answered. The
-remaining **231** rows are the **139** controls of the **49** unimplemented
-features and the menu chrome of the three scripts, which is not gameplay.
+The full control matrix in [`lucky-comparison.md`](lucky-comparison.md) is
+joined against the same taxonomy, so it agrees with the shortlist by
+construction. Of the **947** controls of the three artifacts, **851** point at
+an OverTonight equivalent: all **819** gameplay controls across the **128**
+canonical features, plus the interface controls OverTonight answers. The
+remaining **96** rows are donor-specific menu chrome, which is not gameplay.
 
 ---
 
@@ -257,13 +268,13 @@ properties, attributes, raycast parameters and sounds.
 ```
 $ ./tools/test.sh
 ...
-✓ 159 checks passed
+✓ 163 checks passed
 ...
 ✓ 94 checks passed
 ...
 ✓ 25 preview checks passed
 ...
-documentation is in sync (166 gameplay rows, 128 features, 819 controls)
+documentation is in sync (283 gameplay rows, 128 features, 819 controls)
 ```
 
 ---

@@ -316,6 +316,11 @@ return function(ctx)
 			return function(value)
 				cfg.set(value)
 			end
+		elseif kind == "button" then
+			-- a button has no value, it runs an action instead
+			return function()
+				return false
+			end
 		end
 		return function(value)
 			cfg.set(value)
@@ -394,7 +399,9 @@ return function(ctx)
 			local cfg = original(self, props)
 
 			entry.cfg = cfg
-			entry.flag = cfg.flag
+			-- a button has no flag of its own, it keeps the one it was
+			-- given, so it can be found like every other row
+			entry.flag = cfg.flag or props.flag
 			entry.name = props.name or cfg.name or kind
 			entry.instance = cfg.instance
 			entry.default = captureDefault(kind, cfg)

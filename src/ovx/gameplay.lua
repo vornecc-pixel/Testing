@@ -68,6 +68,42 @@ return function(ctx)
 	}
 	local CROSSHAIR_STYLES = { "Cross", "Dot", "T", "Circle" }
 	local ESP_FONTS = { "Gotham", "GothamBold", "Code", "SourceSans", "Arial" }
+	-- The choices of the rows that came in from the artifacts. Every list
+	-- here is the merged version: the donor variants and the donor
+	-- selectors are gone, one list per row is left.
+	local AIM_ASSIST_METHODS = { "Camera", "Mouse" }
+	local UI_REMOVALS = {
+		"Flashbang",
+		"Gas Mask",
+		"Parallax",
+		"Visor",
+		"Inventory Background",
+		"Inventory Blur",
+		"Inventory Decoration",
+	}
+	local SKYBOXES = {
+		"None",
+		"Default",
+		"Nebula",
+		"Blue Nebula",
+		"Setting Hills",
+		"Blue Aurora",
+		"Red Aurora",
+		"Pink Vision",
+		"Twilight",
+		"Distopia",
+		"Peaceful",
+	}
+	local BULLET_MATERIALS = { "ForceField", "Glass", "Neon", "SmoothPlastic" }
+	local HIT_VFX_PARTICLES = { "Glow", "Shards", "Shine", "Star" }
+	local SESSION_DATA_ELEMENTS = { "Player Count", "Server Time", "Weather", "KD", "Kills", "Deaths" }
+	local CLIENT_INFO_ELEMENTS = { "Version", "User ID", "Location", "Job ID" }
+	local CLIENT_INFO_REMOVALS = { "Network Data", "Client FPS", "Server FPS" }
+	local HIDE_ELEMENTS = { "Main Gui", "Server Info" }
+	local TRADERS = { "Anna", "Blaze", "Boss", "Designer", "Jake", "Mihkel", "Nurse", "Seryozha" }
+	local TRASH_TALK_TYPES = { "Backtrack", "Casual", "Exploit", "Passive" }
+	local DETONATION_MODES = { "All", "One" }
+	local UAZ_SPAWN_TYPES = { "Farthest", "Nearest", "Random" }
 	local FONT_MAP = {
 		Gotham = Enum.Font.Gotham,
 		GothamBold = Enum.Font.GothamBold,
@@ -294,6 +330,61 @@ return function(ctx)
 			name = "item finder glow", default = 12, min = 0, max = 40, interval = 1,
 			tooltip = "The size of the glow around a wanted item.",
 		},
+		{
+			id = "gp_lift_hitbox", feature = "aim.lift", group = "aim", kind = "toggle",
+			name = "lift enemy hitboxes", default = false,
+			tooltip = "Raises the hitbox the shot goes to, so it lands above the shoulder.",
+		},
+		{
+			id = "gp_lift_height", feature = "aim.lift", group = "aim", kind = "slider",
+			name = "lift height", default = 2, min = 1, max = 10, interval = 1,
+			tooltip = "How far the hitbox is lifted, in studs.",
+		},
+		{
+			id = "gp_aim_assist", feature = "aim.assist", group = "aim", kind = "toggle",
+			name = "aim assist", default = false,
+			tooltip = "Pulls the aim towards the closest enemy.",
+		},
+		{
+			id = "gp_aim_assist_method", feature = "aim.assist", group = "aim", kind = "dropdown",
+			name = "aim assist method", default = "Camera", items = AIM_ASSIST_METHODS,
+			tooltip = "Moves the camera itself or pushes the mouse towards the target.",
+		},
+		{
+			id = "gp_aim_assist_smoothing", feature = "aim.assist", group = "aim", kind = "slider",
+			name = "aim assist smoothing", default = 20, min = 1, max = 100, interval = 1,
+			tooltip = "How soft the pull towards the target is.",
+		},
+		{
+			id = "gp_aim_assist_bind", feature = "aim.assist", group = "aim", kind = "keybind",
+			name = "aim assist bind", default = Enum.KeyCode.X, mode = "hold",
+			tooltip = "The aim assist only works while this key is held.",
+		},
+		{
+			id = "gp_instant_equip", feature = "aim.instant_equip", group = "aim", kind = "toggle",
+			name = "instant equip", default = false,
+			tooltip = "Skips the equip animation of the weapon.",
+		},
+		{
+			id = "gp_crosshair_status", feature = "aim.crosshair_status", group = "aim", kind = "toggle",
+			name = "crosshair target status", default = false,
+			tooltip = "Draws a bar below the crosshair that shows how good the shot is.",
+		},
+		{
+			id = "gp_status_width", feature = "aim.crosshair_status", group = "aim", kind = "slider",
+			name = "status bar width", default = 100, min = 10, max = 300, interval = 5,
+			tooltip = "The width of the status bar, in pixels.",
+		},
+		{
+			id = "gp_status_height", feature = "aim.crosshair_status", group = "aim", kind = "slider",
+			name = "status bar height", default = 6, min = 1, max = 50, interval = 1,
+			tooltip = "The height of the status bar, in pixels.",
+		},
+		{
+			id = "gp_status_offset", feature = "aim.crosshair_status", group = "aim", kind = "slider",
+			name = "status bar offset", default = 32, min = -100, max = 200, interval = 1,
+			tooltip = "How far below the kill bar the status bar sits, in pixels.",
+		},
 
 		-- gun mods -------------------------------------------------------
 		{
@@ -350,6 +441,31 @@ return function(ctx)
 			id = "gp_remove_muzzle", feature = "gun.muzzle", group = "gun", kind = "toggle",
 			name = "remove muzzle flash", default = false,
 			tooltip = "Hides the flash of the barrel.",
+		},
+		{
+			id = "gp_instant_lean", feature = "gun.instant_lean", group = "gun", kind = "toggle",
+			name = "instant lean", default = false,
+			tooltip = "Stops the weapon from leaning when you move.",
+		},
+		{
+			id = "gp_remove_sprint_anim", feature = "gun.sprint_anim", group = "gun", kind = "toggle",
+			name = "remove sprint animation", default = false,
+			tooltip = "Stops the sprint animation of the weapon from playing.",
+		},
+		{
+			id = "gp_rapid_knife", feature = "gun.rapid_knife", group = "gun", kind = "toggle",
+			name = "rapid knife", default = false,
+			tooltip = "Speeds the stab animation of the knife up.",
+		},
+		{
+			id = "gp_swing_rate", feature = "gun.rapid_knife", group = "gun", kind = "slider",
+			name = "swing rate", default = 1, min = 1, max = 100, interval = 1,
+			tooltip = "How fast the stab animation plays.",
+		},
+		{
+			id = "gp_instant_mosin", feature = "gun.instant_mosin", group = "gun", kind = "toggle",
+			name = "instant mosin (r7)", default = false,
+			tooltip = "Removes the recoil of every rifle of the game.",
 		},
 
 		-- desync ---------------------------------------------------------
@@ -422,6 +538,76 @@ return function(ctx)
 			id = "gp_underground_timeout", feature = "desync.underground", group = "desync", kind = "slider",
 			name = "resolver timeout", default = 250, min = 50, max = 2000, interval = 25, suffix = "ms",
 			tooltip = "How long the character stays below the map.",
+		},
+		{
+			id = "gp_custom_offset", feature = "desync.custom_offset", group = "desync", kind = "toggle",
+			name = "custom position offset", default = false,
+			tooltip = "Reports the character at another place than it really is.",
+		},
+		{
+			id = "gp_custom_offset_radius", feature = "desync.custom_offset", group = "desync", kind = "slider",
+			name = "offset radius", default = 10, min = 1, max = 100, interval = 1,
+			tooltip = "How far the reported position is moved, in studs.",
+		},
+		{
+			id = "gp_ug_resolver", feature = "desync.ug_resolver", group = "desync", kind = "toggle",
+			name = "underground bind resolver", default = false,
+			tooltip = "Holds the character under the map while the bind is held.",
+		},
+		{
+			id = "gp_ug_resolver_depth", feature = "desync.ug_resolver", group = "desync", kind = "slider",
+			name = "bind resolver depth", default = 30, min = 5, max = 100, interval = 1,
+			tooltip = "How far below the map the character is held.",
+		},
+		{
+			id = "gp_ug_resolver_bind", feature = "desync.ug_resolver", group = "desync", kind = "keybind",
+			name = "underground bind", default = Enum.KeyCode.X, mode = "hold",
+			tooltip = "The character only goes under the map while this key is held.",
+		},
+		{
+			id = "gp_server_resolver", feature = "desync.server_resolver", group = "desync", kind = "toggle",
+			name = "server desync resolver", default = false,
+			tooltip = "Follows the position the server knows instead of the one on the screen.",
+		},
+		{
+			id = "gp_stream_sync", feature = "desync.stream_sync", group = "desync", kind = "toggle",
+			name = "stream sync", default = false,
+			tooltip = "Asks the game to stream the area around the players that are hidden.",
+		},
+		{
+			id = "gp_sit_resolve", feature = "desync.sit", group = "desync", kind = "toggle",
+			name = "sit on resolve", default = false,
+			tooltip = "Sits down while a resolver moves the character.",
+		},
+		{
+			id = "gp_sky_peek", feature = "desync.sky_peek", group = "desync", kind = "toggle",
+			name = "sky peek", default = false,
+			tooltip = "Lifts the character into the air to peek over the map.",
+		},
+		{
+			id = "gp_sky_peek_height", feature = "desync.sky_peek", group = "desync", kind = "slider",
+			name = "sky peek height", default = 20, min = 1, max = 200, interval = 1,
+			tooltip = "How high the character is lifted, in studs.",
+		},
+		{
+			id = "gp_sky_peek_timeout", feature = "desync.sky_peek", group = "desync", kind = "slider",
+			name = "sky peek timeout", default = 5, min = 1, max = 60, interval = 1, suffix = "s",
+			tooltip = "How long the character stays in the air.",
+		},
+		{
+			id = "gp_tp_peek", feature = "desync.tp_peek", group = "desync", kind = "toggle",
+			name = "tp peek", default = false,
+			tooltip = "Teleports the character onto the target to peek from there.",
+		},
+		{
+			id = "gp_tp_peek_height", feature = "desync.tp_peek", group = "desync", kind = "slider",
+			name = "tp peek height", default = 5, min = 1, max = 100, interval = 1,
+			tooltip = "How far above the target the character lands, in studs.",
+		},
+		{
+			id = "gp_tp_peek_timeout", feature = "desync.tp_peek", group = "desync", kind = "slider",
+			name = "tp peek timeout", default = 5, min = 1, max = 60, interval = 1, suffix = "s",
+			tooltip = "How long the character stays on the target.",
 		},
 
 		-- esp ------------------------------------------------------------
@@ -545,6 +731,81 @@ return function(ctx)
 			name = "chams saturation", default = 1, min = 0, max = 2, interval = 0.1,
 			tooltip = "How colourful the chams are.",
 		},
+		{
+			id = "gp_desyncing", feature = "esp.desyncing", group = "esp", kind = "toggle",
+			name = "desyncing marker", default = false,
+			tooltip = "Marks the players that are further away from the server than they look.",
+		},
+		{
+			id = "gp_desyncing_threshold", feature = "esp.desyncing", group = "esp", kind = "slider",
+			name = "desyncing threshold", default = 3, min = 2, max = 6, interval = 0.1, suffix = "st",
+			tooltip = "How far the player has to be off the server position before it is marked.",
+		},
+		{
+			id = "gp_desyncing_color", feature = "esp.desyncing", group = "esp", kind = "colorpicker",
+			name = "desyncing colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour of the desyncing label.",
+		},
+		{
+			id = "gp_desyncing_outline_color", feature = "esp.desyncing", group = "esp", kind = "colorpicker",
+			name = "desyncing outline", default = Color3.fromRGB(0, 0, 0), alpha = 1,
+			tooltip = "The colour of the outline around the desyncing label.",
+		},
+		{
+			id = "gp_corpse", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "corpse esp", default = false,
+			tooltip = "Marks the bodies that are lying on the map.",
+		},
+		{
+			id = "gp_corpse_name", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "corpse name", default = true,
+			tooltip = "Shows the name of the player the body belongs to.",
+		},
+		{
+			id = "gp_corpse_distance", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "corpse distance", default = true,
+			tooltip = "Shows how far the body is away.",
+		},
+		{
+			id = "gp_corpse_outline", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "corpse outline", default = false,
+			tooltip = "Draws an outline around the name of the body.",
+		},
+		{
+			id = "gp_corpse_color", feature = "esp.corpse", group = "esp", kind = "colorpicker",
+			name = "corpse colour", default = Color3.fromRGB(255, 255, 255), alpha = 1,
+			tooltip = "The colour of the label of the body.",
+		},
+		{
+			id = "gp_corpse_outline_color", feature = "esp.corpse", group = "esp", kind = "colorpicker",
+			name = "corpse outline colour", default = Color3.fromRGB(0, 0, 0), alpha = 1,
+			tooltip = "The colour of the outline around the label of the body.",
+		},
+		{
+			id = "gp_corpse_local", feature = "esp.corpse", group = "esp", kind = "toggle",
+			name = "local corpse", default = false,
+			tooltip = "Marks your own body in a different colour.",
+		},
+		{
+			id = "gp_corpse_local_color", feature = "esp.corpse", group = "esp", kind = "colorpicker",
+			name = "local corpse colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the label of your own body.",
+		},
+		{
+			id = "gp_high_kd", feature = "esp.high_kd", group = "esp", kind = "toggle",
+			name = "high kd marker", default = false,
+			tooltip = "Marks the players with a kill and death ratio above five.",
+		},
+		{
+			id = "gp_other_esp", feature = "esp.others", group = "esp", kind = "toggle",
+			name = "other player esp", default = false,
+			tooltip = "Shows a small marker on every player that is around you.",
+		},
+		{
+			id = "gp_other_esp_distance", feature = "esp.others", group = "esp", kind = "slider",
+			name = "other esp distance", default = 1300, min = 1, max = 1300, interval = 10,
+			tooltip = "How far the other player esp reaches, in studs.",
+		},
 
 		-- movement -------------------------------------------------------
 		{
@@ -642,6 +903,41 @@ return function(ctx)
 			name = "aura range", default = 12, min = 2, max = 60, interval = 1,
 			tooltip = "How far the aura reaches.",
 		},
+		{
+			id = "gp_jump_hack", feature = "move.jumphack", group = "move", kind = "toggle",
+			name = "jump hack", default = false,
+			tooltip = "Raises the jump height of the character.",
+		},
+		{
+			id = "gp_jump_height", feature = "move.jumphack", group = "move", kind = "slider",
+			name = "jump height", default = 3, min = 0.1, max = 20, interval = 0.1,
+			tooltip = "How high the character jumps.",
+		},
+		{
+			id = "gp_no_drown", feature = "move.no_drown", group = "move", kind = "toggle",
+			name = "no drowning", default = false,
+			tooltip = "Stops the game from drowning the character.",
+		},
+		{
+			id = "gp_no_water_physics", feature = "move.no_water_physics", group = "move", kind = "toggle",
+			name = "no water physics", default = false,
+			tooltip = "Stops the character from swimming in the water.",
+		},
+		{
+			id = "gp_multi_use", feature = "move.multi_use", group = "move", kind = "toggle",
+			name = "multi use", default = false,
+			tooltip = "Uses the item in your hand more than once.",
+		},
+		{
+			id = "gp_multi_use_times", feature = "move.multi_use", group = "move", kind = "slider",
+			name = "use times", default = 2, min = 1, max = 10, interval = 1,
+			tooltip = "How many times the item is used.",
+		},
+		{
+			id = "gp_remove_mines", feature = "move.mines", group = "move", kind = "toggle",
+			name = "remove mines", default = false,
+			tooltip = "Removes the landmines that are lying on the map.",
+		},
 
 		-- world and view -------------------------------------------------
 		{
@@ -735,6 +1031,76 @@ return function(ctx)
 			tooltip = "How far the camera is zoomed in.",
 		},
 		{
+			id = "gp_aspect_ratio", feature = "view.aspect", group = "view", kind = "toggle",
+			name = "aspect ratio", default = false,
+			tooltip = "Stretches the picture of the camera.",
+		},
+		{
+			id = "gp_ratio_vertical", feature = "view.aspect", group = "view", kind = "slider",
+			name = "vertical ratio", default = 100, min = 1, max = 100, interval = 0.1, suffix = "%",
+			tooltip = "How tall the picture of the camera is.",
+		},
+		{
+			id = "gp_ratio_horizontal", feature = "view.aspect", group = "view", kind = "slider",
+			name = "horizontal ratio", default = 100, min = 1, max = 100, interval = 0.1, suffix = "%",
+			tooltip = "How wide the picture of the camera is.",
+		},
+		{
+			id = "gp_screen_removals", feature = "view.screen_removals", group = "view", kind = "toggle",
+			name = "screen effect removal", default = false,
+			tooltip = "Hides the effects the game draws over the picture.",
+		},
+		{
+			id = "gp_remove_elements", feature = "view.screen_removals", group = "view", kind = "dropdown",
+			name = "removals", default = { "Visor" }, items = UI_REMOVALS, multi = true,
+			tooltip = "The effects that are taken off the screen.",
+		},
+		{
+			id = "gp_override_whiz", feature = "view.whiz", group = "view", kind = "toggle",
+			name = "override whiz volume", default = false,
+			tooltip = "Changes how loud the whiz of the game is.",
+		},
+		{
+			id = "gp_whiz_volume", feature = "view.whiz", group = "view", kind = "slider",
+			name = "whiz volume", default = 0.5, min = 0, max = 2, interval = 0.01,
+			tooltip = "How loud the whiz of the game is.",
+		},
+		{
+			id = "gp_look_indicator", feature = "view.look_indicator", group = "view", kind = "toggle",
+			name = "look indicator", default = false,
+			tooltip = "Shows how far the other players are looking away from you.",
+		},
+		{
+			id = "gp_look_threshold", feature = "view.look_indicator", group = "view", kind = "slider",
+			name = "look threshold", default = 85, min = 75, max = 100, interval = 1, suffix = "%",
+			tooltip = "How close the player has to look at you before it is listed.",
+		},
+		{
+			id = "gp_look_text_color", feature = "view.look_indicator", group = "view", kind = "colorpicker",
+			name = "look text colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the look indicator.",
+		},
+		{
+			id = "gp_look_outline_color", feature = "view.look_indicator", group = "view", kind = "colorpicker",
+			name = "look outline colour", default = Color3.fromRGB(0, 0, 0), alpha = 1,
+			tooltip = "The colour of the outline around the look indicator.",
+		},
+		{
+			id = "gp_visualize_pitch", feature = "view.visualize_pitch", group = "view", kind = "toggle",
+			name = "visualise pitch", default = false,
+			tooltip = "Shows the pitch of the character as it is reported to the server.",
+		},
+		{
+			id = "gp_hit_effect", feature = "view.hit_effect", group = "view", kind = "toggle",
+			name = "hit and kill effect", default = false,
+			tooltip = "Bursts sparkles where a shot hit.",
+		},
+		{
+			id = "gp_hit_effect_amount", feature = "view.hit_effect", group = "view", kind = "slider",
+			name = "sparkle amount", default = 100, min = 1, max = 300, interval = 1,
+			tooltip = "How many sparkles the burst has.",
+		},
+		{
 			id = "gp_world_time", feature = "world.time", group = "view", kind = "toggle",
 			name = "time of day", default = false,
 			tooltip = "Locks the time of the day.",
@@ -814,6 +1180,81 @@ return function(ctx)
 			name = "bloom threshold", default = 1, min = 0, max = 3, interval = 0.05,
 			tooltip = "How bright a pixel has to be before it blooms.",
 		},
+		{
+			id = "gp_no_clouds", feature = "world.clouds", group = "view", kind = "toggle",
+			name = "remove clouds", default = false,
+			tooltip = "Hides the clouds over the map.",
+		},
+		{
+			id = "gp_skybox", feature = "world.skybox", group = "view", kind = "dropdown",
+			name = "skybox", default = "None", items = SKYBOXES,
+			tooltip = "The sky that is drawn behind the map.",
+		},
+		{
+			id = "gp_potato", feature = "world.potato", group = "view", kind = "toggle",
+			name = "extreme potato mode", default = false,
+			tooltip = "Turns the map into a flat, grey block.",
+		},
+		{
+			id = "gp_override_glare", feature = "world.glare", group = "view", kind = "toggle",
+			name = "override glare", default = false,
+			tooltip = "Changes how strong the glare of the lighting is.",
+		},
+		{
+			id = "gp_glare", feature = "world.glare", group = "view", kind = "slider",
+			name = "glare", default = 0, min = 0, max = 1, interval = 0.01,
+			tooltip = "How strong the glare of the lighting is.",
+		},
+		{
+			id = "gp_override_haze", feature = "world.haze", group = "view", kind = "toggle",
+			name = "override haze", default = false,
+			tooltip = "Changes how strong the haze of the lighting is.",
+		},
+		{
+			id = "gp_haze", feature = "world.haze", group = "view", kind = "slider",
+			name = "haze", default = 0, min = 0, max = 1, interval = 0.01,
+			tooltip = "How strong the haze of the lighting is.",
+		},
+		{
+			id = "gp_terrain_colours", feature = "world.terrain", group = "view", kind = "toggle",
+			name = "terrain colours", default = false,
+			tooltip = "Repaints the ground of the map.",
+		},
+		{
+			id = "gp_terrain_grass", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "grass colour", default = Color3.fromRGB(106, 168, 79), alpha = 1,
+			tooltip = "The colour of the grass.",
+		},
+		{
+			id = "gp_terrain_ground", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "ground colour", default = Color3.fromRGB(205, 197, 161), alpha = 1,
+			tooltip = "The colour of the ground.",
+		},
+		{
+			id = "gp_terrain_leafy", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "leafy grass colour", default = Color3.fromRGB(111, 156, 71), alpha = 1,
+			tooltip = "The colour of the leafy grass.",
+		},
+		{
+			id = "gp_terrain_rock", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "rock colour", default = Color3.fromRGB(136, 129, 127), alpha = 1,
+			tooltip = "The colour of the rock.",
+		},
+		{
+			id = "gp_terrain_sand", feature = "world.terrain", group = "view", kind = "colorpicker",
+			name = "sand colour", default = Color3.fromRGB(219, 207, 163), alpha = 1,
+			tooltip = "The colour of the sand.",
+		},
+		{
+			id = "gp_show_extractions", feature = "world.objects", group = "view", kind = "toggle",
+			name = "show extractions", default = false,
+			tooltip = "Marks the places where you can leave the map.",
+		},
+		{
+			id = "gp_show_cars", feature = "world.objects", group = "view", kind = "toggle",
+			name = "show cars", default = false,
+			tooltip = "Marks the cars that are on the map.",
+		},
 
 		-- hud -----------------------------------------------------------
 		{
@@ -850,6 +1291,86 @@ return function(ctx)
 			id = "gp_notifiers", feature = "hud.notifiers", group = "hud", kind = "toggle",
 			name = "notifiers", default = false,
 			tooltip = "Tells you when somebody joins, leaves or reports you.",
+		},
+		{
+			id = "gp_bullet_impacts", feature = "hud.bullet_impacts", group = "hud", kind = "toggle",
+			name = "bullet impacts", default = false,
+			tooltip = "Shows where the bullets of the other players hit.",
+		},
+		{
+			id = "gp_bullet_material", feature = "hud.bullet_impacts", group = "hud", kind = "dropdown",
+			name = "impact material", default = "ForceField", items = BULLET_MATERIALS,
+			tooltip = "The material of the mark a bullet leaves.",
+		},
+		{
+			id = "gp_bullet_color", feature = "hud.bullet_impacts", group = "hud", kind = "colorpicker",
+			name = "impact colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the mark a bullet leaves.",
+		},
+		{
+			id = "gp_bullet_lifetime", feature = "hud.bullet_impacts", group = "hud", kind = "slider",
+			name = "impact lifetime", default = 1.5, min = 0.1, max = 10, interval = 0.1, suffix = "s",
+			tooltip = "How long the mark of a bullet stays.",
+		},
+		{
+			id = "gp_hit_vfx", feature = "hud.hit_vfx", group = "hud", kind = "toggle",
+			name = "hit vfx", default = false,
+			tooltip = "Puts a burst of particles where your shot hit.",
+		},
+		{
+			id = "gp_hit_vfx_particles", feature = "hud.hit_vfx", group = "hud", kind = "dropdown",
+			name = "particles", default = { "Shards" }, items = HIT_VFX_PARTICLES, multi = true,
+			tooltip = "The particles of the hit burst.",
+		},
+		{
+			id = "gp_hit_vfx_color", feature = "hud.hit_vfx", group = "hud", kind = "colorpicker",
+			name = "vfx colour", default = Color3.fromRGB(255, 98, 127), alpha = 1,
+			tooltip = "The colour of the hit burst.",
+		},
+		{
+			id = "gp_hit_vfx_rate", feature = "hud.hit_vfx", group = "hud", kind = "slider",
+			name = "vfx rate", default = 40, min = 10, max = 100, interval = 1,
+			tooltip = "How many particles the hit burst has.",
+		},
+		{
+			id = "gp_hit_vfx_lifetime", feature = "hud.hit_vfx", group = "hud", kind = "slider",
+			name = "vfx lifetime", default = 0.3, min = 0.1, max = 1, interval = 0.1, suffix = "s",
+			tooltip = "How long the particles of the hit burst live.",
+		},
+		{
+			id = "gp_session_data", feature = "hud.session_data", group = "hud", kind = "toggle",
+			name = "session data", default = false,
+			tooltip = "Shows the numbers of the session next to the screen.",
+		},
+		{
+			id = "gp_data_elements", feature = "hud.session_data", group = "hud", kind = "dropdown",
+			name = "data elements", default = { "KD", "Kills", "Deaths" }, items = SESSION_DATA_ELEMENTS, multi = true,
+			tooltip = "The numbers of the session that are shown.",
+		},
+		{
+			id = "gp_spoof_client_data", feature = "hud.session_data", group = "hud", kind = "toggle",
+			name = "spoof client data", default = false,
+			tooltip = "Shows the data of the server instead of the data of the client.",
+		},
+		{
+			id = "gp_client_info", feature = "hud.session_data", group = "hud", kind = "dropdown",
+			name = "server info elements", default = { "User ID" }, items = CLIENT_INFO_ELEMENTS, multi = true,
+			tooltip = "The parts of the server info that are shown.",
+		},
+		{
+			id = "gp_client_removals", feature = "hud.session_data", group = "hud", kind = "dropdown",
+			name = "client info removals", default = { "Network Data", "Client FPS" }, items = CLIENT_INFO_REMOVALS, multi = true,
+			tooltip = "The parts of the server info that are hidden.",
+		},
+		{
+			id = "gp_hide_ui", feature = "hud.session_data", group = "hud", kind = "toggle",
+			name = "hide ui", default = false,
+			tooltip = "Hides the interface of the game.",
+		},
+		{
+			id = "gp_hide_elements", feature = "hud.session_data", group = "hud", kind = "dropdown",
+			name = "hide elements", default = { "Main Gui", "Server Info" }, items = HIDE_ELEMENTS, multi = true,
+			tooltip = "The parts of the interface that are hidden.",
 		},
 
 		-- utility -------------------------------------------------------
@@ -938,6 +1459,106 @@ return function(ctx)
 			name = "sort inventory", default = false,
 			tooltip = "Sorts the items in your inventory.",
 		},
+		{
+			id = "gp_mod_detector", feature = "util.detector", group = "util", kind = "toggle",
+			name = "mod detector", default = false,
+			tooltip = "Looks for the players that use a premium or an admin account.",
+		},
+		{
+			id = "gp_cheat_detector", feature = "util.detector", group = "util", kind = "toggle",
+			name = "cheater detector", default = false,
+			tooltip = "Looks for the players with a kill and death ratio that is too good.",
+		},
+		{
+			id = "gp_play_animation", feature = "util.animation", group = "util", kind = "toggle",
+			name = "play animation", default = false,
+			tooltip = "Plays an animation of the game on your character.",
+		},
+		{
+			id = "gp_animation_id", feature = "util.animation", group = "util", kind = "textbox",
+			name = "animation id", default = "", placeholder = "enter animation id",
+			tooltip = "The number of the animation asset, without the rbxassetid prefix.",
+		},
+		{
+			id = "gp_animation_time", feature = "util.animation", group = "util", kind = "slider",
+			name = "time position", default = 0, min = 0, max = 15, interval = 0.1,
+			tooltip = "Where in the animation the playback starts.",
+		},
+		{
+			id = "gp_animation_speed", feature = "util.animation", group = "util", kind = "slider",
+			name = "animation speed", default = 0, min = 0, max = 10, interval = 0.1,
+			tooltip = "How fast the animation plays.",
+		},
+		{
+			id = "gp_custom_pitch", feature = "util.pitch", group = "util", kind = "toggle",
+			name = "custom pitch", default = false,
+			tooltip = "Reports the character with a pitch of your own.",
+		},
+		{
+			id = "gp_pitch_value", feature = "util.pitch", group = "util", kind = "slider",
+			name = "pitch value", default = 0, min = -0.7, max = 0.7, interval = 0.1,
+			tooltip = "The pitch that is reported to the server.",
+		},
+		{
+			id = "gp_trash_talk", feature = "util.trash_talk", group = "util", kind = "toggle",
+			name = "trash talk", default = false,
+			tooltip = "Says a line in the chat.",
+		},
+		{
+			id = "gp_trash_talk_type", feature = "util.trash_talk", group = "util", kind = "dropdown",
+			name = "trash talk type", default = "Backtrack", items = TRASH_TALK_TYPES,
+			tooltip = "The kind of line that is said.",
+		},
+		{
+			id = "gp_trash_talk_bind", feature = "util.trash_talk", group = "util", kind = "keybind",
+			name = "trash talk bind", default = Enum.KeyCode.T, mode = "hold",
+			tooltip = "A line is said while this key is held.",
+		},
+		{
+			id = "gp_reset_character", feature = "util.reset_character", group = "util", kind = "button",
+			name = "reset character",
+			tooltip = "Resets your character at once. It counts as a death.",
+		},
+		{
+			id = "gp_detonation_mode", feature = "util.landmines", group = "util", kind = "dropdown",
+			name = "detonation mode", default = "All", items = DETONATION_MODES,
+			tooltip = "Whether every landmine is detonated or only the closest one.",
+		},
+		{
+			id = "gp_explode_mines", feature = "util.landmines", group = "util", kind = "button",
+			name = "explode landmines",
+			tooltip = "Detonates every landmine that is lying on the map.",
+		},
+		{
+			id = "gp_uaz_spawn_type", feature = "util.spawn_uaz", group = "util", kind = "dropdown",
+			name = "uaz spawn type", default = "Nearest", items = UAZ_SPAWN_TYPES,
+			tooltip = "Which of the cars of the map is moved to you.",
+		},
+		{
+			id = "gp_spawn_uaz", feature = "util.spawn_uaz", group = "util", kind = "button",
+			name = "spawn uaz",
+			tooltip = "Moves the closest car of the map to your position.",
+		},
+		{
+			id = "gp_unlock_skins", feature = "item.skins", group = "util", kind = "toggle",
+			name = "unlock all skins", default = false,
+			tooltip = "Unlocks every skin of the game on the client.",
+		},
+		{
+			id = "gp_traders", feature = "item.traders", group = "util", kind = "dropdown",
+			name = "traders", default = { "Blaze", "Mihkel", "Nurse", "Seryozha" }, items = TRADERS, multi = true,
+			tooltip = "The traders the buttons work with.",
+		},
+		{
+			id = "gp_teleport_traders", feature = "item.traders", group = "util", kind = "button",
+			name = "teleport traders",
+			tooltip = "Brings the chosen traders to you.",
+		},
+		{
+			id = "gp_unlock_traders", feature = "item.traders", group = "util", kind = "button",
+			name = "unlock traders",
+			tooltip = "Unlocks the traders that are behind a quest.",
+		},
 	}
 
 	----------------------------------------------------------------- state
@@ -977,6 +1598,7 @@ return function(ctx)
 		bulletModule = nil,
 		hooks = {},
 		target = nil,
+		bullets = {},
 	}
 
 	local function safeFind(root, name)
@@ -1245,6 +1867,70 @@ return function(ctx)
 		return false
 	end
 
+	-- The keys that are held down right now. The library reports whether a
+	-- binding is active, but a feature that is held down needs the key
+	-- itself, so the input is watched here as well.
+	local heldKeys = {}
+
+	OVX.connect(UserInputService.InputBegan, function(input)
+		if not input then
+			return
+		end
+		if input.KeyCode ~= nil then
+			heldKeys[input.KeyCode] = true
+		end
+		if input.UserInputType ~= nil then
+			heldKeys[input.UserInputType] = true
+		end
+	end)
+
+	OVX.connect(UserInputService.InputEnded, function(input)
+		if not input then
+			return
+		end
+		if input.KeyCode ~= nil then
+			heldKeys[input.KeyCode] = false
+		end
+		if input.UserInputType ~= nil then
+			heldKeys[input.UserInputType] = false
+		end
+	end)
+
+	-- The key a binding of the gameplay tab is bound to.
+	local function bindKey(id)
+		local value = flags[id]
+		if type(value) == "table" then
+			return value.key
+		end
+		return value
+	end
+
+	-- True while the key of a binding is held down.
+	local function bindHeld(id)
+		local value = flags[id]
+		if type(value) ~= "table" then
+			return false
+		end
+		if value.mode == "hold" and value.active then
+			return true
+		end
+		local key = value.key
+		if key == nil or key == "..." or key == "Unbind" then
+			return false
+		end
+		return heldKeys[key] == true
+	end
+
+	-- True when the feature may run. A binding without a key runs all the
+	-- time, a binding with a key only runs while the key is held down.
+	local function bindReady(id)
+		local key = bindKey(id)
+		if key == nil or key == "..." or key == "Unbind" then
+			return true
+		end
+		return bindHeld(id)
+	end
+
 	---------------------------------------------------------------- drawing
 	-- A single screen gui holds everything the gameplay layer draws. The
 	-- objects are pooled, so the layer does not create instances every
@@ -1351,7 +2037,7 @@ return function(ctx)
 		return nil
 	end
 
-	local function drawText(position, text, color, size, alignment, font)
+	local function drawText(position, text, color, size, alignment, font, outlineColor)
 		local label = takeLabel()
 		label.Text = text
 		label.TextColor3 = color
@@ -1361,6 +2047,12 @@ return function(ctx)
 		label.TextXAlignment = alignment or Enum.TextXAlignment.Left
 		if font then
 			label.Font = FONT_MAP[font] or Enum.Font.Gotham
+		end
+		if outlineColor then
+			label.TextStrokeColor3 = outlineColor
+			label.TextStrokeTransparency = 0
+		else
+			label.TextStrokeTransparency = 1
 		end
 		return label
 	end
@@ -1605,6 +2297,7 @@ return function(ctx)
 				"walkCycle",
 				"sprintCycle",
 				"strafeTilt",
+				"leanAlpha",
 			}) do
 				local spring = rawget(springs, name)
 				if type(spring) == "table" then
@@ -1632,6 +2325,16 @@ return function(ctx)
 				if G.gp_no_bob and name ~= "cameraRecoil" and name ~= "recoilRot" then
 					force = 0
 					speed = 0
+				end
+				if name == "leanAlpha" then
+					-- the instant lean stops the weapon from leaning over
+					if G.gp_instant_lean then
+						force = 25
+						speed = 50
+					else
+						force = defaults.Force
+						speed = defaults.Speed
+					end
 				end
 				spring.Force = force
 				spring.Speed = speed
@@ -1693,7 +2396,13 @@ return function(ctx)
 				if G.gp_silent_aim and gp.target and gp.target.part and chance(G.gp_hitchance) then
 					local part = gp.target.part
 					local origin = gp.aimPart and gp.aimPart.Position or gp.camera.CFrame.Position
-					local direction = unit(subtract(part.Position, origin))
+					-- the lift raises the hitbox the shot goes to, so it
+					-- lands above the shoulder of the target
+					local destination = part.Position
+					if G.gp_lift_hitbox then
+						destination = add(destination, Vector3.new(0, G.gp_lift_height or 2, 0))
+					end
+					local direction = unit(subtract(destination, origin))
 					local oldCFrame = gp.aimPart and gp.aimPart.CFrame
 					if gp.aimPart then
 						local ok, cf = pcall(function()
@@ -1721,6 +2430,24 @@ return function(ctx)
 									os.clock()
 								)
 							end)
+						end
+					end
+
+					-- the bullets of the game are watched, so the mark of a
+					-- hit can be put where the bullet ended
+					if G.gp_bullet_impacts and result[1] then
+						local bullet = result[1]
+						local initial = destination
+						pcall(function()
+							if bullet.Position then
+								initial = bullet.Position
+							elseif bullet.PrimaryPart and bullet.PrimaryPart.Position then
+								initial = bullet.PrimaryPart.Position
+							end
+						end)
+						gp.bullets[#gp.bullets + 1] = { bullet = bullet, position = initial }
+						if #gp.bullets > 64 then
+							table.remove(gp.bullets, 1)
 						end
 					end
 
@@ -1756,12 +2483,24 @@ return function(ctx)
 	------------------------------------------------------------------ mount
 	local mounted = false
 
+	-- The buttons of the gameplay tab do not change a value, they run an
+	-- action. The behaviour module owns the actions, the core only wires
+	-- them to the rows of the menu.
+	local actions = {}
+	-- the api of the last frame, so a button can reach the engine
+	local lastApi = nil
+	-- the api is built further down, it needs the helpers of this file
+	local buildApi
+
 	local function applySetting(setting, value)
 		G[setting.id] = value
-		if setting.id == "gp_no_recoil" or setting.id == "gp_no_bob" then
+		if setting.id == "gp_no_recoil" or setting.id == "gp_no_bob" or setting.id == "gp_instant_lean" then
 			applySprings()
 		end
 		if setting.id == "gp_silent_aim" or setting.id == "gp_rapid_fire" then
+			hookWeaponSettings()
+		end
+		if setting.id == "gp_instant_mosin" or setting.id == "gp_instant_equip" then
 			hookWeaponSettings()
 		end
 	end
@@ -1828,7 +2567,15 @@ return function(ctx)
 			elseif setting.kind == "dropdown" then
 				properties.items = setting.items
 				properties.default = setting.default
+				properties.multi = setting.multi == true
 				properties.callback = function(value)
+					if setting.multi then
+						if type(value) == "string" then
+							value = { value }
+						elseif type(value) ~= "table" then
+							value = {}
+						end
+					end
 					applySetting(setting, value)
 				end
 				section:dropdown(properties)
@@ -1839,6 +2586,32 @@ return function(ctx)
 					applySetting(setting, color)
 				end
 				section:colorpicker(properties)
+			elseif setting.kind == "keybind" then
+				properties.default = setting.default
+				properties.mode = setting.mode or "hold"
+				properties.keybind_name = setting.name
+				properties.callback = function(active)
+					-- the key itself is read from the flags every frame, so
+					-- only the state of the binding is kept here
+					G[setting.id] = active == true
+				end
+				section:keybind(properties)
+			elseif setting.kind == "textbox" then
+				properties.default = setting.default
+				properties.placeholder = setting.placeholder
+				properties.callback = function(text)
+					applySetting(setting, text)
+				end
+				section:textbox(properties)
+			elseif setting.kind == "button" then
+				actions[setting.id] = true
+				properties.callback = function()
+					local action = features and features.actions and features.actions[setting.id]
+					if type(action) == "function" then
+						pcall(action, lastApi)
+					end
+				end
+				section:button(properties)
 			end
 		end
 
@@ -1854,10 +2627,16 @@ return function(ctx)
 		-- first feature is switched on
 		ensureOverlay()
 
+		-- the api is built before the buttons are used, so a button that
+		-- is pressed in the first frame already finds the engine
+		lastApi = lastApi or buildApi()
+
 		OVX.gameplay = {
 			settings = G,
 			definitions = BY_ID,
 			adapter = gp,
+			actions = actions,
+			api = lastApi,
 		}
 
 		if features and type(features.mount) == "function" then
@@ -1868,56 +2647,66 @@ return function(ctx)
 	end
 
 	------------------------------------------------------------------- loop
+	-- The api is built once and kept, so a button that is pressed between
+	-- two frames still finds the engine objects.
+	buildApi = function()
+		return {
+			G = G,
+			gp = gp,
+			OVX = OVX,
+			flags = flags,
+			draw = {
+				line = drawLine,
+				box = drawBox,
+				text = drawText,
+			},
+			helpers = {
+				magnitude = magnitude,
+				subtract = subtract,
+				add = add,
+				scale = scale,
+				unit = unit,
+				distance = distance,
+				chance = chance,
+				isAlive = isAlive,
+				friendly = friendly,
+				collectTargets = collectTargets,
+				sortTargets = sortTargets,
+				acquireTarget = acquireTarget,
+				choosePart = choosePart,
+				targetPart = targetPart,
+				isVisible = isVisible,
+				worldToScreen = worldToScreen,
+				safeFind = safeFind,
+				bindKey = bindKey,
+				bindHeld = bindHeld,
+				bindReady = bindReady,
+			},
+			hooks = {
+				method = hookMethod,
+				weaponSettings = hookWeaponSettings,
+				bullet = hookBullet,
+				springs = hookSprings,
+				remotes = hookRemotes,
+			},
+			world = {
+				defaults = worldDefaults,
+				remember = rememberWorld,
+				restore = restoreWorld,
+			},
+		}
+	end
+
 	local function update()
 		if not OVX.running() then
 			return
 		end
 
 		beginFrame()
+		lastApi = lastApi or buildApi()
 		local ok, err = pcall(function()
 			if features and features.update then
-				features.update({
-					G = G,
-					gp = gp,
-					OVX = OVX,
-					flags = flags,
-					draw = {
-						line = drawLine,
-						box = drawBox,
-						text = drawText,
-					},
-					helpers = {
-						magnitude = magnitude,
-						subtract = subtract,
-						add = add,
-						scale = scale,
-						unit = unit,
-						distance = distance,
-						chance = chance,
-						isAlive = isAlive,
-						friendly = friendly,
-						collectTargets = collectTargets,
-						sortTargets = sortTargets,
-						acquireTarget = acquireTarget,
-						choosePart = choosePart,
-						targetPart = targetPart,
-						isVisible = isVisible,
-						worldToScreen = worldToScreen,
-						safeFind = safeFind,
-					},
-					hooks = {
-						method = hookMethod,
-						weaponSettings = hookWeaponSettings,
-						bullet = hookBullet,
-						springs = hookSprings,
-						remotes = hookRemotes,
-					},
-					world = {
-						defaults = worldDefaults,
-						remember = rememberWorld,
-						restore = restoreWorld,
-					},
-				})
+				features.update(lastApi)
 			end
 		end)
 		if not ok then
